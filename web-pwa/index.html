@@ -437,6 +437,14 @@
         <h3 style="margin:0">Finalizar Preorden (Sin registro)</h3>
         <button class="qty-btn" onclick="closeCheckoutModal()">✕</button>
       </div>
+      <div id="checkout-summary-box" class="card" style="background:#FFF8EE;border:1.5px solid var(--gold);margin-bottom:12px;padding:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <strong style="font-size:14px">Total del pedido</strong>
+          <strong id="checkout-total-preview" style="font-size:17px;color:var(--primary)">Gs. 0</strong>
+        </div>
+        <div id="checkout-items-preview" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
+      </div>
+
       <input class="field" id="cust-name" placeholder="Nombre completo *" />
       <input class="field" id="cust-phone" placeholder="Teléfono de contacto (Ej: 0981...) *" />
       <select class="field" id="cust-fulfillment" onchange="toggleFulfillment()">
@@ -451,6 +459,38 @@
       <div id="pickup-fields" style="display:none">
         <input class="field" id="cust-pickup-time" placeholder="Horario aproximado de retiro (Ej: 20:30)" />
       </div>
+
+      <div class="card" style="background:#FAF7F2;border:1px solid var(--outline);padding:12px;margin-bottom:12px">
+        <strong style="display:block;font-size:14px;margin-bottom:8px">💳 Datos de Pago</strong>
+        <label for="cust-payment-method" class="field-label" style="margin-top:0">Método de pago *</label>
+        <select class="field" id="cust-payment-method" onchange="togglePaymentDetails()">
+          <option value="BANK_TRANSFER">Transferencia Bancaria / Alias</option>
+          <option value="QR_TRANSFER">Pago QR / SIPAP</option>
+          <option value="CASH">Efectivo contra entrega</option>
+          <option value="CARD_POS">Tarjeta / POS en entrega</option>
+        </select>
+
+        <div id="payment-transfer-info" style="background:#FFF8EE;border:1px solid var(--gold);border-radius:12px;padding:10px;margin-bottom:10px;font-size:12.5px;line-height:1.45">
+          <div><strong>🏦 Banco destino:</strong> <span id="checkout-bank-name">Itaú Paraguay</span></div>
+          <div><strong>Alias / Cuenta:</strong> <code id="checkout-payment-alias">alejandromoises89@gmail.com</code></div>
+          <button type="button" class="btn outline sm" style="margin-top:6px" onclick="copyAlias()">📋 Copiar Alias</button>
+        </div>
+
+        <label for="cust-payment-bank" class="field-label">Banco / Billetera de origen *</label>
+        <select class="field" id="cust-payment-bank">
+          <option value="Itaú Paraguay">Itaú Paraguay</option>
+          <option value="ueno bank">ueno bank</option>
+          <option value="Banco Familiar">Banco Familiar</option>
+          <option value="Banco Continental">Banco Continental</option>
+          <option value="Banco Atlas / BNF">Banco Atlas / BNF</option>
+          <option value="Billetera Tigo / Personal">Billetera Tigo / Personal</option>
+          <option value="Efectivo / POS">Efectivo / POS</option>
+        </select>
+        <input class="field" id="cust-payer-name" placeholder="Nombre del titular / pagador (si es distinto al tuyo)" />
+        <input class="field" id="cust-payer-doc" placeholder="CI o RUC del pagador (opcional)" />
+        <input class="field" id="cust-payment-ref" placeholder="Nº de comprobante o referencia de transferencia (opcional)" style="margin-bottom:0" />
+      </div>
+
       <label for="cust-notes" class="field-label">Instrucciones de entrega o alérgenos (opcional)</label>
       <textarea
         class="field"
@@ -461,7 +501,7 @@
         placeholder="Ej: Dejar en portería, no tocar timbre, alergia a lácteos/frutos secos..."
       ></textarea>
       <div class="field-hint" id="cust-notes-count">0 / 400 caracteres · Se envía directo a cocina y reparto</div>
-      <button id="submit-order-btn" class="btn" onclick="submitOrder()">Confirmar Preorden</button>
+      <button id="submit-order-btn" class="btn" onclick="submitOrder()">Confirmar Preorden y Guardar Pago</button>
     </div>
   </div>
 
@@ -1294,16 +1334,32 @@
       });
     }
 
+    const PAYMENT_METHOD_LABELS = {
+      BANK_TRANSFER: "Transferencia Bancaria",
+      QR_TRANSFER: "Pago QR / SIPAP",
+      CASH: "Efectivo contra entrega",
+      CARD_POS: "Tarjeta / POS en entrega"
+    };
+
+    function formatPaymentMethodLabel(code) {
+      return PAYMENT_METHOD_LABELS[code] || code || "Transferencia Bancaria";
+    }
+
     function buildWhatsAppMessage(order) {
       const lines = (order.items || []).map((it) => `• ${it.quantity}x ${it.productName} (${fmt(it.lineTotalPyg)})`);
       const fulfillmentLine = order.fulfillmentType === "DELIVERY"
         ? `Modalidad: Delivery (${order.neighborhood || ""}, ${order.streetAndNumber || ""})`
         : `Modalidad: Retiro en local (${order.pickupTime || "a coordinar"})`;
+      const paymentParts = [
+        `Pago: ${formatPaymentMethodLabel(order.paymentMethod)} (${order.paymentBank || BUSINESS_SETTINGS.bankName})`
+      ];
+      if (order.payerName) paymentParts.push(`Titular: ${order.payerName}`);
+      if (order.paymentReference) paymentParts.push(`Ref.: ${order.paymentReference}`);
       const notesLine = order.additionalInstructions
         ? `\nInstrucciones / Alérgenos: ${order.additionalInstructions}`
         : "";
       const meta = STATUS_META[order.status] || STATUS_META.PENDING_PAYMENT;
-      return `*PIZZA CLUB - ${order.orderNumber}*\nEstado: ${meta.label}\nCliente: ${order.customerName} (${order.customerPhone})\nPreparación: ${order.preparationMode}\n${fulfillmentLine}${notesLine}\n${lines.join("\n")}\nTotal: ${fmt(order.totalAmountPyg)}\n\n✨ ¡Muchas gracias por tu preferencia!\nP.D.: Dentro de cada pizza hay un premio sorpresa 🎁`;
+      return `*PIZZA CLUB - ${order.orderNumber}*\nEstado: ${meta.label}\nCliente: ${order.customerName} (${order.customerPhone})\n${paymentParts.join(" · ")}\nPreparación: ${order.preparationMode}\n${fulfillmentLine}${notesLine}\n${lines.join("\n")}\nTotal: ${fmt(order.totalAmountPyg)}\n\n✨ ¡Muchas gracias por tu preferencia!\nP.D.: Dentro de cada pizza hay un premio sorpresa 🎁`;
     }
 
     window.switchView = function (view) {
@@ -1366,8 +1422,42 @@
       if (!el || !counter) return;
       counter.textContent = `${el.value.length} / 400 caracteres · Se envía directo a cocina y reparto`;
     };
+    window.togglePaymentDetails = function () {
+      const method = document.getElementById("cust-payment-method")?.value || "BANK_TRANSFER";
+      const bankSelect = document.getElementById("cust-payment-bank");
+      const transferBox = document.getElementById("payment-transfer-info");
+      const refInput = document.getElementById("cust-payment-ref");
+      const isTransfer = method === "BANK_TRANSFER" || method === "QR_TRANSFER";
+      if (transferBox) transferBox.style.display = isTransfer ? "block" : "none";
+      if (bankSelect) {
+        if (!isTransfer && bankSelect.value !== "Efectivo / POS") {
+          bankSelect.value = "Efectivo / POS";
+        } else if (isTransfer && bankSelect.value === "Efectivo / POS") {
+          bankSelect.value = BUSINESS_SETTINGS.bankName || "Itaú Paraguay";
+        }
+      }
+      if (refInput) {
+        refInput.placeholder = isTransfer
+          ? "Nº de comprobante o referencia de transferencia (opcional)"
+          : "Monto con el que abonás o nota de pago (opcional)";
+      }
+    };
+
     window.openCheckoutModal = () => {
       window.updateNotesCharCount();
+      const selected = PRODUCTS.filter((p) => (cart[p.id] || 0) > 0);
+      const total = selected.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0);
+      const totalEl = document.getElementById("checkout-total-preview");
+      const itemsEl = document.getElementById("checkout-items-preview");
+      const bankEl = document.getElementById("checkout-bank-name");
+      const aliasEl = document.getElementById("checkout-payment-alias");
+      if (totalEl) totalEl.textContent = fmt(total);
+      if (itemsEl) {
+        itemsEl.textContent = selected.map((p) => `${cart[p.id]}x ${p.name}`).join(" · ");
+      }
+      if (bankEl) bankEl.textContent = BUSINESS_SETTINGS.bankName || "Itaú Paraguay";
+      if (aliasEl) aliasEl.textContent = BUSINESS_SETTINGS.paymentAlias || "alejandromoises89@gmail.com";
+      window.togglePaymentDetails();
       document.getElementById("checkout-modal").classList.add("open");
     };
     window.closeCheckoutModal = () => document.getElementById("checkout-modal").classList.remove("open");
@@ -1388,8 +1478,9 @@
     };
 
     window.copyAlias = function () {
-      navigator.clipboard?.writeText("alejandromoises89@gmail.com");
-      showToast("Alias Itaú copiado: alejandromoises89@gmail.com");
+      const alias = BUSINESS_SETTINGS.paymentAlias || "alejandromoises89@gmail.com";
+      navigator.clipboard?.writeText(alias);
+      showToast(`Alias ${BUSINESS_SETTINGS.bankName || "Itaú"} copiado: ${alias}`);
     };
 
     window.selectHistoryOrder = function (orderId) {
@@ -1408,6 +1499,11 @@
       const deliveryReference = document.getElementById("cust-ref").value.trim();
       const pickupTime = document.getElementById("cust-pickup-time").value.trim() || "19:30";
       const additionalInstructions = document.getElementById("cust-notes").value.trim();
+      const paymentMethod = document.getElementById("cust-payment-method")?.value || "BANK_TRANSFER";
+      const paymentBank = (document.getElementById("cust-payment-bank")?.value || BUSINESS_SETTINGS.bankName || "Itaú Paraguay").trim();
+      const payerName = (document.getElementById("cust-payer-name")?.value || "").trim() || name;
+      const payerDocument = (document.getElementById("cust-payer-doc")?.value || "").trim();
+      const paymentReference = (document.getElementById("cust-payment-ref")?.value || "").trim();
 
       if (name.length < 2 || phone.length < 6) {
         alert("Completá tu nombre completo y teléfono de contacto.");
@@ -1435,15 +1531,26 @@
       const yyMMdd = now.toISOString().slice(2, 10).replace(/-/g, "");
       const rand = Math.floor(1000 + Math.random() * 9000);
       const orderId = generateOrderId();
+      const paymentId = "pay_" + orderId.replace(/^ord_/, "");
       const orderNumber = `PC-${yyMMdd}-${rand}`;
       const desiredDate = now.toLocaleDateString("es-PY");
       const nowMs = now.getTime();
 
       const submitBtn = document.getElementById("submit-order-btn");
       submitBtn.disabled = true;
-      submitBtn.textContent = "Registrando preorden...";
+      submitBtn.textContent = "Registrando pedido y pago...";
+
+      const paymentAuditBits = [];
+      if (payerName && payerName !== name) paymentAuditBits.push(`Titular: ${payerName}`);
+      if (payerDocument) paymentAuditBits.push(`CI/RUC: ${payerDocument}`);
+      if (paymentReference) paymentAuditBits.push(`Ref: ${paymentReference}`);
+      const mergedInstructions = [
+        additionalInstructions,
+        paymentAuditBits.length > 0 ? `[Pago ${formatPaymentMethodLabel(paymentMethod)} · ${paymentAuditBits.join(" · ")}]` : ""
+      ].filter(Boolean).join(" | ").slice(0, 400);
 
       let cloudSynced = false;
+      let paymentSynced = false;
       if (supabaseCfg) {
         try {
           const orderPayload = {
@@ -1452,7 +1559,7 @@
             customer_name: name.slice(0, 100),
             customer_phone: phone.slice(0, 30),
             desired_date: desiredDate,
-            additional_instructions: additionalInstructions ? additionalInstructions.slice(0, 400) : null,
+            additional_instructions: mergedInstructions || null,
             preparation_mode: prepMode,
             fulfillment_type: fulfillment,
             neighborhood: fulfillment === "DELIVERY" ? neighborhood.slice(0, 100) : null,
@@ -1466,8 +1573,8 @@
             total_amount_pyg: total,
             status: "PENDING_PAYMENT",
             whatsapp_unlocked: false,
-            payment_method: "BANK_TRANSFER",
-            payment_bank: BUSINESS_SETTINGS.bankName,
+            payment_method: paymentMethod,
+            payment_bank: paymentBank.slice(0, 80),
             payment_alias: BUSINESS_SETTINGS.paymentAlias,
             created_at_ms: nowMs,
             updated_at_ms: nowMs
@@ -1493,6 +1600,44 @@
             body: JSON.stringify(statusPayload)
           });
           cloudSynced = true;
+
+          const paymentPayload = {
+            id: paymentId,
+            order_id: orderId,
+            order_number: orderNumber,
+            customer_name: name.slice(0, 100),
+            customer_phone: phone.slice(0, 30),
+            payment_method: paymentMethod,
+            payment_bank: paymentBank.slice(0, 80),
+            payment_alias: BUSINESS_SETTINGS.paymentAlias.slice(0, 120),
+            payer_name: payerName.slice(0, 100),
+            payer_document: payerDocument ? payerDocument.slice(0, 40) : null,
+            payment_reference: paymentReference ? paymentReference.slice(0, 120) : null,
+            currency: "PYG",
+            subtotal_pyg: total,
+            total_amount_pyg: total,
+            status: "PENDING_PAYMENT",
+            notes: additionalInstructions ? additionalInstructions.slice(0, 400) : null,
+            metadata: {
+              fulfillment_type: fulfillment,
+              preparation_mode: prepMode,
+              items_count: items.reduce((s, x) => s + Number(x.quantity || 0), 0),
+              source: "web-pwa"
+            },
+            created_at_ms: nowMs,
+            updated_at_ms: nowMs
+          };
+          try {
+            await sbFetch("payments", {
+              method: "POST",
+              headers: { Prefer: "return=minimal" },
+              body: JSON.stringify(paymentPayload)
+            });
+            paymentSynced = true;
+          } catch (payErr) {
+            console.warn("No se pudo registrar en tabla payments:", payErr);
+            recordSystemLog("WARN", "Tienda (Pagos)", `No se pudo insertar en tabla payments para ${orderNumber} (ejecutá el nuevo supabase_schema.sql si falta la tabla).`, payErr, "payments");
+          }
         } catch (err) {
           console.warn("No se pudo sincronizar con la base de datos online:", err);
           recordSystemLog("ERROR", "Tienda (Pedidos)", `No se pudo enviar la preorden ${orderNumber} a Supabase`, err, "orders / order_status");
@@ -1501,6 +1646,7 @@
 
       const savedOrder = {
         orderId,
+        paymentId,
         orderNumber,
         createdAtIso: now.toISOString(),
         stageStartedAtIso: now.toISOString(),
@@ -1516,28 +1662,41 @@
         pickupTime,
         additionalInstructions,
         items,
+        subtotalPyg: total,
         totalAmountPyg: total,
-        paymentBank: BUSINESS_SETTINGS.bankName,
+        paymentMethod,
+        paymentBank,
         paymentAlias: BUSINESS_SETTINGS.paymentAlias,
+        payerName,
+        payerDocument,
+        paymentReference,
         status: "PENDING_PAYMENT",
         whatsappUnlocked: false,
-        cloudSynced
+        cloudSynced,
+        paymentSynced
       };
 
       upsertOrderInHistory(savedOrder);
       Object.keys(cart).forEach((k) => { cart[k] = 0; });
-      const notesEl = document.getElementById("cust-notes");
-      if (notesEl) {
-        notesEl.value = "";
-        window.updateNotesCharCount();
-      }
+      ["cust-notes", "cust-payer-name", "cust-payer-doc", "cust-payment-ref"].forEach((fieldId) => {
+        const el = document.getElementById(fieldId);
+        if (el) el.value = "";
+      });
+      window.updateNotesCharCount();
       window.renderCatalog();
       submitBtn.disabled = false;
-      submitBtn.textContent = "Confirmar Preorden";
+      submitBtn.textContent = "Confirmar Preorden y Guardar Pago";
       window.closeCheckoutModal();
       window.switchView("history");
       window.scrollTo({ top: 0, behavior: "smooth" });
       registerBackgroundOrderAlerts();
+      if (cloudSynced) {
+        showToast(paymentSynced
+          ? `✅ Pedido ${orderNumber} y datos de pago guardados en Supabase`
+          : `✅ Pedido ${orderNumber} guardado en Supabase`);
+      } else if (supabaseCfg) {
+        showToast("⚠️ Guardado localmente: revisá conectividad con Supabase");
+      }
     };
 
     window.checkSingleOrderStatus = async function (orderId) {
@@ -1715,6 +1874,11 @@
 
         <div style="background:rgba(255,255,255,0.08);border-radius:14px;padding:12px;margin-top:14px;font-size:13px">
           ${activeItemsHtml}
+          <div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12);font-size:12px;color:#F8E7C9">
+            💳 <strong>Pago:</strong> ${escapeHtml(formatPaymentMethodLabel(activeOrder.paymentMethod))} · ${escapeHtml(activeOrder.paymentBank || BUSINESS_SETTINGS.bankName)}
+            ${activeOrder.payerName ? ` · Titular: ${escapeHtml(activeOrder.payerName)}` : ""}
+            ${activeOrder.paymentReference ? ` · Ref.: ${escapeHtml(activeOrder.paymentReference)}` : ""}
+          </div>
           ${activeOrder.additionalInstructions ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12);font-size:12px;color:#F8E7C9">📝 <strong>Instrucciones / Alérgenos:</strong> ${escapeHtml(activeOrder.additionalInstructions)}</div>` : ""}
           <div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.14);display:flex;justify-content:space-between;font-size:15px;font-weight:800">
             <span>Total</span><span style="color:var(--gold)">${fmt(activeOrder.totalAmountPyg)}</span>
@@ -1723,8 +1887,8 @@
 
         ${!activeUnlocked && activeOrder.status !== "CANCELLED" ? `
           <div style="background:#FFF8EE;color:var(--dark);border-radius:14px;padding:12px;margin-top:12px;font-size:13px">
-            <strong>🏦 Transferencia Itaú Paraguay:</strong> Alias <code>alejandromoises89@gmail.com</code>
-            <div style="margin-top:8px"><button class="btn outline sm" onclick="copyAlias()">Copiar Alias Itaú</button></div>
+            <strong>🏦 ${escapeHtml(activeOrder.paymentBank || BUSINESS_SETTINGS.bankName)}:</strong> Alias <code>${escapeHtml(activeOrder.paymentAlias || BUSINESS_SETTINGS.paymentAlias)}</code>
+            <div style="margin-top:8px"><button class="btn outline sm" onclick="copyAlias()">Copiar Alias</button></div>
           </div>
         ` : ""}
 
@@ -1857,9 +2021,29 @@
       }
     };
 
+    function normalizeSupabaseUrl(raw) {
+      return String(raw || "")
+        .trim()
+        .replace(/\/+$/, "")
+        .replace(/\/rest\/v1$/i, "")
+        .replace(/\/+$/, "");
+    }
+
+    function buildSupabaseHeaders(anonKey, extra = {}) {
+      const headers = {
+        apikey: anonKey,
+        "Content-Type": "application/json",
+        ...extra
+      };
+      if (String(anonKey || "").startsWith("eyJ")) {
+        headers.Authorization = `Bearer ${anonKey}`;
+      }
+      return headers;
+    }
+
     function isValidDbConfig(cfg) {
       if (!cfg || typeof cfg !== "object") return false;
-      const url = String(cfg.url || "").trim().replace(/\/+$/, "");
+      const url = normalizeSupabaseUrl(cfg.url);
       const anonKey = String(cfg.anonKey || "").trim();
       const placeholderRe = /YOUR_|REEMPLAZAR|PLACEHOLDER|REPLACE_|PEG[AÁ]|TU_/i;
       if (!/^https:\/\/[a-z0-9.-]+/i.test(url) || placeholderRe.test(url)) return false;
@@ -1875,7 +2059,7 @@
           const parsed = JSON.parse(raw);
           if (isValidDbConfig(parsed)) {
             return {
-              url: parsed.url.trim().replace(/\/+$/, ""),
+              url: normalizeSupabaseUrl(parsed.url),
               anonKey: parsed.anonKey.trim(),
               vapidPublicKey: String(parsed.vapidPublicKey || defaultVapid).trim()
             };
@@ -1886,7 +2070,7 @@
       }
       if (isValidDbConfig(window.PIZZA_CLUB_DB_CONFIG)) {
         return {
-          url: window.PIZZA_CLUB_DB_CONFIG.url.trim().replace(/\/+$/, ""),
+          url: normalizeSupabaseUrl(window.PIZZA_CLUB_DB_CONFIG.url),
           anonKey: window.PIZZA_CLUB_DB_CONFIG.anonKey.trim(),
           vapidPublicKey: defaultVapid
         };
@@ -1896,13 +2080,9 @@
 
     async function sbFetch(pathWithQuery, options = {}) {
       if (!supabaseCfg) throw new Error("Base online no configurada");
-      const headers = {
-        apikey: supabaseCfg.anonKey,
-        Authorization: `Bearer ${supabaseCfg.anonKey}`,
-        "Content-Type": "application/json",
-        ...(options.headers || {})
-      };
-      const res = await fetch(`${supabaseCfg.url}/rest/v1/${pathWithQuery}`, {
+      const baseUrl = normalizeSupabaseUrl(supabaseCfg.url);
+      const headers = buildSupabaseHeaders(supabaseCfg.anonKey, options.headers || {});
+      const res = await fetch(`${baseUrl}/rest/v1/${pathWithQuery}`, {
         ...options,
         headers
       });

@@ -70,6 +70,7 @@ import com.example.data.BusinessSettingsModel
 import com.example.data.FulfillmentType
 import com.example.data.OrderModel
 import com.example.data.OrderStatus
+import com.example.data.PaymentMethod
 import com.example.data.SystemLogLevel
 import com.example.data.buildAdminCustomerThankYouMessage
 import com.example.data.formatPyg
@@ -642,6 +643,12 @@ private fun AdminOrderCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+
+            Text(
+                text = "Pago: ${PaymentMethod.fromRaw(order.paymentMethod).label} · ${order.paymentBank} (${order.paymentAlias})",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             HorizontalDivider()
             order.items.forEach { item ->

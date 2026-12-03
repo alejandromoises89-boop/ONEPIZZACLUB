@@ -28,6 +28,18 @@ enum class FulfillmentType(val rawValue: String, val label: String) {
     }
 }
 
+enum class PaymentMethod(val rawValue: String, val label: String) {
+    BANK_TRANSFER("BANK_TRANSFER", "Transferencia Bancaria / Alias"),
+    QR_TRANSFER("QR_TRANSFER", "Pago QR / SIPAP"),
+    CASH("CASH", "Efectivo contra entrega"),
+    CARD_POS("CARD_POS", "Tarjeta / POS en entrega");
+
+    companion object {
+        fun fromRaw(raw: String?): PaymentMethod =
+            entries.firstOrNull { it.rawValue == raw } ?: BANK_TRANSFER
+    }
+}
+
 enum class OrderStatus(
     val rawValue: String,
     val labelEs: String,

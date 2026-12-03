@@ -755,8 +755,8 @@ private fun CloudDatabaseAndPinCard(context: Context) {
             OutlinedTextField(
                 value = supabaseKey,
                 onValueChange = { supabaseKey = it },
-                label = { Text("Supabase Anon Key") },
-                placeholder = { Text("eyJ...") },
+                label = { Text("Supabase Publishable / Anon Key") },
+                placeholder = { Text("sb_publishable_... o eyJ...") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("admin_supabase_key_input")
             )
@@ -764,11 +764,13 @@ private fun CloudDatabaseAndPinCard(context: Context) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
-                        val cleanUrl = supabaseUrl.trim().trimEnd('/')
+                        val cleanUrl = SupabaseRestClient.normalizeSupabaseUrl(supabaseUrl)
                         val cleanKey = supabaseKey.trim()
                         if (!cleanUrl.startsWith("https://") || cleanKey.length <= 20) {
-                            Toast.makeText(context, "Ingresá una URL https:// y Anon Key válida de Supabase.", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, "Ingresá una URL https:// y clave pública válida de Supabase.", Toast.LENGTH_LONG).show()
                         } else {
+                            supabaseUrl = cleanUrl
+                            supabaseKey = cleanKey
                             restClient.saveRuntimeConfig(cleanUrl, cleanKey)
                             isConnected = restClient.isConfigured()
                             Toast.makeText(context, "Base de datos online conectada.", Toast.LENGTH_SHORT).show()

@@ -6,7 +6,7 @@
 -- 1. Creá un proyecto gratuito en https://supabase.com
 -- 2. Abrí "SQL Editor" -> "New query"
 -- 3. Pegá todo este archivo y tocá "RUN"
--- 4. Copiá tu Project URL y anon public key (Project Settings -> API)
+-- 4. Copiá tu Project URL (https://...supabase.co) y tu Publishable / Anon Key (Project Settings -> API)
 --    en web-pwa/db-config.js (o directamente en el Panel Admin Web / Android)
 -- ============================================================================
 
@@ -73,6 +73,31 @@ create table if not exists public.order_status (
   updated_at_ms bigint not null
 );
 
+create table if not exists public.payments (
+  id text primary key,
+  order_id text not null references public.orders(id) on delete cascade,
+  order_number text not null,
+  customer_name text not null,
+  customer_phone text not null,
+  payment_method text not null default 'BANK_TRANSFER',
+  payment_bank text not null default 'Itaú Paraguay',
+  payment_alias text not null default 'alejandromoises89@gmail.com',
+  payer_name text,
+  payer_document text,
+  payment_reference text,
+  currency text not null default 'PYG',
+  subtotal_pyg bigint not null default 0,
+  total_amount_pyg bigint not null default 0,
+  status text not null default 'PENDING_PAYMENT',
+  verified_by_admin_id text,
+  verified_by_admin_email text,
+  verified_at_ms bigint,
+  notes text,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at_ms bigint not null,
+  updated_at_ms bigint not null
+);
+
 create table if not exists public.payment_audit_logs (
   id text primary key,
   order_id text not null,
@@ -105,6 +130,8 @@ create table if not exists public.business_settings (
 );
 
 create index if not exists idx_orders_created_at_ms on public.orders (created_at_ms desc);
+create index if not exists idx_payments_order_id on public.payments (order_id);
+create index if not exists idx_payments_created_at_ms on public.payments (created_at_ms desc);
 create index if not exists idx_audit_created_at_ms on public.payment_audit_logs (created_at_ms desc);
 
 -- ============================================================================
@@ -117,6 +144,7 @@ alter table public.products enable row level security;
 alter table public.inventory enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_status enable row level security;
+alter table public.payments enable row level security;
 alter table public.payment_audit_logs enable row level security;
 alter table public.business_settings enable row level security;
 
@@ -137,6 +165,10 @@ begin
   -- order_status
   if not exists (select 1 from pg_policies where tablename = 'order_status' and policyname = 'pizza_club_order_status_all') then
     create policy pizza_club_order_status_all on public.order_status for all to anon, authenticated using (true) with check (true);
+  end if;
+  -- payments
+  if not exists (select 1 from pg_policies where tablename = 'payments' and policyname = 'pizza_club_payments_all') then
+    create policy pizza_club_payments_all on public.payments for all to anon, authenticated using (true) with check (true);
   end if;
   -- payment_audit_logs
   if not exists (select 1 from pg_policies where tablename = 'payment_audit_logs' and policyname = 'pizza_club_audit_all') then

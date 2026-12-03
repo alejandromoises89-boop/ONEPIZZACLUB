@@ -237,6 +237,11 @@ class PizzaClubRepository(
         googleMapsLink: String,
         pickupDate: String,
         pickupTime: String,
+        paymentMethod: PaymentMethod = PaymentMethod.BANK_TRANSFER,
+        paymentBank: String = "",
+        payerName: String = "",
+        payerDocument: String = "",
+        paymentReference: String = "",
         items: List<OrderLineItem>,
         settings: BusinessSettingsModel
     ): Result<LocalSavedOrder> {
@@ -265,6 +270,19 @@ class PizzaClubRepository(
             val randomSuffix = Random.nextInt(1000, 9999)
             val orderNumber = "PC-$dateCode-$randomSuffix"
             val nowMillis = System.currentTimeMillis()
+            val resolvedBank = paymentBank.trim().ifBlank { settings.bankName }.take(80)
+            val cleanPayerName = payerName.trim().ifBlank { cleanName }.take(100)
+            val cleanPayerDoc = payerDocument.trim().take(40)
+            val cleanPaymentRef = paymentReference.trim().take(120)
+            val paymentAuditBits = buildList {
+                if (cleanPayerName != cleanName) add("Titular: $cleanPayerName")
+                if (cleanPayerDoc.isNotBlank()) add("CI/RUC: $cleanPayerDoc")
+                if (cleanPaymentRef.isNotBlank()) add("Ref: $cleanPaymentRef")
+            }
+            val mergedNotes = listOfNotNull(
+                additionalInstructions.trim().ifBlank { null },
+                if (paymentAuditBits.isNotEmpty()) "[Pago ${paymentMethod.label} · ${paymentAuditBits.joinToString(" · ")}]" else null
+            ).joinToString(" | ").take(400).ifBlank { null }
 
             val orderEntity = OrderEntity(
                 id = orderId,
@@ -272,7 +290,7 @@ class PizzaClubRepository(
                 customerName = cleanName,
                 customerPhone = cleanPhone,
                 desiredDate = cleanDate,
-                additionalInstructions = additionalInstructions.trim().take(400).ifBlank { null },
+                additionalInstructions = mergedNotes,
                 preparationMode = preparationMode.label,
                 fulfillmentType = fulfillmentType.rawValue,
                 neighborhood = neighborhood.trim().take(100).ifBlank { null },
@@ -286,8 +304,8 @@ class PizzaClubRepository(
                 totalAmountPyg = subtotal,
                 status = OrderStatus.PENDING_PAYMENT.rawValue,
                 whatsappUnlocked = false,
-                paymentMethod = "BANK_TRANSFER",
-                paymentBank = settings.bankName,
+                paymentMethod = paymentMethod.rawValue,
+                paymentBank = resolvedBank,
                 paymentAlias = settings.paymentAlias,
                 paymentConfirmedAtMillis = null,
                 confirmedByAdminId = null,
@@ -301,6 +319,20 @@ class PizzaClubRepository(
             dao.upsertOrder(orderEntity)
             if (cloudClient.isConfigured()) {
                 cloudClient.insertPreOrder(orderEntity)
+                runCatching {
+                    cloudClient.insertPaymentRecord(
+                        order = orderEntity,
+                        payerName = cleanPayerName,
+                        payerDocument = cleanPayerDoc,
+                        paymentReference = cleanPaymentRef,
+                        notes = additionalInstructions.trim().ifBlank { null }
+                    )
+                }.onFailure { payErr ->
+                    systemLogStore.logWarn(
+                        source = "Pagos Supabase",
+                        message = "No se pudo insertar en tabla payments para $orderNumber (ejecutá supabase_schema.sql actualizado): ${payErr.message}"
+                    )
+                }
             }
 
             Result.success(
@@ -321,7 +353,7 @@ class PizzaClubRepository(
                     pickupTime = pickupTime.trim(),
                     items = items,
                     totalAmountPyg = subtotal,
-                    paymentBank = settings.bankName,
+                    paymentBank = resolvedBank,
                     paymentAlias = settings.paymentAlias,
                     whatsappNumber = settings.whatsappNumber,
                     status = OrderStatus.PENDING_PAYMENT.rawValue,
@@ -398,6 +430,11 @@ class PizzaClubRepository(
                 failures.add("business_settings")
                 systemLogStore.logError("Diagnóstico Ajustes", "Fallo al leer tabla business_settings en Supabase", it)
             }
+        runCatching { cloudClient.checkPaymentsTable() }
+            .onFailure {
+                failures.add("payments")
+                systemLogStore.logWarn("Diagnóstico Pagos", "Falta tabla payments en Supabase (ejecutá supabase_schema.sql): ${it.message}")
+            }
 
         return if (failures.isEmpty()) {
             val okMsg = "Conexión OK ($productCount productos, $orderCount pedidos sincronizados)."
@@ -466,6 +503,16 @@ class PizzaClubRepository(
                         put("updated_at_ms", now)
                     }
                 )
+                runCatching {
+                    cloudClient.patchPaymentStatus(
+                        orderId = orderId,
+                        status = OrderStatus.PAYMENT_CONFIRMED.rawValue,
+                        verifiedByAdminId = adminId,
+                        verifiedByAdminEmail = adminEmail,
+                        verifiedAtMillis = now,
+                        note = note.take(300)
+                    )
+                }
                 cloudClient.insertAuditLog(
                     AuditLogEntity(
                         id = "log_${UUID.randomUUID().toString().replace("-", "").take(20)}",
@@ -588,6 +635,16 @@ class PizzaClubRepository(
                         put("updated_at_ms", now)
                     }
                 )
+                runCatching {
+                    cloudClient.patchPaymentStatus(
+                        orderId = order.id,
+                        status = OrderStatus.CANCELLED.rawValue,
+                        verifiedByAdminId = "admin_local",
+                        verifiedByAdminEmail = DefaultCatalogDefaults.BOOTSTRAP_ADMIN_EMAIL,
+                        verifiedAtMillis = now,
+                        note = cleanReason
+                    )
+                }
                 cloudClient.insertAuditLog(log)
             }
             Result.success(Unit)

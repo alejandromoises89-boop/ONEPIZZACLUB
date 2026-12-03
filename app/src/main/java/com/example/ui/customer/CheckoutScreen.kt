@@ -17,8 +17,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.DeliveryDining
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material3.Button
@@ -27,6 +30,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -47,11 +51,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.data.FulfillmentType
+import com.example.data.PaymentMethod
 import com.example.data.formatPyg
 import com.example.viewmodel.CatalogUiState
 import com.example.viewmodel.CheckoutFormState
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CheckoutScreen(
     catalogState: CatalogUiState.Ready,
@@ -289,6 +294,128 @@ fun CheckoutScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("checkout_instructions_input")
+                    )
+                }
+            }
+
+            // Payment Details Card (Stored in Supabase orders + payments tables)
+            Card(
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AccountBalance,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Text("Datos de Pago", style = MaterialTheme.typography.titleMedium)
+                    }
+
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = MaterialTheme.shapes.medium,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "Banco destino: ${catalogState.settings.bankName}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                text = "Alias: ${catalogState.settings.paymentAlias}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = "Método de pago",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        PaymentMethod.entries.forEach { method ->
+                            val isSelected = form.paymentMethod == method
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = {
+                                    onUpdateForm { current ->
+                                        val defaultBank = when (method) {
+                                            PaymentMethod.BANK_TRANSFER, PaymentMethod.QR_TRANSFER ->
+                                                current.paymentBank.ifBlank { catalogState.settings.bankName }
+                                            PaymentMethod.CASH -> "Efectivo Guaraníes"
+                                            PaymentMethod.CARD_POS -> "POS Tarjeta"
+                                        }
+                                        current.copy(paymentMethod = method, paymentBank = defaultBank)
+                                    }
+                                },
+                                label = { Text(method.label) },
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("checkout_payment_method_${method.rawValue.lowercase()}")
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = form.paymentBank,
+                        onValueChange = { v -> onUpdateForm { it.copy(paymentBank = v.take(80)) } },
+                        label = { Text("Banco / Billetera de origen") },
+                        placeholder = { Text("Ej: Itaú, ueno, Eko, Mango, Efectivo...") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("checkout_payment_bank_input")
+                    )
+
+                    OutlinedTextField(
+                        value = form.payerName,
+                        onValueChange = { v -> onUpdateForm { it.copy(payerName = v.take(100)) } },
+                        label = { Text("Nombre del titular que paga (opcional)") },
+                        placeholder = { Text("Si transfiere otra persona") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("checkout_payer_name_input")
+                    )
+
+                    OutlinedTextField(
+                        value = form.payerDocument,
+                        onValueChange = { v -> onUpdateForm { it.copy(payerDocument = v.take(40)) } },
+                        label = { Text("C.I. / RUC del titular (opcional)") },
+                        placeholder = { Text("Ej: 4.123.456") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("checkout_payer_document_input")
+                    )
+
+                    OutlinedTextField(
+                        value = form.paymentReference,
+                        onValueChange = { v -> onUpdateForm { it.copy(paymentReference = v.take(120)) } },
+                        label = { Text("N° de comprobante o referencia (opcional)") },
+                        placeholder = { Text("Ej: 98451230 / Transferencia SIPAP") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("checkout_payment_ref_input")
                     )
                 }
             }

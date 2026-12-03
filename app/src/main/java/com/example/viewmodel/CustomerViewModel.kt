@@ -13,6 +13,7 @@ import com.example.data.LoyaltyProgramState
 import com.example.data.OrderLineItem
 import com.example.data.OrderStatus
 import com.example.data.OrderStatusTrackerModel
+import com.example.data.PaymentMethod
 import com.example.data.PizzaClubRepository
 import com.example.data.PreparationMode
 import com.example.data.ProductModel
@@ -62,7 +63,12 @@ data class CheckoutFormState(
     val deliveryReference: String = "",
     val googleMapsLink: String = "",
     val pickupDate: String = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date()),
-    val pickupTime: String = "19:30"
+    val pickupTime: String = "19:30",
+    val paymentMethod: PaymentMethod = PaymentMethod.BANK_TRANSFER,
+    val paymentBank: String = "Itaú Paraguay",
+    val payerName: String = "",
+    val payerDocument: String = "",
+    val paymentReference: String = ""
 )
 
 sealed interface CatalogUiState {
@@ -340,6 +346,11 @@ class CustomerViewModel(
                 googleMapsLink = form.googleMapsLink,
                 pickupDate = form.pickupDate,
                 pickupTime = form.pickupTime,
+                paymentMethod = form.paymentMethod,
+                paymentBank = form.paymentBank,
+                payerName = form.payerName,
+                payerDocument = form.payerDocument,
+                paymentReference = form.paymentReference,
                 items = lineItems,
                 settings = state.settings
             )

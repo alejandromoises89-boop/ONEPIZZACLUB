@@ -25,6 +25,67 @@ data class CloudDbConfig(
 }
 
 class SupabaseRestClient(private val context: Context) {
+    companion object {
+        private val REST_SUFFIX_REGEX = Regex("/rest/v1$", RegexOption.IGNORE_CASE)
+
+        fun normalizeSupabaseUrl(raw: String): String {
+            return raw.trim()
+                .trimEnd('/')
+                .replace(REST_SUFFIX_REGEX, "")
+                .trimEnd('/')
+        }
+
+        fun buildRestHeaders(anonKey: String): Map<String, String> = buildMap {
+            val cleanKey = anonKey.trim()
+            put("apikey", cleanKey)
+            put("Content-Type", "application/json")
+            if (cleanKey.startsWith("eyJ")) {
+                put("Authorization", "Bearer $cleanKey")
+            }
+        }
+
+        fun buildPaymentPayload(
+            order: OrderEntity,
+            payerName: String = order.customerName,
+            payerDocument: String = "",
+            paymentReference: String = "",
+            notes: String? = order.additionalInstructions
+        ): JSONObject {
+            val cleanPayer = payerName.trim().ifBlank { order.customerName }.take(100)
+            val cleanDoc = payerDocument.trim().take(40)
+            val cleanRef = paymentReference.trim().take(120)
+            val paymentId = "pay_${order.id.removePrefix("ord_")}"
+            return JSONObject().apply {
+                put("id", paymentId)
+                put("order_id", order.id)
+                put("order_number", order.orderNumber)
+                put("customer_name", order.customerName)
+                put("customer_phone", order.customerPhone)
+                put("payment_method", order.paymentMethod)
+                put("payment_bank", order.paymentBank)
+                put("payment_alias", order.paymentAlias)
+                put("payer_name", cleanPayer)
+                put("payer_document", if (cleanDoc.isBlank()) JSONObject.NULL else cleanDoc)
+                put("payment_reference", if (cleanRef.isBlank()) JSONObject.NULL else cleanRef)
+                put("currency", "PYG")
+                put("subtotal_pyg", order.subtotalPyg)
+                put("total_amount_pyg", order.totalAmountPyg)
+                put("status", order.status)
+                put("notes", if (notes.isNullOrBlank()) JSONObject.NULL else notes.take(400))
+                put(
+                    "metadata",
+                    JSONObject().apply {
+                        put("fulfillment_type", order.fulfillmentType)
+                        put("preparation_mode", order.preparationMode)
+                        put("source", "android")
+                    }
+                )
+                put("created_at_ms", order.createdAtMillis)
+                put("updated_at_ms", order.updatedAtMillis)
+            }
+        }
+    }
+
     private val prefs by lazy {
         context.applicationContext.getSharedPreferences("pizza_club_cloud_prefs", Context.MODE_PRIVATE)
     }
@@ -38,19 +99,19 @@ class SupabaseRestClient(private val context: Context) {
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
     fun currentConfig(): CloudDbConfig {
-        val savedUrl = prefs.getString("supabase_url", "")?.trim().orEmpty()
+        val savedUrl = normalizeSupabaseUrl(prefs.getString("supabase_url", "").orEmpty())
         val savedKey = prefs.getString("supabase_anon_key", "")?.trim().orEmpty()
         if (savedUrl.startsWith("https://") && savedKey.length > 20) {
-            return CloudDbConfig(savedUrl.trimEnd('/'), savedKey)
+            return CloudDbConfig(savedUrl, savedKey)
         }
-        val envUrl = BuildConfig.SUPABASE_URL.trim().trimEnd('/')
+        val envUrl = normalizeSupabaseUrl(BuildConfig.SUPABASE_URL)
         val envKey = BuildConfig.SUPABASE_ANON_KEY.trim()
         return CloudDbConfig(envUrl, envKey)
     }
 
     fun saveRuntimeConfig(url: String, anonKey: String) {
         prefs.edit()
-            .putString("supabase_url", url.trim().trimEnd('/'))
+            .putString("supabase_url", normalizeSupabaseUrl(url))
             .putString("supabase_anon_key", anonKey.trim())
             .apply()
     }
@@ -72,11 +133,13 @@ class SupabaseRestClient(private val context: Context) {
     }
 
     private fun baseRequest(cfg: CloudDbConfig, pathWithQuery: String): Request.Builder {
-        return Request.Builder()
-            .url("${cfg.url}/rest/v1/$pathWithQuery")
-            .header("apikey", cfg.anonKey)
-            .header("Authorization", "Bearer ${cfg.anonKey}")
-            .header("Content-Type", "application/json")
+        val normalizedBase = normalizeSupabaseUrl(cfg.url)
+        val builder = Request.Builder()
+            .url("$normalizedBase/rest/v1/$pathWithQuery")
+        buildRestHeaders(cfg.anonKey).forEach { (k, v) ->
+            builder.header(k, v)
+        }
+        return builder
     }
 
     suspend fun fetchProducts(): List<ProductEntity> {
@@ -325,6 +388,66 @@ class SupabaseRestClient(private val context: Context) {
                 .patch(statusPatch.toString().toRequestBody(jsonMediaType))
                 .build()
         )
+    }
+
+    suspend fun insertPaymentRecord(
+        order: OrderEntity,
+        payerName: String = order.customerName,
+        payerDocument: String = "",
+        paymentReference: String = "",
+        notes: String? = order.additionalInstructions
+    ) {
+        val cfg = currentConfig()
+        if (!cfg.isConfigured) return
+        val paymentObj = buildPaymentPayload(
+            order = order,
+            payerName = payerName,
+            payerDocument = payerDocument,
+            paymentReference = paymentReference,
+            notes = notes
+        )
+        execute(
+            baseRequest(cfg, "payments")
+                .header("Prefer", "return=minimal")
+                .post(paymentObj.toString().toRequestBody(jsonMediaType))
+                .build()
+        )
+    }
+
+    suspend fun patchPaymentStatus(
+        orderId: String,
+        status: String,
+        verifiedByAdminId: String,
+        verifiedByAdminEmail: String,
+        verifiedAtMillis: Long,
+        note: String? = null
+    ) {
+        val cfg = currentConfig()
+        if (!cfg.isConfigured) return
+        val enc = URLEncoder.encode(orderId, "UTF-8")
+        val patch = JSONObject().apply {
+            put("status", status)
+            put("verified_by_admin_id", verifiedByAdminId)
+            put("verified_by_admin_email", verifiedByAdminEmail)
+            put("verified_at_ms", verifiedAtMillis)
+            put("updated_at_ms", verifiedAtMillis)
+            if (!note.isNullOrBlank()) {
+                put("notes", note.take(300))
+            }
+        }
+        execute(
+            baseRequest(cfg, "payments?order_id=eq.$enc")
+                .header("Prefer", "return=minimal")
+                .patch(patch.toString().toRequestBody(jsonMediaType))
+                .build()
+        )
+    }
+
+    suspend fun checkPaymentsTable(): Int {
+        val cfg = currentConfig()
+        if (!cfg.isConfigured) return 0
+        val body = execute(baseRequest(cfg, "payments?select=id&limit=10").get().build())
+        return JSONArray(body).length()
     }
 
     suspend fun upsertInventoryItem(item: InventoryEntity) {

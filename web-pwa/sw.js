@@ -7,7 +7,7 @@
  * - Direct Supabase `order_status` polling & diff detection when app is closed
  * ============================================================================ */
 
-const CACHE_NAME = "pizza-club-pwa-v13";
+const CACHE_NAME = "pizza-club-pwa-v15";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -103,9 +103,29 @@ async function idbSet(key, value) {
 }
 
 /* ---------------- Supabase config & REST helpers in SW ---------------- */
+function normalizeSupabaseUrl(raw) {
+  return String(raw || "")
+    .trim()
+    .replace(/\/+$/, "")
+    .replace(/\/rest\/v1$/i, "")
+    .replace(/\/+$/, "");
+}
+
+function buildSupabaseHeaders(anonKey, extra = {}) {
+  const headers = {
+    apikey: anonKey,
+    "Content-Type": "application/json",
+    ...extra
+  };
+  if (String(anonKey || "").startsWith("eyJ")) {
+    headers.Authorization = `Bearer ${anonKey}`;
+  }
+  return headers;
+}
+
 function isValidSupabaseCfg(cfg) {
   if (!cfg || typeof cfg !== "object") return false;
-  const url = String(cfg.url || "").trim().replace(/\/+$/, "");
+  const url = normalizeSupabaseUrl(cfg.url);
   const anonKey = String(cfg.anonKey || "").trim();
   const placeholderRe = /YOUR_|REEMPLAZAR|PLACEHOLDER|REPLACE_|PEG[AÁ]|TU_/i;
   if (!/^https:\/\/[a-z0-9.-]+/i.test(url) || placeholderRe.test(url)) return false;
@@ -117,7 +137,7 @@ async function loadSupabaseConfigInSw() {
   const stored = await idbGet("supabaseCfg", null);
   if (isValidSupabaseCfg(stored)) {
     return {
-      url: stored.url.trim().replace(/\/+$/, ""),
+      url: normalizeSupabaseUrl(stored.url),
       anonKey: stored.anonKey.trim(),
       vapidPublicKey: String(stored.vapidPublicKey || "").trim()
     };
@@ -130,9 +150,9 @@ async function loadSupabaseConfigInSw() {
       const keyMatch = code.match(/anonKey\s*:\s*["']([^"']+)["']/);
       const vapidMatch = code.match(/vapidPublicKey\s*:\s*["']([^"']*)["']/);
       const parsed = {
-        url: urlMatch ? urlMatch[1] : "",
-        anonKey: keyMatch ? keyMatch[1] : "",
-        vapidPublicKey: vapidMatch ? vapidMatch[1] : ""
+        url: normalizeSupabaseUrl(urlMatch ? urlMatch[1] : ""),
+        anonKey: keyMatch ? keyMatch[1].trim() : "",
+        vapidPublicKey: vapidMatch ? vapidMatch[1].trim() : ""
       };
       if (isValidSupabaseCfg(parsed)) {
         await idbSet("supabaseCfg", parsed);
@@ -146,13 +166,9 @@ async function loadSupabaseConfigInSw() {
 }
 
 async function sbRestFetch(cfg, pathWithQuery, options = {}) {
-  const headers = {
-    apikey: cfg.anonKey,
-    Authorization: `Bearer ${cfg.anonKey}`,
-    "Content-Type": "application/json",
-    ...(options.headers || {})
-  };
-  const res = await fetch(`${cfg.url}/rest/v1/${pathWithQuery}`, {
+  const headers = buildSupabaseHeaders(cfg.anonKey, options.headers || {});
+  const baseUrl = normalizeSupabaseUrl(cfg.url);
+  const res = await fetch(`${baseUrl}/rest/v1/${pathWithQuery}`, {
     ...options,
     headers
   });
