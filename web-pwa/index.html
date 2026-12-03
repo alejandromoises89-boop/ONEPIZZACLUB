@@ -13,11 +13,13 @@
   <meta property="og:site_name" content="Pizza Club Ciudad del Este" />
   <meta property="og:title" content="Pizza Club — Pizzas Artesanales en Ciudad del Este" />
   <meta property="og:description" content="Pedí online sin registrarte: Pepperoni, Mozzarella, Cuatro Quesos y Pollo Catupiri a Gs. 50.000. Delivery o retiro en local. Dentro de cada pizza hay un premio sorpresa." />
+  <meta property="og:image" content="./img_hero_pizzeria.jpg" />
 
   <!-- Twitter / WhatsApp Link Preview -->
-  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Pizza Club — Ciudad del Este" />
   <meta name="twitter:description" content="Pizzas artesanales de masa madre (Gs. 50.000) en Ciudad del Este. Pedí en 30 segundos sin registro." />
+  <meta name="twitter:image" content="./img_hero_pizzeria.jpg" />
 
   <!-- iPhone / iOS Home Screen Web App + Android PWA -->
   <meta name="theme-color" content="#C83D2D" />
@@ -134,20 +136,68 @@
     }
     .container { max-width: 720px; margin: 0 auto; padding: 16px; }
     .hero {
+      position: relative;
+      overflow: hidden;
+      min-height: 206px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
       background: linear-gradient(135deg, #171411 0%, #3a1914 60%, #a02b1e 100%);
       color: #fff;
       border-radius: 24px;
-      padding: 20px 22px;
+      padding: 18px 20px;
       margin-bottom: 14px;
+      box-shadow: 0 10px 26px rgba(23, 20, 17, 0.16);
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      z-index: 0;
+    }
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(23, 20, 17, 0.28) 0%, rgba(23, 20, 17, 0.88) 100%);
+      z-index: 1;
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+      flex: 1;
+    }
+    .hero-brand-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .hero-logo {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 2px solid rgba(231, 173, 72, 0.85);
+      background: #171411;
+      flex-shrink: 0;
+      display: block;
     }
     .pill {
       display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(255,255,255,0.14); color: #fff;
+      background: rgba(23,20,17,0.72); color: #fff;
       padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      backdrop-filter: blur(4px);
     }
     .pill.gold { background: var(--gold); color: var(--dark); }
-    h1 { margin: 12px 0 4px; font-size: 30px; letter-spacing: -0.5px; }
-    .sub { margin: 0; opacity: 0.9; font-size: 14px; line-height: 1.4; }
+    h1 { margin: 0 0 2px; font-size: 29px; letter-spacing: -0.5px; line-height: 1.1; }
+    .sub { margin: 0; opacity: 0.92; font-size: 13.5px; line-height: 1.4; }
     .ios-banner {
       display: none; background: var(--dark); color: #fff; border: 1.5px solid var(--gold);
       border-radius: 16px; padding: 14px; margin-bottom: 14px; gap: 10px; align-items: center;
@@ -181,6 +231,68 @@
     .card {
       background: var(--surface); border-radius: 18px; padding: 16px;
       margin-bottom: 12px; border: 1px solid rgba(0,0,0,0.06);
+    }
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    @media (min-width: 620px) {
+      .catalog-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+    .pizza-card {
+      background: var(--surface);
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(0,0,0,0.07);
+      box-shadow: 0 4px 14px rgba(23, 20, 17, 0.06);
+      display: flex;
+      flex-direction: column;
+    }
+    .pizza-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #281b14;
+      overflow: hidden;
+    }
+    .pizza-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .pizza-stock-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.16);
+    }
+    .pizza-qty-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: var(--primary);
+      color: #fff;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.22);
+    }
+    .pizza-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      justify-content: space-between;
+      gap: 12px;
     }
     .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
     .mode-card {
@@ -322,6 +434,7 @@
 <body>
   <div class="container">
     <div id="install-banner" class="ios-banner">
+      <img src="./img_pizzaclub_icon.jpg" alt="Pizza Club" style="width:42px;height:42px;border-radius:11px;object-fit:cover;flex-shrink:0;border:1px solid rgba(231,173,72,0.6)" onerror="this.onerror=null;this.src='./icon-192.png';" />
       <div style="flex:1">
         <strong style="color:var(--gold)">📲 Instalá Pizza Club en tu iPhone o Android</strong>
         <div id="install-hint" style="font-size:13px;opacity:.9;margin-top:4px">
@@ -332,12 +445,33 @@
     </div>
 
     <section class="hero">
-      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
-        <span class="pill">📍 Ciudad del Este · Alto Paraná</span>
-        <span class="pill gold">🔥 Tomando pedidos</span>
+      <img
+        class="hero-bg"
+        src="./img_hero_pizzeria.jpg"
+        alt="Pizzas artesanales de Pizza Club en horno de masa madre"
+        decoding="async"
+        onerror="this.style.display='none'"
+      />
+      <div class="hero-overlay" aria-hidden="true"></div>
+      <div class="hero-content">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <span class="pill">📍 Ciudad del Este · Alto Paraná</span>
+          <span class="pill gold">🔥 Tomando pedidos</span>
+        </div>
+        <div class="hero-brand-row">
+          <img
+            class="hero-logo"
+            src="./img_pizzaclub_icon.jpg"
+            alt="Logo oficial de Pizza Club"
+            decoding="async"
+            onerror="this.onerror=null;this.src='./icon-192.png';"
+          />
+          <div>
+            <h1>Pizza Club</h1>
+            <p class="sub">Masa madre artesanal · Sin registro ni login · @Pizza.Club1</p>
+          </div>
+        </div>
       </div>
-      <h1>Pizza Club</h1>
-      <p class="sub">Masa madre artesanal · Sin registro ni login · @Pizza.Club1</p>
     </section>
 
     <nav class="nav-tabs" aria-label="Navegación principal">
@@ -389,8 +523,8 @@
         </button>
       </div>
 
-      <h2 style="margin:0 0 10px;font-size:20px">Nuestros Sabores (Gs. 50.000)</h2>
-      <div id="catalog-list"></div>
+      <h2 style="margin:0 0 12px;font-size:20px">Nuestros Sabores (Gs. 50.000)</h2>
+      <div id="catalog-list" class="catalog-grid"></div>
     </main>
 
     <!-- VIEW 2: LOCALSTORAGE ORDER HISTORY & LIVE CONFIRMATION TRACKER -->
@@ -607,11 +741,29 @@
       }
     }
 
+    const PIZZA_IMAGE_BY_KEY = {
+      pepperoni: "./img_pizza_pepperoni.jpg",
+      mozzarella: "./img_pizza_mozzarella.jpg",
+      four_cheeses: "./img_pizza_four_cheeses.jpg",
+      chicken_catupiry: "./img_pizza_chicken_catupiry.jpg"
+    };
+
+    function resolveProductImage(product) {
+      const key = String(product?.imageKey || product?.image_key || product?.id || "").trim().toLowerCase();
+      if (PIZZA_IMAGE_BY_KEY[key]) return PIZZA_IMAGE_BY_KEY[key];
+      const name = String(product?.name || "").toLowerCase();
+      if (name.includes("pepperoni")) return PIZZA_IMAGE_BY_KEY.pepperoni;
+      if (name.includes("mozzarella") || name.includes("muzzarella")) return PIZZA_IMAGE_BY_KEY.mozzarella;
+      if (name.includes("cuatro") || name.includes("4 queso") || name.includes("quesos")) return PIZZA_IMAGE_BY_KEY.four_cheeses;
+      if (name.includes("pollo") || name.includes("catupiri") || name.includes("catupiry")) return PIZZA_IMAGE_BY_KEY.chicken_catupiry;
+      return "./img_hero_pizzeria.jpg";
+    }
+
     const DEFAULT_PRODUCTS = [
-      { id: "pepperoni", name: "Pepperoni", desc: "Salsa San Marzano, mozzarella fior di latte y pepperoni artesanal.", price: 50000, stock: 20 },
-      { id: "mozzarella", name: "Mozzarella", desc: "Clásica italiana con doble mozzarella, tomate natural y albahaca.", price: 50000, stock: 20 },
-      { id: "four_cheeses", name: "Cuatro quesos", desc: "Mozzarella, gorgonzola, parmesano estacionado y provolone.", price: 50000, stock: 20 },
-      { id: "chicken_catupiry", name: "Pollo Catupiri", desc: "Pollo desmenuzado sazonado, queso cremoso Catupiry y orégano.", price: 50000, stock: 20 }
+      { id: "pepperoni", imageKey: "pepperoni", name: "Pepperoni", desc: "Salsa San Marzano, mozzarella fior di latte y pepperoni artesanal.", price: 50000, stock: 20 },
+      { id: "mozzarella", imageKey: "mozzarella", name: "Mozzarella", desc: "Clásica italiana con doble mozzarella, tomate natural y albahaca.", price: 50000, stock: 20 },
+      { id: "four_cheeses", imageKey: "four_cheeses", name: "Cuatro quesos", desc: "Mozzarella, gorgonzola, parmesano estacionado y provolone.", price: 50000, stock: 20 },
+      { id: "chicken_catupiry", imageKey: "chicken_catupiry", name: "Pollo Catupiri", desc: "Pollo desmenuzado sazonado, queso cremoso Catupiry y orégano.", price: 50000, stock: 20 }
     ];
 
     let PRODUCTS = [...DEFAULT_PRODUCTS];
@@ -1380,20 +1532,48 @@
       const root = document.getElementById("catalog-list");
       root.innerHTML = PRODUCTS.map((p) => {
         const q = cart[p.id] || 0;
-        return `<div class="card">
-          <div class="product-row">
+        const imgSrc = resolveProductImage(p);
+        const outOfStock = Number(p.stock || 0) <= 0;
+        const lowStock = !outOfStock && Number(p.stock || 0) <= 5;
+        const badgeStyle = outOfStock
+          ? "background:var(--danger-soft);color:var(--danger)"
+          : (lowStock
+              ? "background:var(--amber-soft);color:var(--amber)"
+              : "background:var(--wa-soft);color:var(--wa)");
+        const badgeLabel = outOfStock
+          ? "Agotado"
+          : (lowStock ? `¡Solo ${p.stock} disp.!` : `${p.stock} disponibles`);
+
+        return `<article class="pizza-card">
+          <div class="pizza-media">
+            <img
+              src="${escapeHtml(imgSrc)}"
+              alt="Pizza ${escapeHtml(p.name)}"
+              loading="eager"
+              decoding="async"
+              onerror="this.onerror=null;this.src='./img_hero_pizzeria.jpg';"
+            />
+            ${q > 0 ? `<span class="pizza-qty-badge">${q}x</span>` : ""}
+            <span class="pizza-stock-badge" style="${badgeStyle}">${badgeLabel}</span>
+          </div>
+          <div class="pizza-body">
             <div>
-              <strong>${escapeHtml(p.name)}</strong>
-              <div style="font-size:13px;color:var(--muted);margin:4px 0">${escapeHtml(p.desc)}</div>
-              <div style="font-weight:800;color:var(--primary)">${fmt(p.price)} · <small style="color:var(--wa)">${p.stock} disp.</small></div>
+              <strong style="font-size:18px;display:block;margin-bottom:4px">${escapeHtml(p.name)}</strong>
+              <div style="font-size:13px;color:var(--muted);line-height:1.45">${escapeHtml(p.desc)}</div>
             </div>
-            <div class="qty-controls">
-              <button class="qty-btn" onclick="updateQty('${escapeHtml(p.id)}', -1)" ${q === 0 ? "disabled" : ""}>−</button>
-              <strong>${q}</strong>
-              <button class="qty-btn add" onclick="updateQty('${escapeHtml(p.id)}', 1)" ${q >= p.stock ? "disabled" : ""}>+</button>
+            <div class="product-row">
+              <div>
+                <div style="font-weight:800;font-size:17px;color:var(--primary)">${fmt(p.price)}</div>
+                <small style="color:var(--muted)">Por unidad</small>
+              </div>
+              <div class="qty-controls">
+                <button class="qty-btn" aria-label="Quitar ${escapeHtml(p.name)}" onclick="updateQty('${escapeHtml(p.id)}', -1)" ${q === 0 ? "disabled" : ""}>−</button>
+                <strong style="min-width:20px;text-align:center">${q}</strong>
+                <button class="qty-btn add" aria-label="Agregar ${escapeHtml(p.name)}" onclick="updateQty('${escapeHtml(p.id)}', 1)" ${q >= p.stock ? "disabled" : ""}>+</button>
+              </div>
             </div>
           </div>
-        </div>`;
+        </article>`;
       }).join("");
       const totalQty = Object.values(cart).reduce((a, b) => a + b, 0);
       const totalPyg = PRODUCTS.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0);
@@ -2135,6 +2315,7 @@
             .filter((p) => p.active !== false)
             .map((p) => ({
               id: p.id,
+              imageKey: p.image_key || p.id,
               name: p.name,
               desc: p.description || "",
               price: Number(p.price_pyg || 50000),

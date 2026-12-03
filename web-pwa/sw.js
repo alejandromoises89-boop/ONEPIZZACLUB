@@ -7,16 +7,23 @@
  * - Direct Supabase `order_status` polling & diff detection when app is closed
  * ============================================================================ */
 
-const CACHE_NAME = "pizza-club-pwa-v15";
+const CACHE_NAME = "pizza-club-pwa-v16";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./admin.html",
+  "./db-config.js",
   "./manifest.webmanifest",
   "./icon.svg",
   "./icon-192.png",
   "./icon-512.png",
-  "./apple-touch-icon.png"
+  "./apple-touch-icon.png",
+  "./img_pizzaclub_icon.jpg",
+  "./img_hero_pizzeria.jpg",
+  "./img_pizza_pepperoni.jpg",
+  "./img_pizza_mozzarella.jpg",
+  "./img_pizza_four_cheeses.jpg",
+  "./img_pizza_chicken_catupiry.jpg"
 ];
 
 const SW_DB_NAME = "pizza_club_sw_db_v1";
@@ -457,7 +464,13 @@ async function handlePushEvent(event) {
 /* ---------------- Service Worker lifecycle & event listeners ---------------- */
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        SHELL_ASSETS.map((asset) =>
+          cache.add(new Request(asset, { cache: "reload" })).catch(() => {})
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -480,16 +493,55 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  const isSameOrigin = url.startsWith(self.location.origin);
+  const isImageRequest =
+    event.request.destination === "image" ||
+    /\.(?:jpg|jpeg|png|webp|svg|ico)(?:$|\?)/i.test(url);
+
+  // Cache-first with background refresh for images so installed PWAs always show headers and pizzas instantly
+  if (isSameOrigin && isImageRequest) {
+    event.respondWith(
+      caches.match(event.request, { ignoreSearch: true }).then((cached) => {
+        const networkUpdate = fetch(event.request)
+          .then((networkRes) => {
+            if (networkRes && networkRes.ok) {
+              const copy = networkRes.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+            }
+            return networkRes;
+          })
+          .catch(() => null);
+
+        if (cached) {
+          event.waitUntil(networkUpdate);
+          return cached;
+        }
+        return networkUpdate.then((res) => res || Response.error());
+      })
+    );
+    return;
+  }
+
+  const isNavigation =
+    event.request.mode === "navigate" || event.request.destination === "document";
+
   event.respondWith(
     fetch(event.request)
       .then((networkRes) => {
-        if (networkRes && networkRes.ok && url.startsWith(self.location.origin)) {
+        if (networkRes && networkRes.ok && isSameOrigin) {
           const copy = networkRes.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
         }
         return networkRes;
       })
-      .catch(() => caches.match(event.request).then((res) => res || caches.match("./index.html")))
+      .catch(async () => {
+        const cached = await caches.match(event.request, { ignoreSearch: true });
+        if (cached) return cached;
+        if (isNavigation) {
+          return (await caches.match("./index.html")) || Response.error();
+        }
+        return Response.error();
+      })
   );
 });
 

@@ -265,20 +265,34 @@ private fun PizzeriaHeroBanner(
                 )
             }
 
-            Column {
-                Text(
-                    text = brandName,
-                    style = MaterialTheme.typography.displaySmall,
-                    color = Color.White
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.img_pizzaclub_icon),
+                    contentDescription = "Logo oficial de $brandName",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .border(1.5.dp, CheeseSecondary, RoundedCornerShape(14.dp))
                 )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Masa madre artesanal · Sin registro ni login · $instagram",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.9f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = brandName,
+                        style = MaterialTheme.typography.displaySmall,
+                        color = Color.White
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = "Masa madre artesanal · Sin registro ni login · $instagram",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.9f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
