@@ -252,3 +252,6 @@ begin
 exception when others then
   null;
 end $$;
+
+-- Fuerza a PostgREST a recargar el cache del esquema inmediatamente (evita PGRST205)
+notify pgrst, 'reload schema';

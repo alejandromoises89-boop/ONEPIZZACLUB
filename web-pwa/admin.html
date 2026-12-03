@@ -271,6 +271,10 @@
         <input id="sb-key-input" class="field" placeholder="sb_publishable_... o eyJ... (Public / Anon Key)" />
         <input id="sb-vapid-input" class="field" placeholder="VAPID Public Key (opcional para Push en iPhone/Android)" />
         <div id="db-config-error" style="display:none;color:var(--danger);font-size:13px;margin-bottom:8px"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <button type="button" class="btn btn-outline" style="min-height:38px;padding:6px 12px;font-size:12px" onclick="copySupabaseSchemaSql()">📋 Copiar SQL de tablas</button>
+          <a id="supabase-sql-editor-link" class="btn btn-outline" href="https://supabase.com/dashboard/project/hfuaojmtvyybqsesbeom/sql/new" target="_blank" rel="noopener" style="min-height:38px;padding:6px 12px;font-size:12px">🗄️ Abrir SQL Editor ↗</a>
+        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn btn-primary" style="flex:1" onclick="saveSupabaseConfig()">Guardar y conectar online</button>
           <button class="btn btn-outline" onclick="clearSupabaseConfig()">Desconectar</button>
@@ -390,6 +394,8 @@
           <button id="run-diagnostics-btn" class="btn btn-primary" style="flex:1;min-width:200px" onclick="runSupabaseDiagnostics()">
             🩺 Probar conexión y tablas Supabase
           </button>
+          <button class="btn btn-outline" onclick="copySupabaseSchemaSql()">📋 Copiar SQL</button>
+          <a id="syslogs-sql-editor-link" class="btn btn-outline" href="https://supabase.com/dashboard/project/hfuaojmtvyybqsesbeom/sql/new" target="_blank" rel="noopener">🗄️ SQL Editor ↗</a>
           <button class="btn btn-outline" onclick="copySystemLogs()">📋 Copiar Logs</button>
           <button class="btn btn-outline" onclick="clearSystemLogs()">🗑️ Limpiar</button>
         </div>
@@ -597,6 +603,7 @@
       if (sysLogsBtn) sysLogsBtn.style.display = unlocked ? "inline-flex" : "none";
       faceBtn.style.display = unlocked && window.PublicKeyCredential ? "inline-flex" : "none";
       updateSysLogsTopbarBadge();
+      updateSupabaseSecretsDashboardLink();
       if (faceBtn) {
         faceBtn.textContent = enrolled ? "🧬 Face ID activo" : "🧬 Activar Face ID";
       }
@@ -781,19 +788,61 @@
       }
     }
 
-    function updateSupabaseSecretsDashboardLink() {
-      const linkEl = document.getElementById("supabase-secrets-link");
-      if (!linkEl) return;
+    function getSupabaseProjectRef() {
       const cfg = supabaseCfg || getEffectiveDbConfig();
       if (cfg?.url && cfg.url.includes(".supabase.co")) {
         const ref = cfg.url.replace(/^https?:\/\//i, "").split(".supabase.co")[0];
-        if (ref) {
-          linkEl.href = `https://supabase.com/dashboard/project/${encodeURIComponent(ref)}/functions/secrets`;
-          return;
+        if (ref) return ref;
+      }
+      return "";
+    }
+
+    function getSupabaseSqlEditorUrl() {
+      const ref = getSupabaseProjectRef();
+      return ref
+        ? `https://supabase.com/dashboard/project/${encodeURIComponent(ref)}/sql/new`
+        : "https://supabase.com/dashboard";
+    }
+
+    function updateSupabaseSecretsDashboardLink() {
+      const ref = getSupabaseProjectRef();
+      const linkEl = document.getElementById("supabase-secrets-link");
+      if (linkEl) {
+        linkEl.href = ref
+          ? `https://supabase.com/dashboard/project/${encodeURIComponent(ref)}/functions/secrets`
+          : "https://supabase.com/dashboard";
+      }
+      const sqlUrl = getSupabaseSqlEditorUrl();
+      const sqlLink1 = document.getElementById("supabase-sql-editor-link");
+      const sqlLink2 = document.getElementById("syslogs-sql-editor-link");
+      if (sqlLink1) sqlLink1.href = sqlUrl;
+      if (sqlLink2) sqlLink2.href = sqlUrl;
+    }
+
+    window.copySupabaseSchemaSql = async function () {
+      let sqlText = "";
+      for (const path of ["./supabase_schema.sql", "../supabase_schema.sql"]) {
+        try {
+          const res = await fetch(path, { cache: "no-store" });
+          if (res.ok) {
+            sqlText = await res.text();
+            break;
+          }
+        } catch {
+          // try next path
         }
       }
-      linkEl.href = "https://supabase.com/dashboard";
-    }
+      if (!sqlText) {
+        showToast("⚠️ Abrí el archivo supabase_schema.sql del proyecto y copialo al SQL Editor.");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(sqlText);
+        showToast("📋 SQL copiado. Pegalo en Supabase SQL Editor y tocá RUN.");
+      } catch {
+        prompt("Copiá este SQL y ejecutalo en Supabase SQL Editor:", sqlText);
+      }
+    };
 
     function renderVapidDraftUi() {
       const draft = getVapidDraft();
@@ -1391,9 +1440,17 @@
         }
         banner.style.background = "var(--danger-soft)";
         banner.style.borderColor = "#E6A5A0";
+        const isMissingTables = /PGRST205|404|schema cache|does not exist/i.test(errMsg);
+        const sqlUrl = getSupabaseSqlEditorUrl();
         banner.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <span><strong>⚠️ Error conectando a Supabase:</strong> ${esc(errMsg)}</span>
-          <button class="btn btn-outline" style="min-height:34px;padding:5px 10px;font-size:12px;background:#fff" onclick="focusSystemLogsCard()">🩺 Ver Logs</button>
+          <div>
+            <div><strong>⚠️ Error conectando a Supabase:</strong> ${esc(errMsg)}</div>
+            ${isMissingTables ? `<div style="margin-top:4px;font-size:12px">💡 <strong>Tu conexión ya funciona</strong>, solo falta crear las tablas: copiá el SQL y ejecutalo una vez en el <em>SQL Editor</em> de Supabase (botón <strong>RUN</strong>).</div>` : ""}
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${isMissingTables ? `<button class="btn btn-primary" style="min-height:34px;padding:5px 10px;font-size:12px" onclick="copySupabaseSchemaSql()">📋 Copiar SQL</button><a class="btn btn-outline" href="${esc(sqlUrl)}" target="_blank" rel="noopener" style="min-height:34px;padding:5px 10px;font-size:12px;background:#fff">🗄️ Abrir SQL Editor ↗</a>` : ""}
+            <button class="btn btn-outline" style="min-height:34px;padding:5px 10px;font-size:12px;background:#fff" onclick="focusSystemLogsCard()">🩺 Ver Logs</button>
+          </div>
         </div>`;
       }
     };
