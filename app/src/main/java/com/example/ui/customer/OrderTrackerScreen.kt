@@ -13,7 +13,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,12 +38,15 @@ import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -50,13 +55,12 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,21 +68,20 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.example.data.BusinessSettingsModel
 import com.example.data.FulfillmentType
 import com.example.data.LocalSavedOrder
@@ -86,6 +89,7 @@ import com.example.data.LoyaltyProgramCalculator
 import com.example.data.LoyaltyProgramState
 import com.example.data.OrderStatus
 import com.example.data.OrderStatusTrackerModel
+import com.example.data.ReceiptImageHelper
 import com.example.data.buildWhatsAppOrderMessage
 import com.example.data.formatOrderCountdownLabel
 import com.example.data.formatPyg
@@ -103,7 +107,11 @@ import com.example.ui.theme.PendingAmberContainer
 import com.example.ui.theme.TomatoPrimary
 import com.example.ui.theme.WhatsAppGreen
 import com.example.ui.theme.WhatsAppGreenContainer
+import kotlinx.coroutines.delay
 import java.net.URLEncoder
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun OrderTrackerScreen(
@@ -203,6 +211,7 @@ fun OrderTrackerScreen(
         ?: OrderStatus.fromRaw(activeOrder.status)
     val effectiveWhatsappUnlocked = liveTracker?.takeIf { it.id == activeOrder.orderId }?.whatsappUnlocked
         ?: activeOrder.whatsappUnlocked
+    var zoomedReceiptData by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = modifier
@@ -223,7 +232,7 @@ fun OrderTrackerScreen(
             )
         }
 
-        // Sección Pizza Club Points (1 punto por cada pizza comprada + cupón único a los 10 pts)
+        // Sección Pizza Club Points (1 punto por cada pizza pagada + cupón 10+1 y bonus Google)
         item {
             PizzaClubPointsCard(
                 loyaltyState = loyaltyState,
@@ -245,7 +254,8 @@ fun OrderTrackerScreen(
                 liveTracker = liveTracker,
                 isRefreshingHistory = isRefreshingHistory,
                 onSelectOrder = onSelectOrder,
-                onRefreshHistory = onRefreshHistory
+                onRefreshHistory = onRefreshHistory,
+                onPreviewReceipt = { zoomedReceiptData = it }
             )
         }
 
@@ -452,6 +462,80 @@ fun OrderTrackerScreen(
                         Text("Total", style = MaterialTheme.typography.titleMedium)
                         Text(formatPyg(activeOrder.totalAmountPyg), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                     }
+                    if (!activeOrder.transferReceiptImage.isNullOrBlank()) {
+                        val activeThumb = remember(activeOrder.transferReceiptImage) {
+                            ReceiptImageHelper.decodeReceiptImageBitmap(activeOrder.transferReceiptImage)?.asImageBitmap()
+                        }
+                        if (activeThumb != null) {
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { zoomedReceiptData = activeOrder.transferReceiptImage }
+                                    .padding(vertical = 4.dp)
+                                    .testTag("detail_receipt_thumbnail"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Image(
+                                    bitmap = activeThumb,
+                                    contentDescription = "Comprobante de Transferencia (Proof of Transfer)",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                )
+                                Column {
+                                    Text(
+                                        text = "Comprobante de Transferencia (Proof of Transfer)",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                                    )
+                                    Text(
+                                        text = "Tocá para ver en tamaño completo",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (!zoomedReceiptData.isNullOrBlank()) {
+        val zoomedBitmap = remember(zoomedReceiptData) {
+            ReceiptImageHelper.decodeReceiptImageBitmap(zoomedReceiptData)?.asImageBitmap()
+        }
+        if (zoomedBitmap != null) {
+            Dialog(onDismissRequest = { zoomedReceiptData = null }) {
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Comprobante de Transferencia", style = MaterialTheme.typography.titleMedium)
+                            IconButton(onClick = { zoomedReceiptData = null }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Cerrar comprobante")
+                            }
+                        }
+                        Image(
+                            bitmap = zoomedBitmap,
+                            contentDescription = "Comprobante de Transferencia ampliado",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(360.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+                    }
                 }
             }
         }
@@ -650,7 +734,8 @@ private fun OrderHistorySection(
     liveTracker: OrderStatusTrackerModel?,
     isRefreshingHistory: Boolean,
     onSelectOrder: (String) -> Unit,
-    onRefreshHistory: () -> Unit
+    onRefreshHistory: () -> Unit,
+    onPreviewReceipt: (String) -> Unit = {}
 ) {
     val dateFormatter = remember { SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -809,6 +894,44 @@ private fun OrderHistorySection(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
+
+                        if (!order.transferReceiptImage.isNullOrBlank()) {
+                            val thumbBitmap = remember(order.transferReceiptImage) {
+                                ReceiptImageHelper.decodeReceiptImageBitmap(order.transferReceiptImage)?.asImageBitmap()
+                            }
+                            if (thumbBitmap != null) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable { onPreviewReceipt(order.transferReceiptImage) }
+                                        .padding(top = 4.dp)
+                                        .testTag("history_receipt_thumb_${order.orderNumber}"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Image(
+                                        bitmap = thumbBitmap,
+                                        contentDescription = "Proof of Transfer de ${order.orderNumber}",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(38.dp)
+                                            .clip(RoundedCornerShape(6.dp))
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Rounded.Receipt,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "Proof of Transfer · Tocá para ampliar",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -871,7 +994,7 @@ private fun PizzaClubPointsCard(
                             color = OnCheeseContainer
                         )
                         Text(
-                            text = "1 punto por cada pizza comprada",
+                            text = "Cada 10 pizzas = 1 Pizza GRATIS (compra +1)",
                             style = MaterialTheme.typography.bodySmall,
                             color = OnCheeseContainer.copy(alpha = 0.8f)
                         )
@@ -905,13 +1028,28 @@ private fun PizzaClubPointsCard(
 
             Text(
                 text = if (hasUnlockedReward) {
-                    "¡Alcanzaste $goal puntos! Generamos tu cupón VIP único para canjear tu premio."
+                    "¡Alcanzaste $goal puntos! Tenés 1 Pizza GRATIS al comprar +1 pizza en el menú o por WhatsApp."
                 } else {
-                    "Te faltan $remaining ${if (remaining == 1) "pizza" else "pizzas"} para desbloquear tu próximo premio VIP ($goal pts)."
+                    "Te faltan $remaining ${if (remaining == 1) "pizza" else "pizzas"} para llevarte 1 GRATIS (condición: comprar +1 pizza)."
                 },
                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                 color = OnCheeseContainer
             )
+
+            if (!loyaltyState.googleReviewCouponCode.isNullOrBlank()) {
+                Surface(
+                    color = Color.White.copy(alpha = 0.72f),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "⭐ Bonus Google Reseña: ${loyaltyState.googleReviewCouponCode} (+${loyaltyState.googleReviewBonusPoints} pt sumado)",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = EspressoDark,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
 
             if (hasUnlockedReward) {
                 val couponCode = loyaltyState.activeCouponCode!!
@@ -933,7 +1071,7 @@ private fun PizzaClubPointsCard(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "CUPÓN ÚNICO DE FIDELIDAD",
+                                    text = "CUPÓN 10+1 · 1 PIZZA GRATIS (+1 PAGADA)",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color.White.copy(alpha = 0.72f)
                                 )
@@ -968,7 +1106,7 @@ private fun PizzaClubPointsCard(
                         ) {
                             Icon(Icons.Rounded.CardGiftcard, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Canjear Premio")
+                            Text("Canjear por WhatsApp (Compra +1)")
                         }
                     }
                 }

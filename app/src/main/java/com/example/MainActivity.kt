@@ -279,7 +279,8 @@ fun PizzaClubApp(
                             onOpenSocialQr = {
                                 sheetInitialTab = 1
                                 showSocialTreasureSheet = true
-                            }
+                            },
+                            loyaltyBalance = pizzaClubPoints
                         )
                     }
 
@@ -299,7 +300,8 @@ fun PizzaClubApp(
                                         }
                                     }
                                 },
-                                onBack = { navController.popBackStack() }
+                                onBack = { navController.popBackStack() },
+                                loyaltyState = loyaltyState
                             )
                         }
                     }
@@ -322,8 +324,8 @@ fun PizzaClubApp(
                                         "¡Premio canjeado! Cupón ${redeemed.code} copiado.",
                                         Toast.LENGTH_LONG
                                     ).show()
-                                    val msg = "🎁 *PIZZA CLUB POINTS — CANJE DE PREMIO VIP*\n" +
-                                        "Quiero canjear mi premio de ${redeemed.pointsCost} puntos.\n" +
+                                    val msg = "🎁 *PIZZA CLUB POINTS — PREMIO 10+1*\n" +
+                                        "Alcancé ${redeemed.pointsCost} puntos para mi *1 Pizza GRATIS* (comprando +1 pizza).\n" +
                                         "🎟️ Cupón único: *${redeemed.code}*"
                                     val url = "https://wa.me/${activeSettings.whatsappNumber}?text=${URLEncoder.encode(msg, "UTF-8")}"
                                     try {
@@ -358,6 +360,7 @@ fun PizzaClubApp(
             SocialAndTreasureBottomSheet(
                 settings = activeSettings,
                 initialTab = sheetInitialTab,
+                onClaimGoogleReview = customerViewModel::claimGoogleReviewCoupon,
                 onDismiss = { showSocialTreasureSheet = false }
             )
         }

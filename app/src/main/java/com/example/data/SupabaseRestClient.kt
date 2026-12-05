@@ -82,6 +82,9 @@ class SupabaseRestClient(private val context: Context) {
                 )
                 put("created_at_ms", order.createdAtMillis)
                 put("updated_at_ms", order.updatedAtMillis)
+                if (!order.transferReceiptImage.isNullOrBlank()) {
+                    put("receipt_image_data", order.transferReceiptImage)
+                }
             }
         }
     }
@@ -275,6 +278,7 @@ class SupabaseRestClient(private val context: Context) {
                         paymentMethod = o.optString("payment_method", "BANK_TRANSFER"),
                         paymentBank = o.optString("payment_bank", "Itaú Paraguay"),
                         paymentAlias = o.optString("payment_alias", DefaultCatalogDefaults.BOOTSTRAP_ADMIN_EMAIL),
+                        transferReceiptImage = o.optString("transfer_receipt_image").ifBlank { null },
                         paymentConfirmedAtMillis = if (o.isNull("payment_confirmed_at_ms")) null else o.optLong("payment_confirmed_at_ms"),
                         confirmedByAdminId = o.optString("confirmed_by_admin_id").ifBlank { null },
                         confirmedByAdminEmail = o.optString("confirmed_by_admin_email").ifBlank { null },
@@ -341,15 +345,33 @@ class SupabaseRestClient(private val context: Context) {
             put("payment_method", order.paymentMethod)
             put("payment_bank", order.paymentBank)
             put("payment_alias", order.paymentAlias)
+            if (!order.transferReceiptImage.isNullOrBlank()) {
+                put("transfer_receipt_image", order.transferReceiptImage)
+            }
             put("created_at_ms", order.createdAtMillis)
             put("updated_at_ms", order.updatedAtMillis)
         }
-        execute(
-            baseRequest(cfg, "orders")
-                .header("Prefer", "return=minimal")
-                .post(orderObj.toString().toRequestBody(jsonMediaType))
-                .build()
-        )
+        try {
+            execute(
+                baseRequest(cfg, "orders")
+                    .header("Prefer", "return=minimal")
+                    .post(orderObj.toString().toRequestBody(jsonMediaType))
+                    .build()
+            )
+        } catch (e: Exception) {
+            val msg = e.message.orEmpty()
+            if (orderObj.has("transfer_receipt_image") && (msg.contains("PGRST204") || msg.contains("transfer_receipt_image"))) {
+                orderObj.remove("transfer_receipt_image")
+                execute(
+                    baseRequest(cfg, "orders")
+                        .header("Prefer", "return=minimal")
+                        .post(orderObj.toString().toRequestBody(jsonMediaType))
+                        .build()
+                )
+            } else {
+                throw e
+            }
+        }
         val statusObj = JSONObject().apply {
             put("id", order.id)
             put("order_number", order.orderNumber)
@@ -406,12 +428,27 @@ class SupabaseRestClient(private val context: Context) {
             paymentReference = paymentReference,
             notes = notes
         )
-        execute(
-            baseRequest(cfg, "payments")
-                .header("Prefer", "return=minimal")
-                .post(paymentObj.toString().toRequestBody(jsonMediaType))
-                .build()
-        )
+        try {
+            execute(
+                baseRequest(cfg, "payments")
+                    .header("Prefer", "return=minimal")
+                    .post(paymentObj.toString().toRequestBody(jsonMediaType))
+                    .build()
+            )
+        } catch (e: Exception) {
+            val msg = e.message.orEmpty()
+            if (paymentObj.has("receipt_image_data") && (msg.contains("PGRST204") || msg.contains("receipt_image_data"))) {
+                paymentObj.remove("receipt_image_data")
+                execute(
+                    baseRequest(cfg, "payments")
+                        .header("Prefer", "return=minimal")
+                        .post(paymentObj.toString().toRequestBody(jsonMediaType))
+                        .build()
+                )
+            } else {
+                throw e
+            }
+        }
     }
 
     suspend fun patchPaymentStatus(

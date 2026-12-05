@@ -75,8 +75,10 @@ import com.example.data.InventoryModel
 import com.example.data.PaymentAuditLogModel
 import com.example.data.ProductModel
 import com.example.data.SupabaseRestClient
+import com.example.data.SystemLogEntry
 import com.example.data.VapidKeyBundle
 import com.example.data.VapidKeyGenerator
+import com.example.data.buildBoxWebQrUrl
 import com.example.data.formatPyg
 import com.example.ui.components.QrCodeCard
 import com.example.ui.theme.CheeseContainer
@@ -292,8 +294,12 @@ fun AdminInventoryAndProductsTab(
 fun AdminSettingsAndAuditTab(
     settings: BusinessSettingsModel,
     auditLogs: List<PaymentAuditLogModel>,
+    systemLogs: List<SystemLogEntry> = emptyList(),
+    isCloudConnected: Boolean = false,
     isBusy: Boolean,
-    onSaveSettings: (BusinessSettingsModel) -> Unit
+    onSaveSettings: (BusinessSettingsModel) -> Unit,
+    onRunDiagnostics: () -> Unit = {},
+    onClearSystemLogs: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var brandName by remember(settings) { mutableStateOf(settings.brandName) }
@@ -324,6 +330,16 @@ fun AdminSettingsAndAuditTab(
 
         item {
             VapidPushSetupCard(context = context)
+        }
+
+        item {
+            AdminSystemLogsCard(
+                logs = systemLogs,
+                isCloudConnected = isCloudConnected,
+                isBusy = isBusy,
+                onRunDiagnostics = onRunDiagnostics,
+                onClearLogs = onClearSystemLogs
+            )
         }
 
         item {
@@ -454,17 +470,21 @@ fun AdminSettingsAndAuditTab(
             }
         }
 
-        // Box Surprise QR Preview for Printing
+        // Box Surprise QR Preview for Printing (Directs to Web App + Google Review Coupon + 10+1)
         item {
             val activeCode = treasureCode.trim().uppercase()
                 .ifBlank { DefaultCatalogDefaults.defaultSettings.treasureCode }
             val activeReward = treasureReward.trim()
                 .ifBlank { DefaultCatalogDefaults.defaultSettings.treasureReward }
-            val activeBrand = brandName.trim().ifBlank { settings.brandName }
-            val activeWa = whatsapp.trim().ifBlank { settings.whatsappNumber }
-            val boxQrUrl = remember(activeWa, activeBrand, activeCode) {
-                val msg = "🏆 ¡Encontré el QR Secreto de $activeBrand! Código: $activeCode"
-                "https://wa.me/$activeWa?text=${URLEncoder.encode(msg, "UTF-8")}"
+            val activePwa = pwaInstallUrl.trim()
+                .ifBlank { DefaultCatalogDefaults.defaultSettings.pwaInstallUrl }
+            val boxQrUrl = remember(activePwa, activeCode) {
+                buildBoxWebQrUrl(
+                    settings.copy(
+                        pwaInstallUrl = activePwa,
+                        treasureCode = activeCode
+                    )
+                )
             }
 
             Card(
@@ -486,7 +506,7 @@ fun AdminSettingsAndAuditTab(
                             tint = OnCheeseContainer
                         )
                         Text(
-                            text = "QR Sorpresa para Imprimir en la Caja",
+                            text = "QR Caja → Web + Cupón Google (10+1)",
                             style = MaterialTheme.typography.titleMedium,
                             color = OnCheeseContainer
                         )
@@ -508,7 +528,7 @@ fun AdminSettingsAndAuditTab(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "Pegá o imprimí este QR en la tapa interior de la caja.",
+                                text = "Imprimí este QR en cada caja: lleva a la Web App, desbloquea el premio y da Cupón + 1 Punto por valoración en Google.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = OnCheeseContainer
                             )

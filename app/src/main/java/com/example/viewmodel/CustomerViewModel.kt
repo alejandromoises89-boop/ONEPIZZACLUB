@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.BusinessSettingsModel
 import com.example.data.DefaultCatalogDefaults
 import com.example.data.FulfillmentType
+import com.example.data.GoogleReviewCouponResult
 import com.example.data.InventoryModel
 import com.example.data.LocalOrderStore
 import com.example.data.LocalSavedOrder
+import com.example.data.LoyaltyProgramCalculator
 import com.example.data.LoyaltyProgramState
 import com.example.data.OrderLineItem
 import com.example.data.OrderStatus
@@ -68,7 +70,10 @@ data class CheckoutFormState(
     val paymentBank: String = "Itaú Paraguay",
     val payerName: String = "",
     val payerDocument: String = "",
-    val paymentReference: String = ""
+    val paymentReference: String = "",
+    val transferReceiptImage: String? = null,
+    val applyLoyaltyFreePizza: Boolean = false,
+    val freeGiftProductId: String = "mozzarella"
 )
 
 sealed interface CatalogUiState {
@@ -273,6 +278,13 @@ class CustomerViewModel(
         }
     }
 
+    fun claimGoogleReviewCoupon(stars: Int, onAwarded: (GoogleReviewCouponResult) -> Unit) {
+        viewModelScope.launch {
+            val result = localOrderStore.awardGoogleReviewCoupon(stars)
+            onAwarded(result)
+        }
+    }
+
     fun refreshAllSavedOrdersStatus(ordersOverride: List<LocalSavedOrder>? = null) {
         val orders = ordersOverride ?: savedOrders.value
         if (orders.isEmpty()) return
@@ -330,6 +342,25 @@ class CustomerViewModel(
             }
         }
 
+        val loyalty = loyaltyState.value
+        val paidPizzas = lineItems.filter { it.unitPricePyg > 0L }.sumOf { it.quantity.toInt() }
+        var appliedCoupon: String? = null
+        var giftProductId: String? = null
+        var giftPizzaName: String? = null
+        if (form.applyLoyaltyFreePizza) {
+            if (!LoyaltyProgramCalculator.canRedeemFreePizzaWithOrder(loyalty.balance, paidPizzas) ||
+                loyalty.activeCouponCode.isNullOrBlank()
+            ) {
+                _submitError.value = "Para canjear tu 1 pizza GRATIS (10+1), necesitás al menos 10 puntos y agregar +1 pizza pagada."
+                return
+            }
+            appliedCoupon = loyalty.activeCouponCode
+            val giftProduct = state.items.firstOrNull { it.product.id == form.freeGiftProductId }?.product
+                ?: state.items.firstOrNull()?.product
+            giftProductId = giftProduct?.id ?: "mozzarella"
+            giftPizzaName = giftProduct?.name ?: "Mozzarella"
+        }
+
         viewModelScope.launch {
             _isSubmittingOrder.value = true
             _submitError.value = null
@@ -351,13 +382,27 @@ class CustomerViewModel(
                 payerName = form.payerName,
                 payerDocument = form.payerDocument,
                 paymentReference = form.paymentReference,
+                transferReceiptImage = form.transferReceiptImage,
+                appliedLoyaltyCoupon = appliedCoupon,
+                freeGiftProductId = giftProductId,
+                freeGiftPizzaName = giftPizzaName,
                 items = lineItems,
                 settings = state.settings
             )
             _isSubmittingOrder.value = false
             result.onSuccess { savedOrder ->
+                if (appliedCoupon != null) {
+                    localOrderStore.redeemLoyaltyReward()
+                }
                 localOrderStore.saveOrder(savedOrder)
                 _cartQuantities.value = emptyMap()
+                _checkoutForm.update {
+                    it.copy(
+                        transferReceiptImage = null,
+                        applyLoyaltyFreePizza = false,
+                        paymentReference = ""
+                    )
+                }
                 _selectedOrderId.value = savedOrder.orderId
                 onOrderCreated(savedOrder.orderId)
             }.onFailure { error ->

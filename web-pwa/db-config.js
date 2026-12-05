@@ -7,3 +7,8 @@ window.PIZZA_CLUB_DB_CONFIG = {
   anonKey: "sb_publishable_0eD-keTEh1f-q5UOBLn3rg_DIrQRKSg",
   vapidPublicKey: ""
 };
+
+// Hash SHA-256 de ADMIN_PIN (.env / GitHub Secret ADMIN_PIN) para login seguro en admin.html sin exponer el PIN en texto plano.
+window.PIZZA_CLUB_ADMIN_CONFIG = {
+  pinSha256: "158a323a7ba44870f23d96f1516dd70aa48e9a72db4ebb026b0a89e212a208ab"
+};

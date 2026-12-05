@@ -1,8 +1,12 @@
 package com.example
 
+import com.example.data.BusinessSettingsModel
 import com.example.data.CloudDbConfig
+import com.example.data.OrderModel
+import com.example.data.OrderStatus
 import com.example.data.PaymentMethod
 import com.example.data.SupabaseRestClient
+import com.example.data.buildBoxWebQrUrl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -65,5 +69,33 @@ class SupabaseRestClientTest {
         assertEquals(PaymentMethod.CASH, PaymentMethod.fromRaw("CASH"))
         assertEquals(PaymentMethod.CARD_POS, PaymentMethod.fromRaw("CARD_POS"))
         assertEquals(PaymentMethod.BANK_TRANSFER, PaymentMethod.fromRaw("UNKNOWN"))
+    }
+
+    @Test
+    fun orderModelRetainsTransferReceiptImageAndStatusEnum() {
+        val sampleUri = "data:image/jpeg;base64,/9j/4AAQSkZJRg=="
+        val order = OrderModel(
+            id = "ord_123",
+            orderNumber = "PC-261205-1001",
+            customerName = "Ana",
+            customerPhone = "0981123456",
+            status = OrderStatus.PAYMENT_CONFIRMED.rawValue,
+            whatsappUnlocked = true,
+            transferReceiptImage = sampleUri
+        )
+        assertEquals(sampleUri, order.transferReceiptImage)
+        assertEquals(OrderStatus.PAYMENT_CONFIRMED, order.statusEnum())
+        assertTrue(order.whatsappUnlocked)
+    }
+
+    @Test
+    fun boxWebQrUrlIncludesTreasureCodeAndCajaSource() {
+        val url = buildBoxWebQrUrl(
+            BusinessSettingsModel(
+                pwaInstallUrl = "https://gen-lang-client-0684931110.web.app/",
+                treasureCode = "pizzaclub-oro"
+            )
+        )
+        assertEquals("https://gen-lang-client-0684931110.web.app/?qr=PIZZACLUB-ORO&source=caja#premio", url)
     }
 }

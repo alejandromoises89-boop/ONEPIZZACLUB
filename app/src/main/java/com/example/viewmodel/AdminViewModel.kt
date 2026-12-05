@@ -52,8 +52,9 @@ sealed interface AdminDashboardUiState {
 }
 
 enum class OrderFilterTab(val label: String) {
-    ALL("Todos"),
+    ACTIVE("Activos"),
     PENDING_PAYMENT("Pendientes"),
+    ALL("Todos"),
     CONFIRMED("Confirmados"),
     IN_PROGRESS("En proceso"),
     COMPLETED("Completados"),
@@ -65,7 +66,7 @@ class AdminViewModel(
     val adminUid: String
 ) : ViewModel() {
 
-    private val _selectedOrderFilter = MutableStateFlow(OrderFilterTab.PENDING_PAYMENT)
+    private val _selectedOrderFilter = MutableStateFlow(OrderFilterTab.ACTIVE)
     val selectedOrderFilter: StateFlow<OrderFilterTab> = _selectedOrderFilter.asStateFlow()
 
     private val _actionMessage = MutableStateFlow<String?>(null)
@@ -165,6 +166,19 @@ class AdminViewModel(
                 _actionMessage.value = "Pedido ${order.orderNumber} actualizado a: ${nextStatus.labelEs}."
             }.onFailure { err ->
                 _actionMessage.value = unwrapBackendMessage(err, "No se pudo actualizar el estado.")
+            }
+        }
+    }
+
+    fun updateOrderManualState(order: OrderModel, targetStatus: OrderStatus, whatsappUnlocked: Boolean) {
+        viewModelScope.launch {
+            _isBusy.value = true
+            val res = repository.updateOrderStatusAndWhatsapp(order, targetStatus, whatsappUnlocked)
+            _isBusy.value = false
+            res.onSuccess {
+                _actionMessage.value = "Pedido ${order.orderNumber}: ${targetStatus.labelEs} · WhatsApp ${if (whatsappUnlocked) "desbloqueado" else "bloqueado"}."
+            }.onFailure { err ->
+                _actionMessage.value = unwrapBackendMessage(err, "No se pudo actualizar el pedido.")
             }
         }
     }

@@ -242,6 +242,10 @@ class PizzaClubRepository(
         payerName: String = "",
         payerDocument: String = "",
         paymentReference: String = "",
+        transferReceiptImage: String? = null,
+        appliedLoyaltyCoupon: String? = null,
+        freeGiftProductId: String? = null,
+        freeGiftPizzaName: String? = null,
         items: List<OrderLineItem>,
         settings: BusinessSettingsModel
     ): Result<LocalSavedOrder> {
@@ -263,8 +267,24 @@ class PizzaClubRepository(
                 require(pickupTime.trim().isNotBlank()) { "Indicá el horario aproximado de retiro." }
             }
 
+            val paidCount = items.filter { it.unitPricePyg > 0L }.sumOf { it.quantity }
             val subtotal = items.sumOf { it.lineTotalPyg }
-            require(subtotal > 0L) { "El total del pedido debe ser mayor a cero." }
+            require(subtotal > 0L && paidCount >= 1L) { "El total del pedido debe ser mayor a cero." }
+
+            val cleanCoupon = appliedLoyaltyCoupon?.trim()?.takeIf { it.isNotBlank() }
+            val finalItems = if (cleanCoupon != null) {
+                val giftName = freeGiftPizzaName?.trim()?.ifBlank { "Mozzarella" } ?: "Mozzarella"
+                val giftId = freeGiftProductId?.trim()?.ifBlank { "mozzarella" } ?: "mozzarella"
+                items + OrderLineItem(
+                    productId = giftId,
+                    productName = "$giftName (GRATIS 10+1 · $cleanCoupon)",
+                    unitPricePyg = 0L,
+                    quantity = 1L,
+                    lineTotalPyg = 0L
+                )
+            } else {
+                items
+            }
 
             val dateCode = SimpleDateFormat("yyMMdd", Locale.US).format(Date())
             val randomSuffix = Random.nextInt(1000, 9999)
@@ -274,13 +294,21 @@ class PizzaClubRepository(
             val cleanPayerName = payerName.trim().ifBlank { cleanName }.take(100)
             val cleanPayerDoc = payerDocument.trim().take(40)
             val cleanPaymentRef = paymentReference.trim().take(120)
+            val cleanReceiptImage = transferReceiptImage?.trim()?.takeIf { it.isNotBlank() }
             val paymentAuditBits = buildList {
                 if (cleanPayerName != cleanName) add("Titular: $cleanPayerName")
                 if (cleanPayerDoc.isNotBlank()) add("CI/RUC: $cleanPayerDoc")
                 if (cleanPaymentRef.isNotBlank()) add("Ref: $cleanPaymentRef")
             }
+            val loyaltyNote = if (cleanCoupon != null) {
+                val giftName = freeGiftPizzaName?.trim()?.ifBlank { "Mozzarella" } ?: "Mozzarella"
+                "[PREMIO 10+1 · Cupón $cleanCoupon · +1 $giftName GRATIS]"
+            } else {
+                null
+            }
             val mergedNotes = listOfNotNull(
                 additionalInstructions.trim().ifBlank { null },
+                loyaltyNote,
                 if (paymentAuditBits.isNotEmpty()) "[Pago ${paymentMethod.label} · ${paymentAuditBits.joinToString(" · ")}]" else null
             ).joinToString(" | ").take(400).ifBlank { null }
 
@@ -299,7 +327,7 @@ class PizzaClubRepository(
                 googleMapsLink = googleMapsLink.trim().take(300).ifBlank { null },
                 pickupDate = pickupDate.trim().take(40).ifBlank { null },
                 pickupTime = pickupTime.trim().take(20).ifBlank { null },
-                itemsJson = encodeOrderItemsJson(items),
+                itemsJson = encodeOrderItemsJson(finalItems),
                 subtotalPyg = subtotal,
                 totalAmountPyg = subtotal,
                 status = OrderStatus.PENDING_PAYMENT.rawValue,
@@ -307,6 +335,7 @@ class PizzaClubRepository(
                 paymentMethod = paymentMethod.rawValue,
                 paymentBank = resolvedBank,
                 paymentAlias = settings.paymentAlias,
+                transferReceiptImage = cleanReceiptImage,
                 paymentConfirmedAtMillis = null,
                 confirmedByAdminId = null,
                 confirmedByAdminEmail = null,
@@ -342,7 +371,7 @@ class PizzaClubRepository(
                     customerName = cleanName,
                     customerPhone = cleanPhone,
                     desiredDate = cleanDate,
-                    additionalInstructions = additionalInstructions.trim(),
+                    additionalInstructions = mergedNotes.orEmpty(),
                     preparationMode = preparationMode.label,
                     fulfillmentType = fulfillmentType.rawValue,
                     neighborhood = neighborhood.trim(),
@@ -351,14 +380,15 @@ class PizzaClubRepository(
                     googleMapsLink = googleMapsLink.trim(),
                     pickupDate = pickupDate.trim(),
                     pickupTime = pickupTime.trim(),
-                    items = items,
+                    items = finalItems,
                     totalAmountPyg = subtotal,
                     paymentBank = resolvedBank,
                     paymentAlias = settings.paymentAlias,
                     whatsappNumber = settings.whatsappNumber,
                     status = OrderStatus.PENDING_PAYMENT.rawValue,
                     whatsappUnlocked = false,
-                    createdAtMillis = nowMillis
+                    createdAtMillis = nowMillis,
+                    transferReceiptImage = cleanReceiptImage
                 )
             )
         } catch (e: CancellationException) {
@@ -586,6 +616,77 @@ class PizzaClubRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateOrderStatusAndWhatsapp(
+        order: OrderModel,
+        targetStatus: OrderStatus,
+        whatsappUnlocked: Boolean
+    ): Result<Unit> {
+        return try {
+            val now = System.currentTimeMillis()
+            val adminId = "admin_local"
+            val adminEmail = DefaultCatalogDefaults.BOOTSTRAP_ADMIN_EMAIL
+            val existing = dao.getOrderById(order.id)
+            if (existing != null) {
+                dao.upsertOrder(
+                    existing.copy(
+                        status = targetStatus.rawValue,
+                        whatsappUnlocked = whatsappUnlocked,
+                        paymentConfirmedAtMillis = existing.paymentConfirmedAtMillis
+                            ?: if (targetStatus != OrderStatus.PENDING_PAYMENT && targetStatus != OrderStatus.CANCELLED) now else null,
+                        updatedAtMillis = now
+                    )
+                )
+            }
+            val log = AuditLogEntity(
+                id = "log_${UUID.randomUUID().toString().replace("-", "").take(20)}",
+                orderId = order.id,
+                orderNumber = order.orderNumber,
+                adminId = adminId,
+                adminEmail = adminEmail,
+                action = "MANUAL_UPDATE",
+                previousStatus = order.status,
+                newStatus = targetStatus.rawValue,
+                amountPyg = order.totalAmountPyg,
+                note = "Manual: ${targetStatus.labelEs} · WhatsApp ${if (whatsappUnlocked) "desbloqueado" else "bloqueado"}",
+                createdAtMillis = now
+            )
+            dao.insertAuditLog(log)
+
+            if (cloudClient.isConfigured()) {
+                cloudClient.patchOrderAndStatus(
+                    orderId = order.id,
+                    orderPatch = JSONObject().apply {
+                        put("status", targetStatus.rawValue)
+                        put("whatsapp_unlocked", whatsappUnlocked)
+                        put("updated_at_ms", now)
+                    },
+                    statusPatch = JSONObject().apply {
+                        put("status", targetStatus.rawValue)
+                        put("whatsapp_unlocked", whatsappUnlocked)
+                        put("updated_at_ms", now)
+                    }
+                )
+                runCatching {
+                    cloudClient.patchPaymentStatus(
+                        orderId = order.id,
+                        status = targetStatus.rawValue,
+                        verifiedByAdminId = adminId,
+                        verifiedByAdminEmail = adminEmail,
+                        verifiedAtMillis = now,
+                        note = "Actualizado manualmente por Admin (${targetStatus.labelEs})"
+                    )
+                }
+                cloudClient.insertAuditLog(log)
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            systemLogStore.logError("Admin Actualización Manual", "Error actualizando ${order.orderNumber} en Supabase", e)
             Result.failure(e)
         }
     }

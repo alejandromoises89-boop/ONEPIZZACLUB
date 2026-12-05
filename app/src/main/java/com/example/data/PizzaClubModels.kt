@@ -119,6 +119,7 @@ data class OrderModel(
     val paymentMethod: String = "BANK_TRANSFER",
     val paymentBank: String = "Itaú Paraguay",
     val paymentAlias: String = "alejandromoises89@gmail.com",
+    val transferReceiptImage: String? = null,
     val paymentConfirmedAt: EpochTimestamp? = null,
     val confirmedByAdminId: String? = null,
     val confirmedByAdminEmail: String? = null,
@@ -197,7 +198,8 @@ data class LocalSavedOrder(
     val status: String,
     val whatsappUnlocked: Boolean,
     val createdAtMillis: Long,
-    val stageUpdatedAtMillis: Long = createdAtMillis
+    val stageUpdatedAtMillis: Long = createdAtMillis,
+    val transferReceiptImage: String? = null
 )
 
 object DefaultCatalogDefaults {
@@ -417,4 +419,38 @@ fun unwrapBackendMessage(error: Throwable, fallback: String): String {
         !msg.isNullOrBlank() -> msg
         else -> fallback
     }
+}
+
+data class GoogleReviewCouponResult(
+    val couponCode: String,
+    val stars: Int,
+    val rewardDescription: String,
+    val bonusPointsAwarded: Int
+)
+
+object GoogleReviewRewardHelper {
+    private const val CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    private val secureRandom = java.security.SecureRandom()
+
+    fun generateCouponCode(stars: Int): String {
+        val suffix = buildString(4) {
+            repeat(4) { append(CHARS[secureRandom.nextInt(CHARS.length)]) }
+        }
+        return if (stars >= 5) "PC-G5STAR-$suffix" else "PC-GREV-$suffix"
+    }
+
+    fun rewardDescriptionForStars(stars: Int): String = if (stars >= 5) {
+        "Dip Artesanal + 15% OFF + +1 Punto Pizza Club"
+    } else {
+        "Dip Artesanal + 10% OFF + +1 Punto Pizza Club"
+    }
+}
+
+fun buildBoxWebQrUrl(settings: BusinessSettingsModel): String {
+    val base = settings.pwaInstallUrl.trim()
+        .ifBlank { "https://gen-lang-client-0684931110.web.app" }
+        .trimEnd('/')
+    val code = settings.treasureCode.trim().uppercase().ifBlank { "PIZZACLUB-ORO" }
+    val encCode = java.net.URLEncoder.encode(code, "UTF-8")
+    return "$base/?qr=$encCode&source=caja#premio"
 }

@@ -1,10 +1,21 @@
 package com.example.ui.customer
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,14 +26,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.CardGiftcard
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeliveryDining
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -35,24 +50,45 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
 import com.example.data.FulfillmentType
+import com.example.data.LoyaltyProgramCalculator
+import com.example.data.LoyaltyProgramState
 import com.example.data.PaymentMethod
+import com.example.data.ReceiptImageHelper
 import com.example.data.formatPyg
+import com.example.ui.theme.CheeseContainer
+import com.example.ui.theme.CheeseSecondary
+import com.example.ui.theme.EspressoDark
+import com.example.ui.theme.OnCheeseContainer
+import com.example.ui.theme.WhatsAppGreen
+import com.example.ui.theme.WhatsAppGreenContainer
 import com.example.viewmodel.CatalogUiState
 import com.example.viewmodel.CheckoutFormState
 
@@ -66,11 +102,66 @@ fun CheckoutScreen(
     onUpdateForm: ((CheckoutFormState) -> CheckoutFormState) -> Unit,
     onSubmitOrder: () -> Unit,
     onBack: () -> Unit,
+    loyaltyState: LoyaltyProgramState = LoyaltyProgramState(),
     modifier: Modifier = Modifier
 ) {
     BackHandler(onBack = onBack)
 
+    val context = LocalContext.current
     val selectedItems = catalogState.items.filter { it.cartQuantity > 0 }
+    val paidPizzasCount = selectedItems.sumOf { it.cartQuantity }
+    val hasLoyaltyRewardAvailable = loyaltyState.balance >= LoyaltyProgramCalculator.LOYALTY_GOAL &&
+        !loyaltyState.activeCouponCode.isNullOrBlank()
+    val canApplyFreePizza = hasLoyaltyRewardAvailable &&
+        LoyaltyProgramCalculator.hasMinimumPaidPizzaForFreeReward(paidPizzasCount)
+    val selectedGiftProduct = catalogState.items.firstOrNull { it.product.id == form.freeGiftProductId }?.product
+        ?: catalogState.items.firstOrNull()?.product
+
+    var showReceiptPreviewDialog by remember { mutableStateOf(false) }
+
+    val takePhotoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        if (bitmap != null) {
+            val encoded = ReceiptImageHelper.bitmapToReceiptDataUri(bitmap)
+            if (!encoded.isNullOrBlank()) {
+                onUpdateForm { it.copy(transferReceiptImage = encoded) }
+            } else {
+                Toast.makeText(context, "No se pudo procesar la foto del comprobante.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            takePhotoLauncher.launch(null)
+        } else {
+            Toast.makeText(
+                context,
+                "Permiso de cámara denegado. Podés elegir la foto desde tu galería.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    val pickGalleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            val encoded = ReceiptImageHelper.uriToReceiptDataUri(context, uri)
+            if (!encoded.isNullOrBlank()) {
+                onUpdateForm { it.copy(transferReceiptImage = encoded) }
+            } else {
+                Toast.makeText(context, "No se pudo cargar la imagen seleccionada.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    val receiptBitmap = remember(form.transferReceiptImage) {
+        ReceiptImageHelper.decodeReceiptImageBitmap(form.transferReceiptImage)?.asImageBitmap()
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -129,6 +220,25 @@ fun CheckoutScreen(
                             )
                         }
                     }
+                    if (form.applyLoyaltyFreePizza && canApplyFreePizza && selectedGiftProduct != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "+1x ${selectedGiftProduct.name} (PREMIO 10+1)",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                color = WhatsAppGreen
+                            )
+                            Text(
+                                text = "GRATIS",
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                color = WhatsAppGreen
+                            )
+                        }
+                    }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -140,6 +250,81 @@ fun CheckoutScreen(
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
+                    }
+                }
+            }
+
+            if (hasLoyaltyRewardAvailable) {
+                Card(
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = CheeseContainer),
+                    border = BorderStroke(1.5.dp, CheeseSecondary),
+                    modifier = Modifier.testTag("checkout_loyalty_10_plus_1_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = OnCheeseContainer)
+                                Column {
+                                    Text(
+                                        text = "Premio 10+1: ¡1 Pizza GRATIS!",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = OnCheeseContainer
+                                    )
+                                    Text(
+                                        text = "Tenés ${loyaltyState.balance} pts · Cupón ${loyaltyState.activeCouponCode}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = OnCheeseContainer
+                                    )
+                                }
+                            }
+                            Switch(
+                                checked = form.applyLoyaltyFreePizza && canApplyFreePizza,
+                                onCheckedChange = { checked ->
+                                    onUpdateForm { it.copy(applyLoyaltyFreePizza = checked) }
+                                },
+                                enabled = canApplyFreePizza,
+                                modifier = Modifier.testTag("checkout_apply_free_pizza_switch")
+                            )
+                        }
+                        Text(
+                            text = "Condición: cada 10 pizzas ganás 1 pizza gratis al comprar al menos +1 pizza pagada.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = OnCheeseContainer
+                        )
+                        if (form.applyLoyaltyFreePizza && canApplyFreePizza) {
+                            Text(
+                                text = "Elegí el sabor de tu pizza gratis:",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = EspressoDark
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                catalogState.items.forEach { catItem ->
+                                    val selectedGift = (form.freeGiftProductId == catItem.product.id) ||
+                                        (selectedGiftProduct?.id == catItem.product.id && form.freeGiftProductId.isBlank())
+                                    FilterChip(
+                                        selected = selectedGift,
+                                        onClick = { onUpdateForm { it.copy(freeGiftProductId = catItem.product.id) } },
+                                        label = { Text(catItem.product.name) },
+                                        modifier = Modifier.height(48.dp)
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -417,6 +602,108 @@ fun CheckoutScreen(
                             .fillMaxWidth()
                             .testTag("checkout_payment_ref_input")
                     )
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    Text(
+                        text = "Foto del comprobante de transferencia (opcional)",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    Text(
+                        text = "Sacá una foto o adjuntá la captura para que el administrador verifique tu pago al instante.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                val hasCam = ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.CAMERA
+                                ) == PackageManager.PERMISSION_GRANTED
+                                if (hasCam) {
+                                    takePhotoLauncher.launch(null)
+                                } else {
+                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("checkout_take_receipt_photo_button")
+                        ) {
+                            Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Tomar foto")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                pickGalleryLauncher.launch(
+                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("checkout_pick_receipt_gallery_button")
+                        ) {
+                            Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Galería")
+                        }
+                    }
+
+                    if (receiptBitmap != null) {
+                        Surface(
+                            color = WhatsAppGreenContainer,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, WhatsAppGreen.copy(alpha = 0.4f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Image(
+                                    bitmap = receiptBitmap,
+                                    contentDescription = "Vista previa del comprobante de transferencia",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(60.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable { showReceiptPreviewDialog = true }
+                                        .testTag("checkout_receipt_thumbnail")
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Comprobante adjunto",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = WhatsAppGreen
+                                    )
+                                    Text(
+                                        text = "Tocá la imagen para ampliar",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { onUpdateForm { it.copy(transferReceiptImage = null) } },
+                                    modifier = Modifier.testTag("checkout_remove_receipt_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DeleteOutline,
+                                        contentDescription = "Quitar comprobante",
+                                        tint = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -463,6 +750,43 @@ fun CheckoutScreen(
             }
 
             Spacer(Modifier.height(24.dp))
+        }
+    }
+
+    if (showReceiptPreviewDialog && receiptBitmap != null) {
+        Dialog(onDismissRequest = { showReceiptPreviewDialog = false }) {
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surface
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Comprobante de transferencia", style = MaterialTheme.typography.titleMedium)
+                        IconButton(onClick = { showReceiptPreviewDialog = false }) {
+                            Icon(Icons.Rounded.Close, contentDescription = "Cerrar vista previa")
+                        }
+                    }
+                    Image(
+                        bitmap = receiptBitmap,
+                        contentDescription = "Comprobante ampliado",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(340.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    )
+                    TextButton(
+                        onClick = { showReceiptPreviewDialog = false },
+                        modifier = Modifier.align(Alignment.End)
+                    ) {
+                        Text("Cerrar")
+                    }
+                }
+            }
         }
     }
 }

@@ -75,7 +75,7 @@ private enum class SystemLogFilter(val label: String) {
 }
 
 @Composable
-fun AdminSystemLogsTab(
+fun AdminSystemLogsCard(
     logs: List<SystemLogEntry>,
     isCloudConnected: Boolean,
     isBusy: Boolean,
@@ -84,7 +84,6 @@ fun AdminSystemLogsTab(
 ) {
     val context = LocalContext.current
     var selectedFilter by remember { mutableStateOf(SystemLogFilter.ALL) }
-
     val errorCount = remember(logs) { logs.count { it.level == SystemLogLevel.ERROR } }
     val warnCount = remember(logs) { logs.count { it.level == SystemLogLevel.WARN } }
 
@@ -103,159 +102,164 @@ fun AdminSystemLogsTab(
         }
     }
 
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Card(
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(
+                1.dp,
+                if (errorCount > 0) DangerRed.copy(alpha = 0.45f)
+                else if (isCloudConnected) WhatsAppGreen.copy(alpha = 0.4f)
+                else CheeseSecondary
+            )
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.BugReport,
+                            contentDescription = null,
+                            tint = if (errorCount > 0) DangerRed else MaterialTheme.colorScheme.primary
+                        )
+                        Text("Logs de Sistema", style = MaterialTheme.typography.titleMedium)
+                    }
+                    Surface(
+                        color = if (errorCount > 0) DangerRedContainer else WhatsAppGreenContainer,
+                        shape = MaterialTheme.shapes.small
+                    ) {
+                        Text(
+                            text = if (errorCount > 0) "$errorCount errores" else "Sin errores",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (errorCount > 0) DangerRed else WhatsAppGreen,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    text = if (isCloudConnected) {
+                        "Registra fallos de sincronización con Supabase o catálogo. Errores: $errorCount · Advertencias: $warnCount."
+                    } else {
+                        "Modo local activo. Configurá Supabase arriba o ejecutá un diagnóstico."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Button(
+                    onClick = onRunDiagnostics,
+                    enabled = !isBusy,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("admin_run_diagnostics_button")
+                ) {
+                    Icon(Icons.Rounded.NetworkCheck, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Probar conexión Supabase y catálogo")
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            val text = SystemLogDiagnostics.formatForClipboard(filteredLogs)
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            clipboard.setPrimaryClip(ClipData.newPlainText("Pizza Club Logs", text))
+                            Toast.makeText(context, "Logs copiados al portapapeles", Toast.LENGTH_SHORT).show()
+                        },
+                        enabled = filteredLogs.isNotEmpty(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("admin_copy_system_logs_button")
+                    ) {
+                        Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Copiar")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            onClearLogs()
+                            Toast.makeText(context, "Logs de sistema limpiados", Toast.LENGTH_SHORT).show()
+                        },
+                        enabled = logs.isNotEmpty(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("admin_clear_system_logs_button")
+                    ) {
+                        Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Limpiar")
+                    }
+                }
+
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(SystemLogFilter.entries) { filter ->
+                        FilterChip(
+                            selected = selectedFilter == filter,
+                            onClick = { selectedFilter = filter },
+                            label = { Text(filter.label) }
+                        )
+                    }
+                }
+            }
+        }
+
+        if (filteredLogs.isEmpty()) {
+            Card(
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = WhatsAppGreen)
+                    Text(
+                        text = "Todo funcionando sin incidencias.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+        } else {
+            filteredLogs.take(15).forEach { entry ->
+                SystemLogEntryCard(entry = entry, dateFormatter = dateFormatter)
+            }
+        }
+    }
+}
+
+@Composable
+fun AdminSystemLogsTab(
+    logs: List<SystemLogEntry>,
+    isCloudConnected: Boolean,
+    isBusy: Boolean,
+    onRunDiagnostics: () -> Unit,
+    onClearLogs: () -> Unit
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().widthIn(max = 840.dp),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Card(
-                shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(
-                    1.dp,
-                    if (errorCount > 0) DangerRed.copy(alpha = 0.45f)
-                    else if (isCloudConnected) WhatsAppGreen.copy(alpha = 0.4f)
-                    else CheeseSecondary
-                )
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.BugReport,
-                                contentDescription = null,
-                                tint = if (errorCount > 0) DangerRed else MaterialTheme.colorScheme.primary
-                            )
-                            Text("Logs de Sistema", style = MaterialTheme.typography.titleMedium)
-                        }
-                        Surface(
-                            color = if (errorCount > 0) DangerRedContainer else WhatsAppGreenContainer,
-                            shape = MaterialTheme.shapes.small
-                        ) {
-                            Text(
-                                text = if (errorCount > 0) "$errorCount errores" else "Sin errores",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (errorCount > 0) DangerRed else WhatsAppGreen,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = if (isCloudConnected) {
-                            "Registra automáticamente errores de sincronización con Supabase o carga del catálogo. Errores: $errorCount · Advertencias: $warnCount."
-                        } else {
-                            "Modo local activo (sin URL/Key de Supabase configurada). Configurá Supabase en Ajustes o ejecutá un diagnóstico."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Button(
-                        onClick = onRunDiagnostics,
-                        enabled = !isBusy,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("admin_run_diagnostics_button")
-                    ) {
-                        Icon(Icons.Rounded.NetworkCheck, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Probar conexión Supabase y catálogo")
-                    }
-
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = {
-                                val text = SystemLogDiagnostics.formatForClipboard(filteredLogs)
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("Pizza Club Logs", text))
-                                Toast.makeText(context, "Logs copiados al portapapeles", Toast.LENGTH_SHORT).show()
-                            },
-                            enabled = filteredLogs.isNotEmpty(),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("admin_copy_system_logs_button")
-                        ) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Copiar")
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                onClearLogs()
-                                Toast.makeText(context, "Logs de sistema limpiados", Toast.LENGTH_SHORT).show()
-                            },
-                            enabled = logs.isNotEmpty(),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp)
-                                .testTag("admin_clear_system_logs_button")
-                        ) {
-                            Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Limpiar")
-                        }
-                    }
-                }
-            }
-        }
-
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(SystemLogFilter.entries) { filter ->
-                    FilterChip(
-                        selected = selectedFilter == filter,
-                        onClick = { selectedFilter = filter },
-                        label = { Text(filter.label) }
-                    )
-                }
-            }
-        }
-
-        if (filteredLogs.isEmpty()) {
-            item {
-                Card(
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CheckCircle,
-                            contentDescription = null,
-                            tint = WhatsAppGreen,
-                            modifier = Modifier.size(34.dp)
-                        )
-                        Text(
-                            text = "Todo funcionando sin incidencias",
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Text(
-                            text = "Cualquier fallo al cargar productos o sincronizar pedidos con Supabase aparecerá aquí al instante.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        } else {
-            items(filteredLogs, key = { it.id }) { entry ->
-                SystemLogEntryCard(entry = entry, dateFormatter = dateFormatter)
-            }
+            AdminSystemLogsCard(
+                logs = logs,
+                isCloudConnected = isCloudConnected,
+                isBusy = isBusy,
+                onRunDiagnostics = onRunDiagnostics,
+                onClearLogs = onClearLogs
+            )
         }
     }
 }

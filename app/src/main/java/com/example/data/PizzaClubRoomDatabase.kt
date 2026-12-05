@@ -11,6 +11,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
 import org.json.JSONObject
@@ -63,6 +65,7 @@ data class OrderEntity(
     val paymentMethod: String,
     val paymentBank: String,
     val paymentAlias: String,
+    val transferReceiptImage: String? = null,
     val paymentConfirmedAtMillis: Long?,
     val confirmedByAdminId: String?,
     val confirmedByAdminEmail: String?,
@@ -231,7 +234,7 @@ interface PizzaClubDao {
         AuditLogEntity::class,
         BusinessSettingsEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class PizzaClubDatabase : RoomDatabase() {
@@ -241,13 +244,20 @@ abstract class PizzaClubDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: PizzaClubDatabase? = null
 
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE orders ADD COLUMN transferReceiptImage TEXT")
+            }
+        }
+
         fun getInstance(context: Context): PizzaClubDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     PizzaClubDatabase::class.java,
                     "pizza_club_local.db"
-                ).fallbackToDestructiveMigration(dropAllTables = true)
+                ).addMigrations(MIGRATION_1_2)
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }
             }
@@ -337,6 +347,7 @@ fun OrderEntity.toModel() = OrderModel(
     paymentMethod = paymentMethod,
     paymentBank = paymentBank,
     paymentAlias = paymentAlias,
+    transferReceiptImage = transferReceiptImage,
     paymentConfirmedAt = paymentConfirmedAtMillis?.let { EpochTimestamp(it) },
     confirmedByAdminId = confirmedByAdminId,
     confirmedByAdminEmail = confirmedByAdminEmail,

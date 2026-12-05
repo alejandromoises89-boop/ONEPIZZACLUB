@@ -5,21 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Pizza Club | Pizzas Artesanales en Ciudad del Este — Pedido Online Sin Registro</title>
   <meta name="description" content="Pizza Club en Ciudad del Este, Alto Paraná, Paraguay. Pedí Pepperoni, Mozzarella, Cuatro Quesos o Pollo Catupiri (Gs. 50.000) listas para comer o para hornear en casa, sin registro. Seguinos en @Pizza.Club1." />
+  <meta name="keywords" content="Pizza Club Ciudad del Este, pizza artesanal Alto Paraná, delivery pizza Ciudad del Este, masa madre, promo pizza gratis" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://gen-lang-client-0684931110.web.app/" />
 
   <!-- Open Graph / Social Search Preview -->
   <meta property="og:type" content="restaurant" />
   <meta property="og:locale" content="es_PY" />
   <meta property="og:site_name" content="Pizza Club Ciudad del Este" />
+  <meta property="og:url" content="https://gen-lang-client-0684931110.web.app/" />
   <meta property="og:title" content="Pizza Club — Pizzas Artesanales en Ciudad del Este" />
-  <meta property="og:description" content="Pedí online sin registrarte: Pepperoni, Mozzarella, Cuatro Quesos y Pollo Catupiri a Gs. 50.000. Delivery o retiro en local. Dentro de cada pizza hay un premio sorpresa." />
-  <meta property="og:image" content="./img_hero_pizzeria.jpg" />
+  <meta property="og:description" content="Pedí online sin registrarte: Pepperoni, Mozzarella, Cuatro Quesos y Pollo Catupiri a Gs. 50.000. Cada 10 pizzas = 1 GRATIS comprando +1." />
+  <meta property="og:image" content="https://gen-lang-client-0684931110.web.app/img_hero_pizzeria.jpg" />
 
   <!-- Twitter / WhatsApp Link Preview -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Pizza Club — Ciudad del Este" />
   <meta name="twitter:description" content="Pizzas artesanales de masa madre (Gs. 50.000) en Ciudad del Este. Pedí en 30 segundos sin registro." />
-  <meta name="twitter:image" content="./img_hero_pizzeria.jpg" />
+  <meta name="twitter:image" content="https://gen-lang-client-0684931110.web.app/img_hero_pizzeria.jpg" />
 
   <!-- iPhone / iOS Home Screen Web App + Android PWA -->
   <meta name="theme-color" content="#C83D2D" />
@@ -37,7 +40,9 @@
     "@context": "https://schema.org",
     "@type": "Restaurant",
     "name": "Pizza Club",
-    "description": "Pizzería artesanal de masa madre en Ciudad del Este, Alto Paraná, Paraguay. Pedidos online sin registro, listas para comer o para hornear en casa.",
+    "url": "https://gen-lang-client-0684931110.web.app/",
+    "image": "https://gen-lang-client-0684931110.web.app/img_hero_pizzeria.jpg",
+    "description": "Pizzería artesanal de masa madre en Ciudad del Este, Alto Paraná, Paraguay. Pedidos online sin registro, listas para comer o para hornear en casa. Cada 10 pizzas acumuladas, 1 pizza gratis comprando +1.",
     "telephone": "+59593551936",
     "servesCuisine": "Pizza artesanal",
     "priceRange": "Gs. 50.000",
@@ -94,6 +99,7 @@
       "@type": "OrderAction",
       "target": {
         "@type": "EntryPoint",
+        "urlTemplate": "https://gen-lang-client-0684931110.web.app/",
         "actionPlatform": [
           "http://schema.org/DesktopWebPlatform",
           "http://schema.org/IOSPlatform",
@@ -429,6 +435,23 @@
     .alerts-banner.active {
       background: var(--wa-soft); border-color: rgba(31,138,76,0.35); color: #124D2B;
     }
+    .loyalty-teaser {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: linear-gradient(135deg, #FFF8EA 0%, #FCF0D6 100%);
+      border: 1.5px solid var(--gold); border-radius: 16px; padding: 12px 14px; margin-bottom: 14px;
+    }
+    .receipt-thumb {
+      width: 68px; height: 68px; object-fit: cover; border-radius: 10px;
+      border: 1.5px solid var(--gold); cursor: pointer; display: block; background: #171411;
+    }
+    .star-btn {
+      min-width: 44px; min-height: 44px; border-radius: 10px; border: 1.5px solid var(--outline);
+      background: #fff; color: var(--muted); font-size: 16px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .star-btn.active {
+      background: var(--gold); border-color: var(--dark); color: var(--dark);
+    }
   </style>
 </head>
 <body>
@@ -512,6 +535,8 @@
         </div>
       </section>
 
+      <div id="menu-loyalty-teaser"></div>
+
       <div class="mode-grid">
         <button class="mode-card active" id="mode-ready" onclick="setMode('Lista para comer')">
           <strong>🔥 Lista para comer</strong>
@@ -579,6 +604,26 @@
         <div id="checkout-items-preview" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
       </div>
 
+      <!-- Premio 10+1 (1 Pizza GRATIS comprando +1) -->
+      <div id="checkout-loyalty-box" class="card" style="display:none;background:#FFF8EA;border:1.5px solid var(--gold);padding:12px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+          <div>
+            <strong id="checkout-loyalty-title" style="font-size:14px;color:#473004">🎁 Premio 10+1 disponible</strong>
+            <div style="font-size:12px;color:#6E4D12;margin-top:2px;line-height:1.4">
+              Cada 10 pizzas acumuladas ganás <strong>1 pizza GRATIS</strong> (condición: llevar al menos +1 pizza pagada en este pedido).
+            </div>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;color:var(--wa);cursor:pointer;white-space:nowrap">
+            <input type="checkbox" id="checkout-apply-free-pizza" onchange="toggleFreePizzaSelection()" style="width:20px;height:20px" />
+            Canjear
+          </label>
+        </div>
+        <div id="checkout-free-flavor-wrap" style="display:none;margin-top:10px">
+          <label for="checkout-free-pizza-flavor" class="field-label" style="margin-top:0">Elegí el sabor de tu pizza GRATIS (Gs. 0)</label>
+          <select class="field" id="checkout-free-pizza-flavor" onchange="updateCheckoutPreview()" style="margin-bottom:0"></select>
+        </div>
+      </div>
+
       <input class="field" id="cust-name" placeholder="Nombre completo *" />
       <input class="field" id="cust-phone" placeholder="Teléfono de contacto (Ej: 0981...) *" />
       <select class="field" id="cust-fulfillment" onchange="toggleFulfillment()">
@@ -622,7 +667,32 @@
         </select>
         <input class="field" id="cust-payer-name" placeholder="Nombre del titular / pagador (si es distinto al tuyo)" />
         <input class="field" id="cust-payer-doc" placeholder="CI o RUC del pagador (opcional)" />
-        <input class="field" id="cust-payment-ref" placeholder="Nº de comprobante o referencia de transferencia (opcional)" style="margin-bottom:0" />
+        <input class="field" id="cust-payment-ref" placeholder="Nº de comprobante o referencia de transferencia (opcional)" />
+
+        <div style="margin-top:6px;padding-top:10px;border-top:1px dashed var(--outline)">
+          <span class="field-label" style="margin-top:0">📸 Comprobante de Transferencia (Proof of Transfer)</span>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:8px">
+            Sacá una foto con tu cámara o adjuntá la captura de tu transferencia para acelerar la confirmación.
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <label class="btn outline sm" style="cursor:pointer;flex:1;justify-content:center">
+              📷 Sacar foto
+              <input id="cust-receipt-camera" type="file" accept="image/*" capture="environment" style="display:none" onchange="handleReceiptPhotoInput(event)" />
+            </label>
+            <label class="btn outline sm" style="cursor:pointer;flex:1;justify-content:center">
+              🖼️ Subir imagen
+              <input id="cust-receipt-gallery" type="file" accept="image/*" style="display:none" onchange="handleReceiptPhotoInput(event)" />
+            </label>
+          </div>
+          <div id="cust-receipt-preview-wrap" style="display:none;margin-top:10px;align-items:center;gap:10px;background:#fff;border:1px solid var(--gold);border-radius:12px;padding:8px">
+            <img id="cust-receipt-preview-img" class="receipt-thumb" alt="Vista previa del comprobante de transferencia" onclick="openReceiptLightbox(this.src)" />
+            <div style="flex:1;min-width:0">
+              <strong style="display:block;font-size:12.5px;color:var(--wa)">✅ Comprobante listo</strong>
+              <span style="font-size:11.5px;color:var(--muted)">Tocá la imagen para ampliar</span>
+            </div>
+            <button type="button" class="btn outline sm" style="color:var(--danger)" onclick="clearReceiptPhoto()">Quitar</button>
+          </div>
+        </div>
       </div>
 
       <label for="cust-notes" class="field-label">Instrucciones de entrega o alérgenos (opcional)</label>
@@ -639,15 +709,15 @@
     </div>
   </div>
 
-  <!-- Clean Surprise Box QR Scanner Modal (html5-qrcode) -->
+  <!-- Clean Surprise Box QR Scanner + Google Review Coupon Modal -->
   <div id="surprise-modal" class="modal-backdrop">
     <div class="modal-sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <h3 style="margin:0">🎁 Dentro de cada pizza hay un premio</h3>
+        <h3 style="margin:0">🎁 QR de Caja y Cupón Google</h3>
         <button class="qty-btn" onclick="closeSurpriseModal()">✕</button>
       </div>
       <p style="font-size:14px;color:var(--muted);margin-top:0">
-        Escaneá el QR que vino dentro de tu caja con la cámara para descubrir tu regalo sorpresa.
+        Escaneá el QR de tu caja para desbloquear tu premio y sumá <strong>+1 Punto Pizza Club</strong> valorándonos en Google (10 pizzas = 1 GRATIS comprando +1).
       </p>
 
       <div id="qr-scanner-panel">
@@ -666,17 +736,56 @@
 
       <div id="surprise-unlocked" class="card" style="display:none;background:var(--gold-soft);border:1.5px solid var(--gold);margin-top:12px;text-align:center">
         <strong>🎉 ¡PREMIO SORPRESA DESBLOQUEADO!</strong>
-        <p style="margin:6px 0;color:var(--primary);font-weight:700">Dip Artesanal + 10% OFF en tu próxima pizza</p>
+        <p id="surprise-reward-desc" style="margin:6px 0;color:var(--primary);font-weight:700">Dip Artesanal + 10% OFF en tu próxima pizza</p>
         <div id="surprise-coupon" style="font-weight:800;margin-bottom:10px"></div>
-        <a id="surprise-claim-wa" class="btn wa" style="margin-bottom:8px" target="_blank" rel="noopener">
+        <a id="surprise-claim-wa" class="btn wa" style="margin-bottom:12px" target="_blank" rel="noopener">
           Canjear por WhatsApp
         </a>
-        <a class="btn outline"
-           href="https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay"
-           target="_blank" rel="noopener">
-          Contanos tu experiencia en Google
-        </a>
+
+        <!-- 2-Step Cupón por Valoración en Google -->
+        <div style="background:#fff;border:1.5px solid var(--gold);border-radius:16px;padding:14px;text-align:left">
+          <strong style="display:block;font-size:14px;color:var(--dark)">⭐ Cupón Extra por Valoración en Google (+1 Punto)</strong>
+          <p style="font-size:12.5px;color:var(--muted);margin:4px 0 10px;line-height:1.45">
+            Dejá tu reseña en Google y ganá un cupón extra + <strong>+1 Punto Pizza Club</strong> hacia tu pizza GRATIS (cada 10 pizzas, comprando +1).
+          </p>
+          <a id="google-review-go-btn" class="btn outline sm" style="width:100%;margin-bottom:10px"
+             href="https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay"
+             target="_blank" rel="noopener">
+            1. Ir a Google y valorarnos ↗
+          </a>
+          <div style="font-size:12px;font-weight:700;color:var(--dark);margin-bottom:6px">¿Con cuántas estrellas nos valoraste?</div>
+          <div id="google-review-stars" style="display:flex;gap:6px;justify-content:center;margin-bottom:10px">
+            <button type="button" class="star-btn" data-star="1" onclick="setReviewStars(1)">1★</button>
+            <button type="button" class="star-btn" data-star="2" onclick="setReviewStars(2)">2★</button>
+            <button type="button" class="star-btn" data-star="3" onclick="setReviewStars(3)">3★</button>
+            <button type="button" class="star-btn" data-star="4" onclick="setReviewStars(4)">4★</button>
+            <button type="button" class="star-btn active" data-star="5" onclick="setReviewStars(5)">5★</button>
+          </div>
+          <button id="google-review-claim-btn" type="button" class="btn gold" onclick="confirmGoogleReviewReward()">
+            2. Confirmar valoración y ganar Cupón + 1 Punto
+          </button>
+          <div id="google-review-result" style="display:none;margin-top:10px;background:var(--wa-soft);border:1px solid #9FD8B4;border-radius:12px;padding:10px;text-align:center">
+            <div style="font-size:12px;font-weight:800;color:var(--wa)">✅ ¡Cupón de Valoración en Google activado!</div>
+            <div id="google-review-coupon-out" style="font-size:17px;font-weight:900;color:var(--dark);margin:4px 0"></div>
+            <div id="google-review-pts-msg" style="font-size:12px;color:#124D2B;margin-bottom:8px"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn outline sm" style="flex:1" onclick="copyGoogleReviewCoupon()">📋 Copiar</button>
+              <a id="google-review-wa-btn" class="btn wa sm" style="flex:1" target="_blank" rel="noopener">💬 Enviar por WA</a>
+            </div>
+          </div>
+        </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Receipt Photo Lightbox -->
+  <div id="receipt-lightbox" class="modal-backdrop" onclick="if(event.target===this) closeReceiptLightbox()" style="align-items:center;padding:16px">
+    <div class="card" style="max-width:560px;width:100%;padding:14px;background:#171411;color:#fff;border:1.5px solid var(--gold)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <strong>🧾 Comprobante de Transferencia</strong>
+        <button class="qty-btn" style="background:#2d2620;color:#fff" onclick="closeReceiptLightbox()">✕</button>
+      </div>
+      <img id="receipt-lightbox-img" alt="Comprobante de transferencia ampliado" style="width:100%;max-height:72vh;object-fit:contain;border-radius:12px;background:#000;display:block" />
     </div>
   </div>
 
@@ -770,7 +879,10 @@
     let BUSINESS_SETTINGS = {
       whatsappNumber: "59593551936",
       bankName: "Itaú Paraguay",
-      paymentAlias: "alejandromoises89@gmail.com"
+      paymentAlias: "alejandromoises89@gmail.com",
+      treasureCode: "PIZZACLUB-ORO",
+      treasureReward: "Dip Artesanal + 10% OFF en tu próxima pizza",
+      googleReviewUrl: "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay"
     };
     let prepMode = "Lista para comer";
     const cart = {};
@@ -778,6 +890,8 @@
     let supabaseCfg = null;
     let statusPollTimer = null;
     let alertAudioCtx = null;
+    let pendingReceiptImageData = null;
+    let selectedReviewStars = 5;
 
     const fmt = (n) => "Gs. " + Number(n || 0).toLocaleString("es-PY");
 
@@ -1025,10 +1139,14 @@
 
     function computeOrderPizzasCount(order) {
       if (!order || order.status === "CANCELLED") return 0;
-      return (order.items || []).reduce((sum, it) => sum + Math.max(0, Number(it.quantity || 0)), 0);
+      return (order.items || []).reduce((sum, it) => {
+        const unitPrice = Number(it.unitPricePyg ?? it.price ?? 1);
+        if (unitPrice <= 0) return sum;
+        return sum + Math.max(0, Number(it.quantity || 0));
+      }, 0);
     }
 
-    function generateUniqueLoyaltyCoupon() {
+    function generateUniqueLoyaltyCoupon(prefix = "PC-VIP") {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       const bytes = new Uint8Array(8);
       if (typeof crypto !== "undefined" && crypto.getRandomValues) {
@@ -1037,7 +1155,10 @@
         for (let i = 0; i < 8; i++) bytes[i] = Math.floor(Math.random() * 256);
       }
       const code = Array.from(bytes, (b) => chars[b % chars.length]).join("");
-      return `PC-VIP-${code.slice(0, 4)}-${code.slice(4, 8)}`;
+      if (prefix === "PC-VIP") {
+        return `PC-VIP-${code.slice(0, 4)}-${code.slice(4, 8)}`;
+      }
+      return `${prefix}-${code.slice(0, 4)}`;
     }
 
     function readRawPointsState() {
@@ -1057,15 +1178,18 @@
       const orders = Array.isArray(list) ? list : [];
       const existing = readRawPointsState();
       const perOrder = {};
-      let totalEarned = 0;
+      let orderEarned = 0;
       orders.forEach((order) => {
         const pts = computeOrderPizzasCount(order);
         if (pts > 0 && order.orderId) {
           perOrder[order.orderId] = pts;
-          totalEarned += pts;
+          orderEarned += pts;
         }
       });
 
+      const googleReviewBonus = Math.max(0, Number(existing.googleReviewBonus || 0));
+      const googleReviewCoupon = existing.googleReviewCoupon || null;
+      const totalEarned = orderEarned + googleReviewBonus;
       const redeemedPoints = Math.min(totalEarned, Math.max(0, Number(existing.redeemedPoints || 0)));
       const balance = Math.max(0, totalEarned - redeemedPoints);
       const redeemedCoupons = Array.isArray(existing.redeemedCoupons) ? existing.redeemedCoupons : [];
@@ -1074,7 +1198,7 @@
       if (balance >= 10) {
         if (!activeCoupon) {
           activeCoupon = {
-            code: generateUniqueLoyaltyCoupon(),
+            code: generateUniqueLoyaltyCoupon("PC-VIP"),
             createdAtIso: new Date().toISOString(),
             pointsCost: 10
           };
@@ -1090,6 +1214,8 @@
         perOrder,
         activeCoupon,
         redeemedCoupons,
+        googleReviewBonus,
+        googleReviewCoupon,
         updatedAtIso: new Date().toISOString()
       };
       try {
@@ -1111,19 +1237,10 @@
       return syncPizzaClubPointsFromOrders(loadOrders());
     }
 
-    window.copyLoyaltyCoupon = function (code) {
-      if (!code) return;
-      navigator.clipboard?.writeText(code);
-      showToast(`Cupón copiado: ${code}`);
-    };
-
-    window.redeemPizzaClubReward = function () {
-      const orders = loadOrders();
+    function consumeLoyaltyTenPoints(ordersOverride) {
+      const orders = Array.isArray(ordersOverride) ? ordersOverride : loadOrders();
       const current = syncPizzaClubPointsFromOrders(orders);
-      if (current.balance < 10 || !current.activeCoupon?.code) {
-        showToast("Necesitás al menos 10 puntos para canjear tu premio VIP.");
-        return;
-      }
+      if (current.balance < 10 || !current.activeCoupon?.code) return null;
 
       const redeemedCoupon = {
         code: current.activeCoupon.code,
@@ -1134,7 +1251,7 @@
       const nextBalance = Math.max(0, Number(current.totalEarned || 0) - nextRedeemedPoints);
       const nextRedeemedList = [redeemedCoupon, ...(current.redeemedCoupons || [])].slice(0, 15);
       const nextActiveCoupon = nextBalance >= 10
-        ? { code: generateUniqueLoyaltyCoupon(), createdAtIso: new Date().toISOString(), pointsCost: 10 }
+        ? { code: generateUniqueLoyaltyCoupon("PC-VIP"), createdAtIso: new Date().toISOString(), pointsCost: 10 }
         : null;
 
       const updated = {
@@ -1150,13 +1267,30 @@
       } catch {
         // Ignore storage quota errors
       }
+      return redeemedCoupon;
+    }
+
+    window.copyLoyaltyCoupon = function (code) {
+      if (!code) return;
+      navigator.clipboard?.writeText(code);
+      showToast(`Cupón copiado: ${code}`);
+    };
+
+    window.redeemPizzaClubReward = function () {
+      const orders = loadOrders();
+      const redeemedCoupon = consumeLoyaltyTenPoints(orders);
+      if (!redeemedCoupon) {
+        showToast("Necesitás al menos 10 puntos para canjear tu pizza GRATIS (comprando +1).");
+        return;
+      }
 
       navigator.clipboard?.writeText(redeemedCoupon.code);
       renderOrderHistory();
-      showToast(`🎉 ¡Premio canjeado! Cupón ${redeemedCoupon.code} copiado.`);
+      renderMenuLoyaltyTeaser();
+      showToast(`🎉 ¡Premio 10+1 canjeado! Cupón ${redeemedCoupon.code} copiado.`);
 
       const latestCustomer = orders.find((o) => o.customerName)?.customerName || "";
-      const waText = `🎁 *PIZZA CLUB POINTS — CANJE DE PREMIO VIP*\n${latestCustomer ? `Cliente: ${latestCustomer}\n` : ""}Quiero canjear mi premio de 10 puntos.\n🎟️ Cupón único: *${redeemedCoupon.code}*`;
+      const waText = `🎁 *PIZZA CLUB POINTS — PREMIO 10+1*\n${latestCustomer ? `Cliente: ${latestCustomer}\n` : ""}Completé 10 puntos y quiero mi 1 Pizza GRATIS (comprando +1 pizza en el pedido).\n🎟️ Cupón único: *${redeemedCoupon.code}*`;
       const waUrl = `https://wa.me/${encodeURIComponent(BUSINESS_SETTINGS.whatsappNumber || "59593551936")}?text=${encodeURIComponent(waText)}`;
       window.open(waUrl, "_blank", "noopener");
     };
@@ -1590,6 +1724,27 @@
       window.renderCatalog();
     };
 
+    function renderMenuLoyaltyTeaser() {
+      const root = document.getElementById("menu-loyalty-teaser");
+      if (!root) return;
+      const pts = loadPizzaClubPoints();
+      const bal = Number(pts.balance || 0);
+      const ready = bal >= 10 && Boolean(pts.activeCoupon?.code);
+      root.innerHTML = `<div class="loyalty-teaser">
+        <div style="flex:1;min-width:190px">
+          <strong style="font-size:14px;color:#473004">
+            ${ready ? "🎉 ¡Tenés 1 Pizza GRATIS lista (10+1)!" : `🍕 Club 10+1: ${bal}/10 puntos`}
+          </strong>
+          <div style="font-size:12px;color:#6E4D12;margin-top:2px;line-height:1.35">
+            ${ready
+              ? "Activá tu pizza gratis en el carrito comprando +1 pizza."
+              : "Cada 10 pizzas = 1 GRATIS comprando +1 · Escaneá el QR de tu caja y sumá +1 pt en Google."}
+          </div>
+        </div>
+        <button type="button" class="btn gold sm" onclick="openSurpriseModal()">🎁 QR y Cupón</button>
+      </div>`;
+    }
+
     window.setMode = function (mode) {
       prepMode = mode;
       document.getElementById("mode-ready").classList.toggle("active", mode === "Lista para comer");
@@ -1623,26 +1778,146 @@
       }
     };
 
-    window.openCheckoutModal = () => {
-      window.updateNotesCharCount();
+    window.openReceiptLightbox = function (src) {
+      if (!src) return;
+      const modal = document.getElementById("receipt-lightbox");
+      const img = document.getElementById("receipt-lightbox-img");
+      if (img) img.src = src;
+      if (modal) modal.classList.add("open");
+    };
+
+    window.closeReceiptLightbox = function () {
+      const modal = document.getElementById("receipt-lightbox");
+      if (modal) modal.classList.remove("open");
+    };
+
+    function compressReceiptFileToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("No se pudo leer la imagen"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Formato de imagen no válido"));
+          img.onload = () => {
+            const maxDim = 720;
+            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) {
+              reject(new Error("Canvas no disponible"));
+              return;
+            }
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", 0.72));
+          };
+          img.src = String(reader.result || "");
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderReceiptPhotoPreview() {
+      const wrap = document.getElementById("cust-receipt-preview-wrap");
+      const img = document.getElementById("cust-receipt-preview-img");
+      if (!wrap || !img) return;
+      if (pendingReceiptImageData) {
+        img.src = pendingReceiptImageData;
+        wrap.style.display = "flex";
+      } else {
+        img.src = "";
+        wrap.style.display = "none";
+      }
+    }
+
+    window.handleReceiptPhotoInput = async function (event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      try {
+        pendingReceiptImageData = await compressReceiptFileToDataUrl(file);
+        renderReceiptPhotoPreview();
+        showToast("📸 Comprobante adjuntado");
+      } catch (err) {
+        showToast("⚠️ No se pudo procesar la foto: " + (err?.message || ""));
+      } finally {
+        event.target.value = "";
+      }
+    };
+
+    window.clearReceiptPhoto = function () {
+      pendingReceiptImageData = null;
+      renderReceiptPhotoPreview();
+    };
+
+    window.updateCheckoutPreview = function () {
       const selected = PRODUCTS.filter((p) => (cart[p.id] || 0) > 0);
+      const paidPizzas = selected.reduce((s, p) => s + (cart[p.id] || 0), 0);
       const total = selected.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0);
       const totalEl = document.getElementById("checkout-total-preview");
       const itemsEl = document.getElementById("checkout-items-preview");
-      const bankEl = document.getElementById("checkout-bank-name");
-      const aliasEl = document.getElementById("checkout-payment-alias");
+      const applyFree = document.getElementById("checkout-apply-free-pizza")?.checked && paidPizzas >= 1;
+      const freeFlavorId = document.getElementById("checkout-free-pizza-flavor")?.value;
+      const freeProduct = PRODUCTS.find((p) => p.id === freeFlavorId) || PRODUCTS[0];
+
       if (totalEl) totalEl.textContent = fmt(total);
       if (itemsEl) {
-        itemsEl.textContent = selected.map((p) => `${cart[p.id]}x ${p.name}`).join(" · ");
+        const parts = selected.map((p) => `${cart[p.id]}x ${p.name}`);
+        if (applyFree && freeProduct) {
+          parts.push(`🎁 +1x ${freeProduct.name} (GRATIS 10+1)`);
+        }
+        itemsEl.textContent = parts.join(" · ");
       }
+    };
+
+    window.toggleFreePizzaSelection = function () {
+      const checked = Boolean(document.getElementById("checkout-apply-free-pizza")?.checked);
+      const wrap = document.getElementById("checkout-free-flavor-wrap");
+      if (wrap) wrap.style.display = checked ? "block" : "none";
+      window.updateCheckoutPreview();
+    };
+
+    window.openCheckoutModal = () => {
+      window.updateNotesCharCount();
+      const bankEl = document.getElementById("checkout-bank-name");
+      const aliasEl = document.getElementById("checkout-payment-alias");
       if (bankEl) bankEl.textContent = BUSINESS_SETTINGS.bankName || "Itaú Paraguay";
       if (aliasEl) aliasEl.textContent = BUSINESS_SETTINGS.paymentAlias || "alejandromoises89@gmail.com";
+
+      const pts = loadPizzaClubPoints();
+      const loyaltyBox = document.getElementById("checkout-loyalty-box");
+      const loyaltyTitle = document.getElementById("checkout-loyalty-title");
+      const flavorSel = document.getElementById("checkout-free-pizza-flavor");
+      const applyCb = document.getElementById("checkout-apply-free-pizza");
+      const hasReward = Number(pts.balance || 0) >= 10 && Boolean(pts.activeCoupon?.code);
+      if (loyaltyBox) {
+        loyaltyBox.style.display = hasReward ? "block" : "none";
+      }
+      if (loyaltyTitle && pts.activeCoupon?.code) {
+        loyaltyTitle.textContent = `🎁 Premio 10+1 disponible (${pts.activeCoupon.code})`;
+      }
+      if (flavorSel) {
+        flavorSel.innerHTML = PRODUCTS.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (Gs. 0)</option>`).join("");
+      }
+      if (applyCb) applyCb.checked = false;
+      const flavorWrap = document.getElementById("checkout-free-flavor-wrap");
+      if (flavorWrap) flavorWrap.style.display = "none";
+
+      renderReceiptPhotoPreview();
+      window.updateCheckoutPreview();
       window.togglePaymentDetails();
       document.getElementById("checkout-modal").classList.add("open");
     };
     window.closeCheckoutModal = () => document.getElementById("checkout-modal").classList.remove("open");
     window.openSurpriseModal = () => {
       document.getElementById("surprise-modal").classList.add("open");
+      const revBtn = document.getElementById("google-review-go-btn");
+      if (revBtn && BUSINESS_SETTINGS.googleReviewUrl) {
+        revBtn.href = BUSINESS_SETTINGS.googleReviewUrl;
+      }
+      renderExistingGoogleReviewResult();
       if (document.getElementById("surprise-unlocked").style.display !== "block") {
         window.startQrScanner();
       }
@@ -1694,16 +1969,38 @@
         return;
       }
 
-      const items = PRODUCTS.filter((p) => (cart[p.id] || 0) > 0).map((p) => ({
+      const paidItems = PRODUCTS.filter((p) => (cart[p.id] || 0) > 0).map((p) => ({
         productId: p.id,
         productName: p.name,
         unitPricePyg: p.price,
         quantity: cart[p.id],
         lineTotalPyg: cart[p.id] * p.price
       }));
-      if (items.length === 0) {
-        alert("Seleccioná al menos una pizza.");
+      const paidPizzasCount = paidItems.reduce((s, it) => s + Number(it.quantity || 0), 0);
+      if (paidItems.length === 0 || paidPizzasCount < 1) {
+        alert("Seleccioná al menos una pizza pagada.");
         return;
+      }
+
+      const items = [...paidItems];
+      const applyFreePizza = Boolean(document.getElementById("checkout-apply-free-pizza")?.checked);
+      let appliedLoyaltyCode = null;
+      if (applyFreePizza) {
+        const currentPts = loadPizzaClubPoints();
+        if (Number(currentPts.balance || 0) >= 10 && currentPts.activeCoupon?.code) {
+          const freeFlavorId = document.getElementById("checkout-free-pizza-flavor")?.value;
+          const freeProd = PRODUCTS.find((p) => p.id === freeFlavorId) || PRODUCTS[0];
+          if (freeProd) {
+            appliedLoyaltyCode = currentPts.activeCoupon.code;
+            items.push({
+              productId: freeProd.id,
+              productName: `${freeProd.name} (GRATIS 10+1 · ${appliedLoyaltyCode})`,
+              unitPricePyg: 0,
+              quantity: 1,
+              lineTotalPyg: 0
+            });
+          }
+        }
       }
 
       const total = items.reduce((s, x) => s + x.lineTotalPyg, 0);
@@ -1715,18 +2012,20 @@
       const orderNumber = `PC-${yyMMdd}-${rand}`;
       const desiredDate = now.toLocaleDateString("es-PY");
       const nowMs = now.getTime();
+      const receiptDataUri = pendingReceiptImageData || null;
 
       const submitBtn = document.getElementById("submit-order-btn");
       submitBtn.disabled = true;
       submitBtn.textContent = "Registrando pedido y pago...";
 
       const paymentAuditBits = [];
+      if (appliedLoyaltyCode) paymentAuditBits.push(`Premio 10+1: ${appliedLoyaltyCode}`);
       if (payerName && payerName !== name) paymentAuditBits.push(`Titular: ${payerName}`);
       if (payerDocument) paymentAuditBits.push(`CI/RUC: ${payerDocument}`);
       if (paymentReference) paymentAuditBits.push(`Ref: ${paymentReference}`);
       const mergedInstructions = [
         additionalInstructions,
-        paymentAuditBits.length > 0 ? `[Pago ${formatPaymentMethodLabel(paymentMethod)} · ${paymentAuditBits.join(" · ")}]` : ""
+        paymentAuditBits.length > 0 ? `[${formatPaymentMethodLabel(paymentMethod)} · ${paymentAuditBits.join(" · ")}]` : ""
       ].filter(Boolean).join(" | ").slice(0, 400);
 
       let cloudSynced = false;
@@ -1756,6 +2055,7 @@
             payment_method: paymentMethod,
             payment_bank: paymentBank.slice(0, 80),
             payment_alias: BUSINESS_SETTINGS.paymentAlias,
+            transfer_receipt_image: receiptDataUri,
             created_at_ms: nowMs,
             updated_at_ms: nowMs
           };
@@ -1769,11 +2069,26 @@
             created_at_ms: nowMs,
             updated_at_ms: nowMs
           };
-          await sbFetch("orders", {
-            method: "POST",
-            headers: { Prefer: "return=minimal" },
-            body: JSON.stringify(orderPayload)
-          });
+          try {
+            await sbFetch("orders", {
+              method: "POST",
+              headers: { Prefer: "return=minimal" },
+              body: JSON.stringify(orderPayload)
+            });
+          } catch (ordErr) {
+            if (/PGRST204|transfer_receipt_image|schema cache/i.test(String(ordErr?.message || ""))) {
+              const fallbackPayload = { ...orderPayload };
+              delete fallbackPayload.transfer_receipt_image;
+              await sbFetch("orders", {
+                method: "POST",
+                headers: { Prefer: "return=minimal" },
+                body: JSON.stringify(fallbackPayload)
+              });
+              recordSystemLog("WARN", "Tienda (Schema)", "Falta columna transfer_receipt_image en Supabase; ejecutá supabase_schema.sql.", ordErr, "orders");
+            } else {
+              throw ordErr;
+            }
+          }
           await sbFetch("order_status", {
             method: "POST",
             headers: { Prefer: "return=minimal" },
@@ -1793,6 +2108,7 @@
             payer_name: payerName.slice(0, 100),
             payer_document: payerDocument ? payerDocument.slice(0, 40) : null,
             payment_reference: paymentReference ? paymentReference.slice(0, 120) : null,
+            receipt_image_data: receiptDataUri,
             currency: "PYG",
             subtotal_pyg: total,
             total_amount_pyg: total,
@@ -1802,6 +2118,7 @@
               fulfillment_type: fulfillment,
               preparation_mode: prepMode,
               items_count: items.reduce((s, x) => s + Number(x.quantity || 0), 0),
+              loyalty_coupon_used: appliedLoyaltyCode,
               source: "web-pwa"
             },
             created_at_ms: nowMs,
@@ -1815,13 +2132,32 @@
             });
             paymentSynced = true;
           } catch (payErr) {
-            console.warn("No se pudo registrar en tabla payments:", payErr);
-            recordSystemLog("WARN", "Tienda (Pagos)", `No se pudo insertar en tabla payments para ${orderNumber} (ejecutá el nuevo supabase_schema.sql si falta la tabla).`, payErr, "payments");
+            if (/PGRST204|receipt_image_data|schema cache/i.test(String(payErr?.message || ""))) {
+              try {
+                const fallbackPay = { ...paymentPayload };
+                delete fallbackPay.receipt_image_data;
+                await sbFetch("payments", {
+                  method: "POST",
+                  headers: { Prefer: "return=minimal" },
+                  body: JSON.stringify(fallbackPay)
+                });
+                paymentSynced = true;
+              } catch (payErr2) {
+                recordSystemLog("WARN", "Tienda (Pagos)", `No se pudo insertar en tabla payments para ${orderNumber}.`, payErr2, "payments");
+              }
+            } else {
+              console.warn("No se pudo registrar en tabla payments:", payErr);
+              recordSystemLog("WARN", "Tienda (Pagos)", `No se pudo insertar en tabla payments para ${orderNumber} (ejecutá el nuevo supabase_schema.sql si falta la tabla).`, payErr, "payments");
+            }
           }
         } catch (err) {
           console.warn("No se pudo sincronizar con la base de datos online:", err);
           recordSystemLog("ERROR", "Tienda (Pedidos)", `No se pudo enviar la preorden ${orderNumber} a Supabase`, err, "orders / order_status");
         }
+      }
+
+      if (appliedLoyaltyCode) {
+        consumeLoyaltyTenPoints();
       }
 
       const savedOrder = {
@@ -1840,7 +2176,7 @@
         streetAndNumber,
         deliveryReference,
         pickupTime,
-        additionalInstructions,
+        additionalInstructions: mergedInstructions,
         items,
         subtotalPyg: total,
         totalAmountPyg: total,
@@ -1850,6 +2186,7 @@
         payerName,
         payerDocument,
         paymentReference,
+        transferReceiptImage: receiptDataUri,
         status: "PENDING_PAYMENT",
         whatsappUnlocked: false,
         cloudSynced,
@@ -1858,12 +2195,15 @@
 
       upsertOrderInHistory(savedOrder);
       Object.keys(cart).forEach((k) => { cart[k] = 0; });
+      pendingReceiptImageData = null;
+      renderReceiptPhotoPreview();
       ["cust-notes", "cust-payer-name", "cust-payer-doc", "cust-payment-ref"].forEach((fieldId) => {
         const el = document.getElementById(fieldId);
         if (el) el.value = "";
       });
       window.updateNotesCharCount();
       window.renderCatalog();
+      renderMenuLoyaltyTeaser();
       submitBtn.disabled = false;
       submitBtn.textContent = "Confirmar Preorden y Guardar Pago";
       window.closeCheckoutModal();
@@ -1937,8 +2277,8 @@
       container.innerHTML = `<section class="points-card" aria-label="Pizza Club Points">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
           <div>
-            <strong style="font-size:17px;color:#473004">🍕 Pizza Club Points</strong>
-            <div style="font-size:12px;color:#6E4D12;margin-top:2px">1 punto por cada pizza comprada · Premio VIP cada ${goal} pts</div>
+            <strong style="font-size:17px;color:#473004">🍕 Pizza Club Points (10+1)</strong>
+            <div style="font-size:12px;color:#6E4D12;margin-top:2px">1 pt por pizza pagada · Cada ${goal} pizzas = 1 GRATIS comprando +1</div>
           </div>
           <span id="pizza-club-points-balance" class="points-badge">${balance} ${balance === 1 ? "pto" : "pts"}</span>
         </div>
@@ -1947,19 +2287,24 @@
         </div>
         <div style="font-size:13px;font-weight:700;color:#473004">
           ${hasUnlockedReward
-            ? `🎉 ¡Alcanzaste ${goal} puntos! Generamos tu cupón VIP único para canjear tu premio.`
-            : `Te faltan ${remaining} ${remaining === 1 ? "pizza" : "pizzas"} para desbloquear tu próximo premio VIP (${goal} pts).`}
+            ? `🎉 ¡Alcanzaste ${goal} puntos! Ganaste 1 pizza GRATIS (condición: comprando +1 pizza). Podés activarla en el carrito o canjear por WhatsApp.`
+            : `Te faltan ${remaining} ${remaining === 1 ? "pizza" : "pizzas"} para ganar 1 pizza GRATIS (${goal}+1).`}
         </div>
+        ${pointsData.googleReviewCoupon ? `
+          <div style="margin-top:8px;background:var(--wa-soft);color:#124D2B;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700">
+            ⭐ +1 punto sumado por Valoración en Google (${escapeHtml(pointsData.googleReviewCoupon)})
+          </div>
+        ` : ""}
         ${hasUnlockedReward ? `
           <div style="margin-top:12px;background:#171411;color:#fff;border-radius:14px;padding:12px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <div>
-                <div style="font-size:11px;opacity:.72;letter-spacing:.4px">CUPÓN ÚNICO DE FIDELIDAD</div>
+                <div style="font-size:11px;opacity:.72;letter-spacing:.4px">CUPÓN ÚNICO 10+1 (1 PIZZA GRATIS)</div>
                 <strong id="loyalty-coupon-code" style="font-size:16px;color:var(--gold);letter-spacing:.6px">${escapeHtml(pointsData.activeCoupon.code)}</strong>
               </div>
               <button class="btn outline sm" style="color:var(--gold);border-color:rgba(231,173,72,0.5)" onclick="copyLoyaltyCoupon('${escapeHtml(pointsData.activeCoupon.code)}')">Copiar</button>
             </div>
-            <button id="redeem-loyalty-btn" class="btn wa" style="margin-top:10px" onclick="redeemPizzaClubReward()">🎁 Canjear Premio</button>
+            <button id="redeem-loyalty-btn" class="btn wa" style="margin-top:10px" onclick="redeemPizzaClubReward()">🎁 Canjear por WhatsApp (+1 pizza)</button>
           </div>
         ` : ""}
         ${redeemedCoupons.length > 0 ? `
@@ -1978,7 +2323,7 @@
             ${recentOrders.map((o) => {
               const pts = computeOrderPizzasCount(o);
               return `<div style="display:flex;justify-content:space-between;color:#5C3D06">
-                <span>${escapeHtml(o.orderNumber)} (${pts} ${pts === 1 ? "pizza" : "pizzas"})</span>
+                <span>${escapeHtml(o.orderNumber)} (${pts} ${pts === 1 ? "pizza pagada" : "pizzas pagadas"})</span>
                 <strong style="color:var(--wa)">+${pts} pts</strong>
               </div>`;
             }).join("")}
@@ -1993,6 +2338,7 @@
       updateHistoryBadge(orders.length);
       renderOrderAlertsBar();
       renderPizzaClubPointsSection(orders);
+      renderMenuLoyaltyTeaser();
 
       if (orders.length === 0) {
         container.innerHTML = `<div class="card" style="text-align:center;padding:28px 18px">
@@ -2059,6 +2405,15 @@
             ${activeOrder.payerName ? ` · Titular: ${escapeHtml(activeOrder.payerName)}` : ""}
             ${activeOrder.paymentReference ? ` · Ref.: ${escapeHtml(activeOrder.paymentReference)}` : ""}
           </div>
+          ${activeOrder.transferReceiptImage ? `
+            <div style="margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;gap:10px">
+              <img src="${escapeHtml(activeOrder.transferReceiptImage)}" alt="Comprobante de transferencia" class="receipt-thumb" onclick="openReceiptLightbox(this.src)" />
+              <div>
+                <strong style="display:block;font-size:12px;color:var(--gold)">🧾 Comprobante de Transferencia (Proof of Transfer)</strong>
+                <span style="font-size:11.5px;opacity:.85">Tocá la miniatura para ver el comprobante ampliado</span>
+              </div>
+            </div>
+          ` : ""}
           ${activeOrder.additionalInstructions ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12);font-size:12px;color:#F8E7C9">📝 <strong>Instrucciones / Alérgenos:</strong> ${escapeHtml(activeOrder.additionalInstructions)}</div>` : ""}
           <div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.14);display:flex;justify-content:space-between;font-size:15px;font-weight:800">
             <span>Total</span><span style="color:var(--gold)">${fmt(activeOrder.totalAmountPyg)}</span>
@@ -2082,7 +2437,7 @@
         </div>
 
         <div style="background:var(--gold-soft);color:#473004;border:1.5px solid var(--gold);border-radius:14px;padding:12px;margin-top:12px;font-size:13px">
-          <strong>🎁 P.D.:</strong> Dentro de cada pizza hay un premio sorpresa. Escaneá el QR que viene en tu caja para descubrirlo.
+          <strong>🎁 P.D.:</strong> Dentro de cada pizza hay un premio sorpresa + cupón extra si nos valorás en Google.
           <div style="margin-top:8px"><button class="btn sm" onclick="openSurpriseModal()">Tengo el QR de mi caja</button></div>
         </div>
       </section>`;
@@ -2106,7 +2461,10 @@
             </div>
             <span class="status-badge ${meta.css}">${meta.label}</span>
           </div>
-          <div style="font-size:13px;margin:6px 0;color:var(--dark)">${summary}</div>
+          <div style="display:flex;gap:10px;align-items:center;margin:6px 0">
+            <div style="flex:1;font-size:13px;color:var(--dark)">${summary}</div>
+            ${order.transferReceiptImage ? `<img src="${escapeHtml(order.transferReceiptImage)}" alt="Proof of Transfer" class="receipt-thumb" style="width:48px;height:48px" onclick="event.stopPropagation();openReceiptLightbox(this.src)" />` : ""}
+          </div>
           ${order.additionalInstructions ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">📝 ${escapeHtml(order.additionalInstructions)}</div>` : ""}
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
             <span style="color:var(--muted)">${escapeHtml(order.preparationMode)}</span>
@@ -2127,6 +2485,85 @@
       showToast("¡Pedido listo! Enviá tu comprobante por WhatsApp.");
     };
 
+    function renderExistingGoogleReviewResult() {
+      const pts = readRawPointsState();
+      const resBox = document.getElementById("google-review-result");
+      const outEl = document.getElementById("google-review-coupon-out");
+      const ptsMsg = document.getElementById("google-review-pts-msg");
+      const waBtn = document.getElementById("google-review-wa-btn");
+      if (!resBox || !pts.googleReviewCoupon) return;
+      resBox.style.display = "block";
+      if (outEl) outEl.textContent = pts.googleReviewCoupon;
+      if (ptsMsg) ptsMsg.textContent = "+1 Punto Pizza Club ya acreditado hacia tu pizza GRATIS (10+1).";
+      if (waBtn) {
+        const txt = `⭐ ¡Dejé mi valoración en Google para Pizza Club!\n🎟️ Cupón Google: *${pts.googleReviewCoupon}* (+1 punto Pizza Club)`;
+        waBtn.href = `https://wa.me/${encodeURIComponent(BUSINESS_SETTINGS.whatsappNumber || "59593551936")}?text=${encodeURIComponent(txt)}`;
+      }
+    }
+
+    window.setReviewStars = function (stars) {
+      selectedReviewStars = Math.max(1, Math.min(5, Number(stars) || 5));
+      document.querySelectorAll("#google-review-stars .star-btn").forEach((btn) => {
+        btn.classList.toggle("active", Number(btn.dataset.star) <= selectedReviewStars);
+      });
+    };
+
+    window.confirmGoogleReviewReward = function () {
+      const existing = readRawPointsState();
+      const firstTime = !existing.googleReviewCoupon;
+      const prefix = selectedReviewStars >= 5 ? "PC-G5STAR" : "PC-GREV";
+      const coupon = existing.googleReviewCoupon || generateUniqueLoyaltyCoupon(prefix);
+      const nextBonus = existing.googleReviewBonus ? Number(existing.googleReviewBonus) : 1;
+
+      const updated = {
+        ...existing,
+        googleReviewCoupon: coupon,
+        googleReviewBonus: nextBonus,
+        googleReviewStars: selectedReviewStars
+      };
+      try {
+        localStorage.setItem(POINTS_KEY, JSON.stringify(updated));
+      } catch {
+        // Ignore storage failure
+      }
+      syncPizzaClubPointsFromOrders(loadOrders());
+      renderOrderHistory();
+      renderMenuLoyaltyTeaser();
+      renderExistingGoogleReviewResult();
+      navigator.vibrate?.(90);
+      showToast(firstTime
+        ? `⭐ ¡Gracias! Ganaste ${coupon} y +1 Punto Pizza Club.`
+        : `⭐ Tu cupón de Google ya está activo: ${coupon}`);
+    };
+
+    window.copyGoogleReviewCoupon = function () {
+      const code = readRawPointsState().googleReviewCoupon;
+      if (!code) return;
+      navigator.clipboard?.writeText(code);
+      showToast(`📋 Cupón Google copiado: ${code}`);
+    };
+
+    function unlockSurpriseReward(qrCodeText) {
+      const normalized = String(qrCodeText || BUSINESS_SETTINGS.treasureCode || "PIZZACLUB-ORO").trim().toUpperCase();
+      stopQrScanner();
+      navigator.vibrate?.(120);
+      const coupon = "PC-PREMIO-" + Math.floor(1000 + Math.random() * 9000);
+      document.getElementById("surprise-coupon").textContent = "Cupón caja: " + coupon;
+      const descEl = document.getElementById("surprise-reward-desc");
+      if (descEl && BUSINESS_SETTINGS.treasureReward) {
+        descEl.textContent = BUSINESS_SETTINGS.treasureReward;
+      }
+      const claim = `🎁 ¡Descubrí el premio sorpresa de Pizza Club!\nQR escaneado: ${normalized}\nCupón: ${coupon}`;
+      document.getElementById("surprise-claim-wa").href = `https://wa.me/${encodeURIComponent(BUSINESS_SETTINGS.whatsappNumber || "59593551936")}?text=` + encodeURIComponent(claim);
+      const revBtn = document.getElementById("google-review-go-btn");
+      if (revBtn && BUSINESS_SETTINGS.googleReviewUrl) {
+        revBtn.href = BUSINESS_SETTINGS.googleReviewUrl;
+      }
+      document.getElementById("qr-scanner-panel").style.display = "none";
+      document.getElementById("surprise-unlocked").style.display = "block";
+      renderExistingGoogleReviewResult();
+    }
+
     function handleScannedQrCode(decodedText) {
       const normalized = String(decodedText || "").trim().toUpperCase();
       const statusEl = document.getElementById("qr-scan-status");
@@ -2135,14 +2572,7 @@
         showToast("Escaneá el QR que vino dentro de tu caja");
         return;
       }
-      stopQrScanner();
-      navigator.vibrate?.(120);
-      const coupon = "PC-PREMIO-" + Math.floor(1000 + Math.random() * 9000);
-      document.getElementById("surprise-coupon").textContent = "Cupón: " + coupon;
-      const claim = `🎁 ¡Descubrí el premio sorpresa de Pizza Club!\nQR escaneado: ${normalized}\nCupón: ${coupon}`;
-      document.getElementById("surprise-claim-wa").href = "https://wa.me/59593551936?text=" + encodeURIComponent(claim);
-      document.getElementById("qr-scanner-panel").style.display = "none";
-      document.getElementById("surprise-unlocked").style.display = "block";
+      unlockSurpriseReward(normalized);
     }
 
     async function stopQrScanner() {
@@ -2304,7 +2734,10 @@
           BUSINESS_SETTINGS = {
             whatsappNumber: s.whatsapp_number || "59593551936",
             bankName: s.bank_name || "Itaú Paraguay",
-            paymentAlias: s.payment_alias || "alejandromoises89@gmail.com"
+            paymentAlias: s.payment_alias || "alejandromoises89@gmail.com",
+            treasureCode: s.treasure_code || "PIZZACLUB-ORO",
+            treasureReward: s.treasure_reward || "Dip Artesanal + 10% OFF en tu próxima pizza",
+            googleReviewUrl: s.google_review_url || "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay"
           };
         }
 
@@ -2410,16 +2843,23 @@
     window.addEventListener("pointerdown", () => unlockAlertAudio(), { once: true });
 
     window.renderCatalog();
+    renderMenuLoyaltyTeaser();
     renderOrderHistory();
     setInterval(tickOrderCountdowns, 1000);
     const params = new URLSearchParams(window.location.search);
     const initialView = params.get("view");
     const initialOrderId = params.get("orderId");
+    const qrParam = params.get("qr");
+    const sourceParam = params.get("source");
     if (initialOrderId) {
       selectedHistoryOrderId = initialOrderId;
     }
     if (initialView === "history") {
       window.switchView("history");
+    }
+    if ((qrParam && qrParam.toUpperCase().includes("PIZZACLUB")) || sourceParam === "caja" || window.location.hash === "#premio") {
+      document.getElementById("surprise-modal").classList.add("open");
+      unlockSurpriseReward(qrParam || BUSINESS_SETTINGS.treasureCode || "PIZZACLUB-ORO");
     }
     initOnlineDatabase();
   </script>

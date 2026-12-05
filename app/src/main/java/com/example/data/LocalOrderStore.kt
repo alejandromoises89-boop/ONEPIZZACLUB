@@ -29,7 +29,9 @@ data class LoyaltyProgramState(
     val totalEarned: Int = 0,
     val redeemedPoints: Int = 0,
     val activeCouponCode: String? = null,
-    val redeemedCoupons: List<RedeemedLoyaltyCoupon> = emptyList()
+    val redeemedCoupons: List<RedeemedLoyaltyCoupon> = emptyList(),
+    val googleReviewBonusPoints: Int = 0,
+    val googleReviewCouponCode: String? = null
 )
 
 object LoyaltyProgramCalculator {
@@ -46,6 +48,11 @@ object LoyaltyProgramCalculator {
         }
         return "PC-VIP-$part1-$part2"
     }
+
+    fun hasMinimumPaidPizzaForFreeReward(paidPizzasCount: Int): Boolean = paidPizzasCount >= 1
+
+    fun canRedeemFreePizzaWithOrder(balance: Int, paidPizzasCount: Int): Boolean =
+        balance >= LOYALTY_GOAL && hasMinimumPaidPizzaForFreeReward(paidPizzasCount)
 
     fun reconcile(
         totalEarned: Int,
@@ -92,6 +99,9 @@ object LoyaltyProgramCalculator {
             existingActiveCoupon = null,
             redeemedCoupons = nextList,
             couponGenerator = couponGenerator
+        ).copy(
+            googleReviewBonusPoints = current.googleReviewBonusPoints,
+            googleReviewCouponCode = current.googleReviewCouponCode
         )
         return nextState to redeemed
     }
@@ -105,6 +115,8 @@ class LocalOrderStore(private val context: Context) {
     private val redeemedPointsKey = intPreferencesKey("pizza_club_redeemed_points")
     private val activeLoyaltyCouponKey = stringPreferencesKey("pizza_club_active_loyalty_coupon")
     private val redeemedCouponsKey = stringPreferencesKey("pizza_club_redeemed_coupons_json")
+    private val googleReviewBonusKey = intPreferencesKey("pizza_club_google_review_bonus_pts")
+    private val googleReviewCouponKey = stringPreferencesKey("pizza_club_google_review_coupon")
 
     val savedOrdersFlow: Flow<List<LocalSavedOrder>> = context.pizzaClubDataStore.data.map { prefs ->
         val raw = prefs[ordersKey] ?: return@map emptyList()
@@ -113,7 +125,9 @@ class LocalOrderStore(private val context: Context) {
 
     val loyaltyStateFlow: Flow<LoyaltyProgramState> = context.pizzaClubDataStore.data.map { prefs ->
         val orders = parseOrdersJson(prefs[ordersKey] ?: "[]")
-        val earned = orders.computePizzaClubPoints()
+        val reviewBonus = (prefs[googleReviewBonusKey] ?: 0).coerceAtLeast(0)
+        val reviewCoupon = prefs[googleReviewCouponKey]?.takeIf { it.isNotBlank() }
+        val earned = orders.computePizzaClubPoints() + reviewBonus
         val redeemedPts = prefs[redeemedPointsKey] ?: 0
         val activeCoupon = prefs[activeLoyaltyCouponKey]?.takeIf { it.isNotBlank() }
         val redeemedList = parseRedeemedCouponsJson(prefs[redeemedCouponsKey] ?: "[]")
@@ -122,6 +136,9 @@ class LocalOrderStore(private val context: Context) {
             redeemedPoints = redeemedPts,
             existingActiveCoupon = activeCoupon,
             redeemedCoupons = redeemedList
+        ).copy(
+            googleReviewBonusPoints = reviewBonus,
+            googleReviewCouponCode = reviewCoupon
         )
     }
 
@@ -134,8 +151,9 @@ class LocalOrderStore(private val context: Context) {
             current.add(0, order)
             val trimmed = current.take(25)
             prefs[ordersKey] = serializeOrdersJson(trimmed)
+            val reviewBonus = (prefs[googleReviewBonusKey] ?: 0).coerceAtLeast(0)
             val nextState = LoyaltyProgramCalculator.reconcile(
-                totalEarned = trimmed.computePizzaClubPoints(),
+                totalEarned = trimmed.computePizzaClubPoints() + reviewBonus,
                 redeemedPoints = prefs[redeemedPointsKey] ?: 0,
                 existingActiveCoupon = prefs[activeLoyaltyCouponKey],
                 redeemedCoupons = parseRedeemedCouponsJson(prefs[redeemedCouponsKey] ?: "[]")
@@ -175,8 +193,9 @@ class LocalOrderStore(private val context: Context) {
                 }
             }
             prefs[ordersKey] = serializeOrdersJson(updated)
+            val reviewBonus = (prefs[googleReviewBonusKey] ?: 0).coerceAtLeast(0)
             val nextState = LoyaltyProgramCalculator.reconcile(
-                totalEarned = updated.computePizzaClubPoints(),
+                totalEarned = updated.computePizzaClubPoints() + reviewBonus,
                 redeemedPoints = prefs[redeemedPointsKey] ?: 0,
                 existingActiveCoupon = prefs[activeLoyaltyCouponKey],
                 redeemedCoupons = parseRedeemedCouponsJson(prefs[redeemedCouponsKey] ?: "[]")
@@ -195,8 +214,9 @@ class LocalOrderStore(private val context: Context) {
         var redeemedResult: RedeemedLoyaltyCoupon? = null
         context.pizzaClubDataStore.edit { prefs ->
             val orders = parseOrdersJson(prefs[ordersKey] ?: "[]")
+            val reviewBonus = (prefs[googleReviewBonusKey] ?: 0).coerceAtLeast(0)
             val current = LoyaltyProgramCalculator.reconcile(
-                totalEarned = orders.computePizzaClubPoints(),
+                totalEarned = orders.computePizzaClubPoints() + reviewBonus,
                 redeemedPoints = prefs[redeemedPointsKey] ?: 0,
                 existingActiveCoupon = prefs[activeLoyaltyCouponKey],
                 redeemedCoupons = parseRedeemedCouponsJson(prefs[redeemedCouponsKey] ?: "[]")
@@ -217,9 +237,54 @@ class LocalOrderStore(private val context: Context) {
         return redeemedResult
     }
 
+    suspend fun awardGoogleReviewCoupon(stars: Int): GoogleReviewCouponResult {
+        val safeStars = stars.coerceIn(1, 5)
+        var result: GoogleReviewCouponResult? = null
+        context.pizzaClubDataStore.edit { prefs ->
+            val existingCoupon = prefs[googleReviewCouponKey]?.takeIf { it.isNotBlank() }
+            val existingBonus = (prefs[googleReviewBonusKey] ?: 0).coerceAtLeast(0)
+            val coupon = existingCoupon ?: GoogleReviewRewardHelper.generateCouponCode(safeStars)
+            val newlyAwarded = if (existingBonus == 0) 1 else 0
+            val nextBonus = if (existingBonus == 0) 1 else existingBonus
+            prefs[googleReviewCouponKey] = coupon
+            prefs[googleReviewBonusKey] = nextBonus
+
+            val orders = parseOrdersJson(prefs[ordersKey] ?: "[]")
+            val nextState = LoyaltyProgramCalculator.reconcile(
+                totalEarned = orders.computePizzaClubPoints() + nextBonus,
+                redeemedPoints = prefs[redeemedPointsKey] ?: 0,
+                existingActiveCoupon = prefs[activeLoyaltyCouponKey],
+                redeemedCoupons = parseRedeemedCouponsJson(prefs[redeemedCouponsKey] ?: "[]")
+            )
+            prefs[pointsBalanceKey] = nextState.balance
+            if (nextState.activeCouponCode != null) {
+                prefs[activeLoyaltyCouponKey] = nextState.activeCouponCode
+            } else {
+                prefs.remove(activeLoyaltyCouponKey)
+            }
+
+            result = GoogleReviewCouponResult(
+                couponCode = coupon,
+                stars = safeStars,
+                rewardDescription = GoogleReviewRewardHelper.rewardDescriptionForStars(safeStars),
+                bonusPointsAwarded = newlyAwarded
+            )
+        }
+        return result ?: GoogleReviewCouponResult(
+            couponCode = GoogleReviewRewardHelper.generateCouponCode(safeStars),
+            stars = safeStars,
+            rewardDescription = GoogleReviewRewardHelper.rewardDescriptionForStars(safeStars),
+            bonusPointsAwarded = 0
+        )
+    }
+
     private fun List<LocalSavedOrder>.computePizzaClubPoints(): Int =
         filter { it.status != OrderStatus.CANCELLED.rawValue }
-            .sumOf { order -> order.items.sumOf { it.quantity.toInt().coerceAtLeast(0) } }
+            .sumOf { order ->
+                order.items
+                    .filter { it.unitPricePyg > 0L }
+                    .sumOf { it.quantity.toInt().coerceAtLeast(0) }
+            }
 
     private fun serializeRedeemedCouponsJson(coupons: List<RedeemedLoyaltyCoupon>): String {
         val array = JSONArray()
@@ -298,6 +363,9 @@ class LocalOrderStore(private val context: Context) {
                     put("whatsappUnlocked", o.whatsappUnlocked)
                     put("createdAtMillis", o.createdAtMillis)
                     put("stageUpdatedAtMillis", o.stageUpdatedAtMillis)
+                    if (!o.transferReceiptImage.isNullOrBlank()) {
+                        put("transferReceiptImage", o.transferReceiptImage)
+                    }
                 }
             )
         }
@@ -351,7 +419,8 @@ class LocalOrderStore(private val context: Context) {
                         stageUpdatedAtMillis = obj.optLong(
                             "stageUpdatedAtMillis",
                             obj.optLong("createdAtMillis", System.currentTimeMillis())
-                        )
+                        ),
+                        transferReceiptImage = obj.optString("transferReceiptImage").ifBlank { null }
                     )
                 )
             }

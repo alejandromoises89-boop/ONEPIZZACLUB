@@ -31,6 +31,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Remove
@@ -64,12 +66,15 @@ import com.example.data.formatPyg
 import com.example.ui.components.MetricPill
 import com.example.ui.components.SocialSection
 import com.example.ui.components.pizzaDrawableForKey
+import com.example.ui.theme.CheeseContainer
 import com.example.ui.theme.CheeseSecondary
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.DangerRedContainer
 import com.example.ui.theme.EspressoDark
+import com.example.ui.theme.OnCheeseContainer
 import com.example.ui.theme.PendingAmber
 import com.example.ui.theme.PendingAmberContainer
+import com.example.ui.theme.TomatoPrimary
 import com.example.ui.theme.WhatsAppGreen
 import com.example.ui.theme.WhatsAppGreenContainer
 import com.example.viewmodel.CatalogItemUi
@@ -84,6 +89,7 @@ fun CustomerCatalogScreen(
     onDecrement: (String) -> Unit,
     onProceedToCheckout: () -> Unit,
     onOpenSocialQr: () -> Unit,
+    loyaltyBalance: Int = 0,
     modifier: Modifier = Modifier
 ) {
     when (uiState) {
@@ -141,6 +147,57 @@ fun CustomerCatalogScreen(
                                 brandName = uiState.settings.brandName,
                                 onOpenQrHub = onOpenSocialQr
                             )
+                        }
+
+                        item(span = { GridItemSpan(columns) }) {
+                            Surface(
+                                onClick = onOpenSocialQr,
+                                color = CheeseContainer,
+                                shape = MaterialTheme.shapes.large,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .border(1.dp, CheeseSecondary, MaterialTheme.shapes.large)
+                                    .testTag("catalog_loyalty_banner")
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Surface(
+                                        color = TomatoPrimary,
+                                        shape = CircleShape,
+                                        modifier = Modifier.size(36.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = if (loyaltyBalance >= 10) Icons.Rounded.CardGiftcard else Icons.Rounded.AutoAwesome,
+                                                contentDescription = null,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = if (loyaltyBalance >= 10) {
+                                                "¡Tenés 1 Pizza GRATIS lista! (10+1)"
+                                            } else {
+                                                "Club 10+1 · $loyaltyBalance / 10 pts"
+                                            },
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = OnCheeseContainer
+                                        )
+                                        Text(
+                                            text = "Cada 10 pizzas = 1 GRATIS al comprar +1 · +1 pt extra con tu reseña Google",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = OnCheeseContainer.copy(alpha = 0.85f)
+                                        )
+                                    }
+                                }
+                            }
                         }
 
                         item(span = { GridItemSpan(columns) }) {

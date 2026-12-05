@@ -1,5 +1,8 @@
 package com.example.ui.customer
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -33,11 +36,14 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PhoneIphone
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +71,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.BusinessSettingsModel
+import com.example.data.GoogleReviewCouponResult
+import com.example.data.GoogleReviewRewardHelper
+import com.example.data.buildBoxWebQrUrl
 import com.example.data.instagramProfileUrl
 import com.example.ui.components.GoogleLogoIcon
 import com.example.ui.components.InstagramLogoIcon
@@ -86,6 +95,7 @@ import kotlin.random.Random
 fun SocialAndTreasureBottomSheet(
     settings: BusinessSettingsModel,
     initialTab: Int,
+    onClaimGoogleReview: ((Int, (GoogleReviewCouponResult) -> Unit) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -134,7 +144,10 @@ fun SocialAndTreasureBottomSheet(
             }
 
             if (selectedTab == 0) {
-                SurpriseBoxRewardExperience(settings = settings)
+                SurpriseBoxRewardExperience(
+                    settings = settings,
+                    onClaimGoogleReview = onClaimGoogleReview
+                )
             } else {
                 SocialAndQrHub(settings = settings)
             }
@@ -143,10 +156,16 @@ fun SocialAndTreasureBottomSheet(
 }
 
 @Composable
-private fun SurpriseBoxRewardExperience(settings: BusinessSettingsModel) {
+private fun SurpriseBoxRewardExperience(
+    settings: BusinessSettingsModel,
+    onClaimGoogleReview: ((Int, (GoogleReviewCouponResult) -> Unit) -> Unit)? = null
+) {
     val context = LocalContext.current
     var unlockedPrizeCode by remember { mutableStateOf<String?>(null) }
     var codeError by remember { mutableStateOf<String?>(null) }
+    var selectedStars by remember { mutableIntStateOf(5) }
+    var openedGooglePage by remember { mutableStateOf(false) }
+    var reviewCouponResult by remember { mutableStateOf<GoogleReviewCouponResult?>(null) }
 
     val expectedCode = settings.treasureCode.trim().uppercase().ifBlank { "PIZZACLUB-ORO" }
     val giftScale by animateFloatAsState(
@@ -308,24 +327,151 @@ private fun SurpriseBoxRewardExperience(settings: BusinessSettingsModel) {
                         Text("Canjear por WhatsApp")
                     }
 
-                    // Gentle optional Google Review invitation inside the box surprise
-                    OutlinedButton(
-                        onClick = {
-                            try {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(settings.googleReviewUrl)))
-                            } catch (_: Exception) {
-                                Toast.makeText(context, "Buscá ${settings.brandName} en Google", Toast.LENGTH_SHORT).show()
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("open_google_review_button"),
-                        border = BorderStroke(1.dp, OnCheeseContainer.copy(alpha = 0.3f))
+                    HorizontalDivider(color = OnCheeseContainer.copy(alpha = 0.2f))
+
+                    // 2-step Cupón por Valoración en Google (+1 Punto Pizza Club)
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        GoogleLogoIcon(size = 18.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Contanos tu experiencia en Google", color = EspressoDark)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            GoogleLogoIcon(size = 20.dp)
+                            Text(
+                                text = "Cupón Extra por Valoración en Google",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = EspressoDark
+                            )
+                        }
+                        Text(
+                            text = "Dejanos tu reseña en Google y sumá un cupón extra + 1 Punto Pizza Club (10 pizzas = 1 GRATIS al comprar +1).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = OnCheeseContainer
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                openedGooglePage = true
+                                try {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(settings.googleReviewUrl)))
+                                } catch (_: Exception) {
+                                    Toast.makeText(context, "Buscá ${settings.brandName} en Google", Toast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("open_google_review_button"),
+                            border = BorderStroke(1.dp, OnCheeseContainer.copy(alpha = 0.35f))
+                        ) {
+                            GoogleLogoIcon(size = 18.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (openedGooglePage) "1. Google abierto ✓" else "1. Valorar en Google",
+                                color = EspressoDark
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            (1..5).forEach { star ->
+                                IconButton(
+                                    onClick = { selectedStars = star },
+                                    modifier = Modifier.size(48.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (star <= selectedStars) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                                        contentDescription = "$star estrellas",
+                                        tint = if (star <= selectedStars) TomatoPrimary else OnCheeseContainer.copy(alpha = 0.5f),
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (reviewCouponResult == null) {
+                            Button(
+                                onClick = {
+                                    if (onClaimGoogleReview != null) {
+                                        onClaimGoogleReview(selectedStars) { res ->
+                                            reviewCouponResult = res
+                                        }
+                                    } else {
+                                        reviewCouponResult = GoogleReviewCouponResult(
+                                            couponCode = GoogleReviewRewardHelper.generateCouponCode(selectedStars),
+                                            stars = selectedStars,
+                                            rewardDescription = GoogleReviewRewardHelper.rewardDescriptionForStars(selectedStars),
+                                            bonusPointsAwarded = 1
+                                        )
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("claim_google_review_coupon_button"),
+                                colors = ButtonDefaults.buttonColors(containerColor = EspressoDark, contentColor = CheeseSecondary)
+                            ) {
+                                Text("2. Confirmar $selectedStars★ y Generar Cupón (+1 pt)")
+                            }
+                        } else {
+                            val gRes = reviewCouponResult!!
+                            Surface(
+                                color = EspressoDark,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = "⭐ CUPÓN GOOGLE ${gRes.stars}★: ${gRes.couponCode}",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = CheeseSecondary
+                                    )
+                                    Text(
+                                        text = gRes.rewardDescription,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.White,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                                clipboard.setPrimaryClip(ClipData.newPlainText("Cupón Google", gRes.couponCode))
+                                                Toast.makeText(context, "Cupón ${gRes.couponCode} copiado", Toast.LENGTH_SHORT).show()
+                                            },
+                                            modifier = Modifier.weight(1f).height(48.dp),
+                                            border = BorderStroke(1.dp, CheeseSecondary)
+                                        ) {
+                                            Text("Copiar", color = CheeseSecondary)
+                                        }
+                                        Button(
+                                            onClick = {
+                                                val waMsg = "⭐ *VALORACIÓN EN GOOGLE (${gRes.stars}★) — ${settings.brandName}*\n" +
+                                                    "🎟️ Cupón: *${gRes.couponCode}*\n" +
+                                                    "🎁 Beneficio: ${gRes.rewardDescription}"
+                                                val url = "https://wa.me/${settings.whatsappNumber}?text=${URLEncoder.encode(waMsg, "UTF-8")}"
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                            },
+                                            modifier = Modifier.weight(1f).height(48.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = WhatsAppGreen, contentColor = Color.White)
+                                        ) {
+                                            Text("Usar en WA")
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -338,7 +484,7 @@ private fun SocialAndQrHub(settings: BusinessSettingsModel) {
     val context = LocalContext.current
     val waUrl = "https://wa.me/${settings.whatsappNumber}"
     val igUrl = instagramProfileUrl(settings.instagramHandle)
-    val installUrl = settings.pwaInstallUrl.trim().ifBlank { "https://gen-lang-client-0684931110.web.app" }
+    val installUrl = buildBoxWebQrUrl(settings).substringBefore("/?qr=").ifBlank { "https://gen-lang-client-0684931110.web.app" }
 
     SocialSection(
         instagramHandle = settings.instagramHandle,

@@ -2,6 +2,9 @@ package com.example.ui.admin
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,14 +21,18 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Receipt
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
@@ -34,6 +41,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -42,11 +51,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,18 +69,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.BusinessSettingsModel
 import com.example.data.FulfillmentType
 import com.example.data.OrderModel
 import com.example.data.OrderStatus
 import com.example.data.PaymentMethod
+import com.example.data.ReceiptImageHelper
 import com.example.data.SystemLogLevel
 import com.example.data.buildAdminCustomerThankYouMessage
 import com.example.data.formatPyg
@@ -82,6 +97,7 @@ import com.example.ui.theme.PendingAmberContainer
 import com.example.ui.theme.WhatsAppGreen
 import com.example.ui.theme.WhatsAppGreenContainer
 import com.example.viewmodel.AdminDashboardUiState
+import com.example.viewmodel.AdminSalesKpis
 import com.example.viewmodel.AdminViewModel
 import com.example.viewmodel.OrderFilterTab
 import java.net.URLEncoder
@@ -169,13 +185,11 @@ fun AdminDashboardScreen(
                     }
 
                     val tabs = listOf(
-                        "Resumen",
                         "Pedidos",
                         "Stock y Menú",
-                        "Ajustes",
-                        if (errorLogCount > 0) "Logs ($errorLogCount)" else "Logs"
+                        if (errorLogCount > 0) "Ajustes ($errorLogCount)" else "Ajustes"
                     )
-                    PrimaryScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 8.dp) {
+                    PrimaryTabRow(selectedTabIndex = selectedTab) {
                         tabs.forEachIndexed { index, title ->
                             Tab(
                                 selected = selectedTab == index,
@@ -186,7 +200,7 @@ fun AdminDashboardScreen(
                                         text = title,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        color = if (index == 4 && errorLogCount > 0) DangerRed else Color.Unspecified
+                                        color = if (index == 2 && errorLogCount > 0) DangerRed else Color.Unspecified
                                     )
                                 }
                             )
@@ -208,22 +222,17 @@ fun AdminDashboardScreen(
                 }
                 is AdminDashboardUiState.Ready -> {
                     when (selectedTab) {
-                        0 -> AdminOverviewTab(
-                            state = state,
-                            onJumpToPendingOrders = {
-                                viewModel.setOrderFilter(OrderFilterTab.PENDING_PAYMENT)
-                                selectedTab = 1
-                            },
-                            onJumpToStock = { selectedTab = 2 }
-                        )
-                        1 -> AdminOrdersTab(
+                        0 -> AdminOrdersTab(
                             orders = state.orders,
+                            kpis = state.kpis,
                             settings = state.settings,
                             selectedFilter = selectedFilter,
                             isBusy = isBusy,
                             onSelectFilter = viewModel::setOrderFilter,
+                            onJumpToStock = { selectedTab = 1 },
                             onRequestConfirmPayment = { orderToConfirm = it },
                             onAdvanceStatus = viewModel::advanceStatus,
+                            onManualUpdate = viewModel::updateOrderManualState,
                             onRequestCancel = { orderToCancel = it },
                             onExportCsv = {
                                 val csv = viewModel.buildOrdersCsv(state.orders)
@@ -249,25 +258,22 @@ fun AdminDashboardScreen(
                                 } catch (_: Exception) { }
                             }
                         )
-                        2 -> AdminInventoryAndProductsTab(
+                        1 -> AdminInventoryAndProductsTab(
                             products = state.products,
                             inventory = state.inventory,
                             isBusy = isBusy,
                             onAdjustStock = viewModel::adjustStock,
                             onSaveProduct = viewModel::saveProduct
                         )
-                        3 -> AdminSettingsAndAuditTab(
+                        else -> AdminSettingsAndAuditTab(
                             settings = state.settings,
                             auditLogs = state.auditLogs,
-                            isBusy = isBusy,
-                            onSaveSettings = viewModel::saveBusinessSettings
-                        )
-                        4 -> AdminSystemLogsTab(
-                            logs = systemLogs,
+                            systemLogs = systemLogs,
                             isCloudConnected = viewModel.isCloudConnected(),
                             isBusy = isBusy,
+                            onSaveSettings = viewModel::saveBusinessSettings,
                             onRunDiagnostics = viewModel::runSupabaseDiagnostics,
-                            onClearLogs = viewModel::clearSystemLogs
+                            onClearSystemLogs = viewModel::clearSystemLogs
                         )
                     }
                 }
@@ -360,101 +366,6 @@ fun AdminDashboardScreen(
 }
 
 @Composable
-private fun AdminOverviewTab(
-    state: AdminDashboardUiState.Ready,
-    onJumpToPendingOrders: () -> Unit,
-    onJumpToStock: () -> Unit
-) {
-    val kpis = state.kpis
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().widthIn(max = 840.dp),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        if (kpis.pendingPaymentCount > 0) {
-            item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = PendingAmberContainer),
-                    shape = MaterialTheme.shapes.large
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "${kpis.pendingPaymentCount} ${if (kpis.pendingPaymentCount == 1) "pedido espera" else "pedidos esperan"} verificación de pago",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = PendingAmber
-                            )
-                            Text(
-                                text = "Verificá la transferencia Itaú antes de confirmar.",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Button(onClick = onJumpToPendingOrders) {
-                            Text("Revisar")
-                        }
-                    }
-                }
-            }
-        }
-
-        if (kpis.lowStockCount > 0) {
-            item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = DangerRedContainer),
-                    shape = MaterialTheme.shapes.large
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Icon(Icons.Rounded.Warning, contentDescription = null, tint = DangerRed)
-                            Text(
-                                text = "${kpis.lowStockCount} sabores con stock bajo",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = DangerRed
-                            )
-                        }
-                        TextButton(onClick = onJumpToStock) { Text("Ajustar") }
-                    }
-                }
-            }
-        }
-
-        item {
-            Text("Métricas de Ventas (PYG)", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KpiCard("Hoy", formatPyg(kpis.dailySalesPyg), Modifier.weight(1f))
-                KpiCard("Semana", formatPyg(kpis.weeklySalesPyg), Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KpiCard("Mes", formatPyg(kpis.monthlySalesPyg), Modifier.weight(1f))
-                KpiCard("Ingresos Totales", formatPyg(kpis.totalRevenuePyg), Modifier.weight(1f), highlight = true)
-            }
-        }
-
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KpiCard("Pedidos activos", "${kpis.activePipelineCount}", Modifier.weight(1f))
-                KpiCard("Total órdenes", "${state.orders.size}", Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
 private fun KpiCard(
     label: String,
     value: String,
@@ -468,13 +379,15 @@ private fun KpiCard(
             containerColor = if (highlight) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
         )
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(4.dp))
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleLarge,
-                color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -483,19 +396,26 @@ private fun KpiCard(
 @Composable
 private fun AdminOrdersTab(
     orders: List<OrderModel>,
+    kpis: AdminSalesKpis,
     settings: BusinessSettingsModel,
     selectedFilter: OrderFilterTab,
     isBusy: Boolean,
     onSelectFilter: (OrderFilterTab) -> Unit,
+    onJumpToStock: () -> Unit,
     onRequestConfirmPayment: (OrderModel) -> Unit,
     onAdvanceStatus: (OrderModel, OrderStatus) -> Unit,
+    onManualUpdate: (OrderModel, OrderStatus, Boolean) -> Unit,
     onRequestCancel: (OrderModel) -> Unit,
     onExportCsv: () -> Unit,
     onOpenMaps: (String) -> Unit,
     onSendWhatsAppThanks: (OrderModel) -> Unit
 ) {
+    var zoomedReceiptData by remember { mutableStateOf<String?>(null) }
     val filtered = remember(orders, selectedFilter) {
         when (selectedFilter) {
+            OrderFilterTab.ACTIVE -> orders.filter {
+                it.status != OrderStatus.COMPLETED.rawValue && it.status != OrderStatus.CANCELLED.rawValue
+            }
             OrderFilterTab.ALL -> orders
             OrderFilterTab.PENDING_PAYMENT -> orders.filter { it.status == OrderStatus.PENDING_PAYMENT.rawValue }
             OrderFilterTab.CONFIRMED -> orders.filter { it.status == OrderStatus.PAYMENT_CONFIRMED.rawValue }
@@ -516,6 +436,43 @@ private fun AdminOrdersTab(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                KpiCard("Pendientes", "${kpis.pendingPaymentCount}", Modifier.weight(1f))
+                KpiCard("En curso", "${kpis.activePipelineCount}", Modifier.weight(1f))
+                KpiCard("Ingresos", formatPyg(kpis.totalRevenuePyg), Modifier.weight(1.3f), highlight = true)
+            }
+        }
+
+        if (kpis.lowStockCount > 0) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = DangerRedContainer),
+                    shape = MaterialTheme.shapes.large
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Rounded.Warning, contentDescription = null, tint = DangerRed, modifier = Modifier.size(18.dp))
+                            Text(
+                                text = "${kpis.lowStockCount} sabores con stock bajo",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = DangerRed
+                            )
+                        }
+                        TextButton(onClick = onJumpToStock) { Text("Ajustar") }
+                    }
+                }
+            }
+        }
+
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -565,10 +522,48 @@ private fun AdminOrdersTab(
                     isBusy = isBusy,
                     onConfirmPayment = { onRequestConfirmPayment(order) },
                     onAdvanceStatus = { next -> onAdvanceStatus(order, next) },
+                    onManualUpdate = { nextStatus, nextWa -> onManualUpdate(order, nextStatus, nextWa) },
                     onCancel = { onRequestCancel(order) },
                     onOpenMaps = onOpenMaps,
+                    onPreviewReceipt = { zoomedReceiptData = it },
                     onSendWhatsAppThanks = { onSendWhatsAppThanks(order) }
                 )
+            }
+        }
+    }
+
+    if (!zoomedReceiptData.isNullOrBlank()) {
+        val zoomedBitmap = remember(zoomedReceiptData) {
+            ReceiptImageHelper.decodeReceiptImageBitmap(zoomedReceiptData)?.asImageBitmap()
+        }
+        if (zoomedBitmap != null) {
+            Dialog(onDismissRequest = { zoomedReceiptData = null }) {
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Comprobante de Transferencia", style = MaterialTheme.typography.titleMedium)
+                            IconButton(onClick = { zoomedReceiptData = null }) {
+                                Icon(Icons.Rounded.Close, contentDescription = "Cerrar comprobante")
+                            }
+                        }
+                        Image(
+                            bitmap = zoomedBitmap,
+                            contentDescription = "Comprobante de Transferencia ampliado",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(360.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                        )
+                    }
+                }
             }
         }
     }
@@ -580,12 +575,15 @@ private fun AdminOrderCard(
     isBusy: Boolean,
     onConfirmPayment: () -> Unit,
     onAdvanceStatus: (OrderStatus) -> Unit,
+    onManualUpdate: (OrderStatus, Boolean) -> Unit,
     onCancel: () -> Unit,
     onOpenMaps: (String) -> Unit,
+    onPreviewReceipt: (String) -> Unit,
     onSendWhatsAppThanks: () -> Unit
 ) {
     val status = order.statusEnum()
     val fulfillment = order.fulfillmentEnum()
+    var statusMenuExpanded by remember(order.id) { mutableStateOf(false) }
 
     Card(
         shape = MaterialTheme.shapes.large,
@@ -650,6 +648,53 @@ private fun AdminOrderCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
+            if (!order.transferReceiptImage.isNullOrBlank()) {
+                val receiptThumb = remember(order.transferReceiptImage) {
+                    ReceiptImageHelper.decodeReceiptImageBitmap(order.transferReceiptImage)?.asImageBitmap()
+                }
+                if (receiptThumb != null) {
+                    Surface(
+                        color = WhatsAppGreenContainer,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, WhatsAppGreen.copy(alpha = 0.35f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPreviewReceipt(order.transferReceiptImage) }
+                            .testTag("admin_receipt_thumb_${order.id}")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Image(
+                                bitmap = receiptThumb,
+                                contentDescription = "Proof of Transfer de ${order.orderNumber}",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(54.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Icon(Icons.Rounded.Receipt, contentDescription = null, tint = WhatsAppGreen, modifier = Modifier.size(15.dp))
+                                    Text(
+                                        text = "Comprobante de Transferencia",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = WhatsAppGreen
+                                    )
+                                }
+                                Text(
+                                    text = "Tocá para verificar foto ampliada",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             HorizontalDivider()
             order.items.forEach { item ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -660,6 +705,76 @@ private fun AdminOrderCard(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("Total", style = MaterialTheme.typography.titleSmall)
                 Text(formatPyg(order.totalAmountPyg), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
+            }
+
+            // Manual Status Dropdown + WhatsApp Unlocked Switch
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Estado manual", style = MaterialTheme.typography.labelMedium)
+                        Box {
+                            OutlinedButton(
+                                onClick = { statusMenuExpanded = true },
+                                enabled = !isBusy,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .testTag("admin_manual_status_button_${order.id}")
+                            ) {
+                                Text(status.labelEs, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.width(4.dp))
+                                Icon(Icons.Rounded.ArrowDropDown, contentDescription = "Cambiar estado")
+                            }
+                            DropdownMenu(
+                                expanded = statusMenuExpanded,
+                                onDismissRequest = { statusMenuExpanded = false }
+                            ) {
+                                OrderStatus.entries.forEach { target ->
+                                    DropdownMenuItem(
+                                        text = { Text(target.labelEs) },
+                                        onClick = {
+                                            statusMenuExpanded = false
+                                            val autoWa = target != OrderStatus.PENDING_PAYMENT &&
+                                                target != OrderStatus.CANCELLED &&
+                                                (order.whatsappUnlocked || target == OrderStatus.PAYMENT_CONFIRMED)
+                                            onManualUpdate(target, if (target == OrderStatus.CANCELLED) false else autoWa)
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Desbloquear WhatsApp al cliente", style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                text = if (order.whatsappUnlocked) "Habilitado (whatsapp_unlocked)" else "Bloqueado hasta aprobar",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (order.whatsappUnlocked) WhatsAppGreen else PendingAmber
+                            )
+                        }
+                        Switch(
+                            checked = order.whatsappUnlocked,
+                            onCheckedChange = { unlocked ->
+                                onManualUpdate(status, unlocked)
+                            },
+                            enabled = !isBusy,
+                            modifier = Modifier.testTag("admin_whatsapp_switch_${order.id}")
+                        )
+                    }
+                }
             }
 
             if (status == OrderStatus.PENDING_PAYMENT) {

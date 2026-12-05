@@ -1,8 +1,10 @@
 package com.example
 
+import com.example.data.GoogleReviewRewardHelper
 import com.example.data.LoyaltyProgramCalculator
 import com.example.data.LoyaltyProgramState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -58,5 +60,24 @@ class LoyaltyProgramCalculatorTest {
         val codes = (1..20).map { LoyaltyProgramCalculator.generateUniqueCouponCode() }.toSet()
         assertEquals(20, codes.size)
         assertTrue(codes.all { it.startsWith("PC-VIP-") && it.length == 16 })
+    }
+
+    @Test
+    fun enforcesTenPlusOneMinimumPaidPizzaCondition() {
+        assertFalse(LoyaltyProgramCalculator.hasMinimumPaidPizzaForFreeReward(0))
+        assertTrue(LoyaltyProgramCalculator.hasMinimumPaidPizzaForFreeReward(1))
+        assertFalse(LoyaltyProgramCalculator.canRedeemFreePizzaWithOrder(balance = 10, paidPizzasCount = 0))
+        assertFalse(LoyaltyProgramCalculator.canRedeemFreePizzaWithOrder(balance = 9, paidPizzasCount = 2))
+        assertTrue(LoyaltyProgramCalculator.canRedeemFreePizzaWithOrder(balance = 10, paidPizzasCount = 1))
+    }
+
+    @Test
+    fun googleReviewHelperGeneratesTieredCoupons() {
+        val fiveStar = GoogleReviewRewardHelper.generateCouponCode(5)
+        val fourStar = GoogleReviewRewardHelper.generateCouponCode(4)
+        assertTrue(fiveStar.startsWith("PC-G5STAR-") && fiveStar.length == 14)
+        assertTrue(fourStar.startsWith("PC-GREV-") && fourStar.length == 12)
+        assertTrue(GoogleReviewRewardHelper.rewardDescriptionForStars(5).contains("15%"))
+        assertTrue(GoogleReviewRewardHelper.rewardDescriptionForStars(4).contains("10%"))
     }
 }

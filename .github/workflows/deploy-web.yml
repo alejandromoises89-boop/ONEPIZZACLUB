@@ -26,12 +26,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Inject optional Supabase DB config
+      - name: Inject optional Supabase DB and ADMIN_PIN config
         env:
           DB_CONFIG_JS: ${{ secrets.DB_CONFIG_JS }}
+          ADMIN_PIN: ${{ secrets.ADMIN_PIN }}
         run: |
           if [ -n "$DB_CONFIG_JS" ]; then
             printf '%s\n' "$DB_CONFIG_JS" > web-pwa/db-config.js
+          fi
+          PIN_SRC="$ADMIN_PIN"
+          if [ -z "$PIN_SRC" ] && [ -f .env ]; then
+            PIN_SRC=$(grep -E '^ADMIN_PIN=' .env | tail -n1 | cut -d'=' -f2- | tr -d '\r\n')
+          fi
+          if [ -n "$PIN_SRC" ]; then
+            PIN_HASH=$(printf '%s' "$PIN_SRC" | sha256sum | awk '{print $1}')
+            printf '\nwindow.PIZZA_CLUB_ADMIN_CONFIG = { pinSha256: "%s" };\n' "$PIN_HASH" >> web-pwa/db-config.js
           fi
 
       - name: Setup GitHub Pages

@@ -7,16 +7,18 @@
   <meta name="theme-color" content="#171411" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Admin Pizza Club — Gestión de Pedidos Online</title>
+  <title>Admin Pizza Club — Gestión Online</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <script src="./db-config.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" defer></script>
   <style>
     :root {
       --primary: #C83D2D;
       --gold: #E7AD48;
+      --gold-soft: #FCF0D6;
       --bg: #F5F2EC;
       --surface: #FFFFFF;
       --dark: #171411;
@@ -35,32 +37,100 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--dark);
-      padding-bottom: 40px;
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
     }
     .topbar {
       background: var(--dark);
       color: #fff;
-      padding: 14px 16px;
+      padding: 12px 16px;
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 25;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
     }
     .topbar-inner {
-      max-width: 920px;
+      max-width: 980px;
       margin: 0 auto;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
-    .container { max-width: 920px; margin: 0 auto; padding: 16px; }
+    .container { max-width: 980px; margin: 0 auto; padding: 14px 16px 24px; }
+    .desktop-tabs {
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: #EAE3D7;
+      padding: 5px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+    }
+    .desktop-tab-btn {
+      min-height: 46px;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .desktop-tab-btn.active {
+      background: var(--surface);
+      color: var(--dark);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    .mobile-bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--dark);
+      border-top: 1px solid rgba(231, 173, 72, 0.35);
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+      z-index: 30;
+    }
+    .mobile-bottom-nav.visible { display: grid; }
+    .mobile-nav-btn {
+      min-height: 50px;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      border-radius: 12px;
+      cursor: pointer;
+      position: relative;
+    }
+    .mobile-nav-btn.active {
+      color: var(--gold);
+      background: rgba(231, 173, 72, 0.14);
+    }
+    @media (min-width: 720px) {
+      .desktop-tabs.visible { display: grid; }
+      .mobile-bottom-nav.visible { display: none; }
+      body { padding-bottom: 36px; }
+    }
     .card {
       background: var(--surface);
       border-radius: 18px;
       padding: 16px;
       margin-bottom: 12px;
       border: 1px solid rgba(0,0,0,0.06);
+      box-shadow: 0 2px 10px rgba(23, 20, 17, 0.04);
     }
     .field {
       width: 100%;
@@ -70,27 +140,40 @@
       font-size: 15px;
       margin-bottom: 10px;
       font-family: inherit;
+      background: #fff;
+      color: var(--dark);
+    }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 4px 0 5px;
     }
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(3, 1fr);
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .kpi-val { font-size: 18px !important; }
     }
     .kpi-card {
       background: var(--surface);
       border-radius: 16px;
-      padding: 14px;
+      padding: 12px;
       border: 1px solid rgba(0,0,0,0.06);
     }
-    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .kpi-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 21px; font-weight: 800; margin-top: 4px; }
     .chips {
       display: flex;
       gap: 8px;
       overflow-x: auto;
       padding-bottom: 6px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .chip {
       border: 1px solid var(--outline);
@@ -102,6 +185,7 @@
       font-weight: 700;
       white-space: nowrap;
       cursor: pointer;
+      min-height: 38px;
     }
     .chip.active {
       background: var(--dark);
@@ -121,22 +205,24 @@
     .badge-confirmed { background: var(--wa-soft); color: var(--wa); }
     .badge-cancelled { background: var(--danger-soft); color: var(--danger); }
     .btn {
-      min-height: 44px;
+      min-height: 46px;
       border: none;
       border-radius: 12px;
-      padding: 10px 16px;
+      padding: 10px 15px;
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 7px;
       text-decoration: none;
     }
+    .btn-sm { min-height: 38px; padding: 6px 11px; font-size: 12.5px; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-confirm { background: #1F8A4C; color: #fff; }
-    .btn-outline { background: transparent; color: var(--dark); border: 1.5px solid var(--outline); }
+    .btn-gold { background: var(--gold); color: var(--dark); }
+    .btn-outline { background: #fff; color: var(--dark); border: 1.5px solid var(--outline); }
     .btn-danger { background: var(--danger-soft); color: var(--danger); }
     .btn-light { background: rgba(255,255,255,0.14); color: #fff; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -146,36 +232,85 @@
       flex-wrap: wrap;
       margin-top: 12px;
     }
-    .stock-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .stock-pill {
-      background: var(--surface);
-      border: 1px solid var(--outline);
+    .manual-controls {
+      background: #FAF7F2;
+      border: 1px solid #EAE2D5;
       border-radius: 12px;
       padding: 10px 12px;
-      display: flex;
-      justify-content: space-between;
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
       align-items: center;
+    }
+    @media (max-width: 540px) {
+      .manual-controls { grid-template-columns: 1fr; }
+    }
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 44px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid var(--outline);
+    }
+    .receipt-thumb {
+      width: 64px;
+      height: 64px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1.5px solid var(--gold);
+      cursor: pointer;
+      background: #171411;
+      flex-shrink: 0;
+    }
+    .inv-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 680px) {
+      .inv-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 18px;
     }
     .toast {
       position: fixed;
-      bottom: 20px;
+      bottom: calc(82px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       background: var(--dark);
       color: #fff;
-      padding: 12px 18px;
-      border-radius: 14px;
-      font-size: 14px;
-      font-weight: 600;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
       box-shadow: 0 8px 24px rgba(0,0,0,0.28);
       display: none;
-      z-index: 50;
+      z-index: 60;
       max-width: 92vw;
     }
     .toast.show { display: block; }
@@ -189,7 +324,7 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 12.5px;
-      min-width: 600px;
+      min-width: 560px;
     }
     .syslog-table th {
       text-align: left;
@@ -207,6 +342,17 @@
       vertical-align: top;
     }
     .syslog-table tr:last-child td { border-bottom: none; }
+    .qr-preview-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      background: #FAF7F2;
+      border: 1.5px dashed var(--gold);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -220,32 +366,29 @@
           onerror="this.onerror=null;this.src='./icon-192.png';"
         />
         <div>
-          <strong style="font-size:18px;color:var(--gold)">Admin Pizza Club</strong>
-          <div id="admin-user-label" style="font-size:12px;opacity:.85">Acceso por PIN o Face ID / Biometría</div>
+          <strong style="font-size:17px;color:var(--gold)">Admin Pizza Club</strong>
+          <div id="admin-user-label" style="font-size:11.5px;opacity:.85">Acceso seguro con PIN o Face ID</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <a class="btn btn-light" href="./" style="min-height:38px;padding:7px 12px;font-size:13px">Ver Tienda Cliente</a>
-        <button id="db-settings-btn" class="btn btn-light" style="display:none;min-height:38px;padding:7px 12px;font-size:13px" onclick="toggleDbSetupCard()">🔌 Base Online</button>
-        <button id="vapid-settings-btn" class="btn btn-light" style="display:none;min-height:38px;padding:7px 12px;font-size:13px" onclick="toggleVapidSetupCard()">🔔 Push VAPID</button>
-        <button id="syslogs-btn" class="btn btn-light" style="display:none;min-height:38px;padding:7px 12px;font-size:13px" onclick="focusSystemLogsCard()">🩺 Logs</button>
-        <button id="faceid-setup-btn" class="btn btn-light" style="display:none;min-height:38px;padding:7px 12px;font-size:13px" onclick="handleTopbarFaceIdAction()">🧬 Activar Face ID</button>
-        <button id="signout-btn" class="btn btn-light" style="display:none;min-height:38px;padding:7px 12px;font-size:13px" onclick="handleSignOut()">Bloquear</button>
+        <a class="btn btn-light btn-sm" href="./">🍕 Tienda</a>
+        <button id="faceid-setup-btn" class="btn btn-light btn-sm" style="display:none" onclick="handleTopbarFaceIdAction()">🧬 Face ID</button>
+        <button id="signout-btn" class="btn btn-light btn-sm" style="display:none" onclick="handleSignOut()">🔒 Salir</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- PIN + Face ID / Biometría Admin Auth Gate (Sin Firebase ni Google OAuth) -->
+    <!-- Secure PIN (SHA-256) + Face ID / Biometrics Auth Gate -->
     <section id="login-view" class="card" style="display:none;max-width:440px;margin:28px auto;text-align:center;padding:28px 20px">
       <div style="font-size:40px;margin-bottom:8px">🔐</div>
       <h2 style="margin:0 0 8px">Panel Administrativo</h2>
       <p id="login-subtitle" style="font-size:14px;color:var(--muted);margin:0 0 18px">
-        Ingresá tu <strong>PIN de Propietario</strong> o usá <strong>Face ID / Biometría</strong> para ver pedidos online, confirmar transferencias Itaú y gestionar stock.
+        Ingresá tu <strong>PIN de Propietario</strong> o usá <strong>Face ID / Biometría</strong> para administrar pedidos, comprobantes y stock.
       </p>
       <div id="login-error" style="display:none;color:var(--danger);font-size:13px;margin-bottom:12px;line-height:1.45"></div>
 
-      <input id="admin-pin-input" class="field" type="password" inputmode="numeric" maxlength="8" placeholder="••••" onkeydown="if(event.key==='Enter') handlePinLogin()" />
+      <input id="admin-pin-input" class="field" type="password" inputmode="numeric" maxlength="12" placeholder="••••" onkeydown="if(event.key==='Enter') handlePinLogin()" />
       <div style="display:flex;flex-direction:column;gap:10px">
         <button id="pin-signin-btn" class="btn btn-primary" style="width:100%" onclick="handlePinLogin()">
           🔓 Entrar al Panel
@@ -256,168 +399,319 @@
       </div>
     </section>
 
-    <!-- Authenticated Admin Dashboard -->
+    <!-- Authenticated 3-Tab Admin Dashboard -->
     <section id="dashboard-view" style="display:none">
-      <!-- Conectar / editar base online Supabase -->
-      <div id="db-config-card" class="card" style="border:1.5px solid var(--gold);display:none">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-          <strong>🔌 Conectar Base de Datos Online (Supabase — Gratis y Sin Firebase)</strong>
-          <button class="btn btn-outline" style="min-height:34px;padding:6px 10px;font-size:12px" onclick="toggleDbSetupCard(false)">Ocultar</button>
-        </div>
-        <p style="font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.5">
-          Para ver pedidos desde <strong>cualquier cliente, celular o PC en tiempo real</strong>: creá un proyecto gratis en <a href="https://supabase.com" target="_blank" rel="noopener" style="color:var(--primary)">supabase.com</a>, ejecutá el archivo <code>supabase_schema.sql</code> en el <em>SQL Editor</em> y pegá acá tu <strong>Project URL</strong> y <strong>anon public key</strong>:
-        </p>
-        <input id="sb-url-input" class="field" placeholder="https://tuproyecto.supabase.co" />
-        <input id="sb-key-input" class="field" placeholder="sb_publishable_... o eyJ... (Public / Anon Key)" />
-        <input id="sb-vapid-input" class="field" placeholder="VAPID Public Key (opcional para Push en iPhone/Android)" />
-        <div id="db-config-error" style="display:none;color:var(--danger);font-size:13px;margin-bottom:8px"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-          <button type="button" class="btn btn-outline" style="min-height:38px;padding:6px 12px;font-size:12px" onclick="copySupabaseSchemaSql()">📋 Copiar SQL de tablas</button>
-          <a id="supabase-sql-editor-link" class="btn btn-outline" href="https://supabase.com/dashboard/project/hfuaojmtvyybqsesbeom/sql/new" target="_blank" rel="noopener" style="min-height:38px;padding:6px 12px;font-size:12px">🗄️ Abrir SQL Editor ↗</a>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-primary" style="flex:1" onclick="saveSupabaseConfig()">Guardar y conectar online</button>
-          <button class="btn btn-outline" onclick="clearSupabaseConfig()">Desconectar</button>
-        </div>
-
-        <hr style="border:none;border-top:1px solid #ECE5DA;margin:14px 0" />
-        <strong style="font-size:13px">🔑 Cambiar PIN del Panel Admin</strong>
-        <div style="display:flex;gap:8px;margin-top:8px">
-          <input id="new-pin-input" class="field" style="margin-bottom:0;flex:1" type="password" inputmode="numeric" maxlength="8" placeholder="Nuevo PIN (mín. 4 dígitos)" />
-          <button class="btn btn-outline" onclick="changeAdminPin()">Actualizar PIN</button>
-        </div>
-      </div>
-
-      <!-- Generador y Descarga de VAPID Keys + Guía Supabase Push -->
-      <div id="vapid-setup-card" class="card" style="border:1.5px solid var(--primary);display:none">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-          <strong>🔔 Llaves VAPID y Notificaciones Push (Android e iOS)</strong>
-          <button class="btn btn-outline" style="min-height:34px;padding:6px 10px;font-size:12px" onclick="toggleVapidSetupCard(false)">Ocultar</button>
-        </div>
-        <p style="font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.5">
-          Generá tus llaves <strong>VAPID P-256</strong> al instante y descargá los archivos listos para cargar en el dashboard de <strong>Supabase</strong> y habilitar alertas push en <strong>Android</strong> e <strong>iOS (iPhone)</strong> con la app cerrada.
-        </p>
-
-        <label for="vapid-subject-input" style="display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px">VAPID_SUBJECT (correo de contacto)</label>
-        <input id="vapid-subject-input" class="field" value="mailto:alejandromoises89@gmail.com" placeholder="mailto:tu@correo.com" />
-
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-          <button id="generate-vapid-pack-btn" class="btn btn-primary" style="flex:1;min-width:220px" onclick="generateAndDownloadVapidPack()">
-            🔑 Obtener llaves VAPID y Descargar Archivos
-          </button>
-          <button class="btn btn-outline" onclick="generateVapidPairOnly()">
-            🔄 Regenerar llaves
-          </button>
-        </div>
-
-        <div id="vapid-keys-preview" style="display:none;background:#FAF7F2;border:1px solid #E8E0D4;border-radius:14px;padding:12px;margin-bottom:12px">
-          <div style="font-size:12px;font-weight:800;color:var(--wa);margin-bottom:8px">
-            ✅ Claves VAPID activas (la clave pública ya se guardó para este navegador)
-          </div>
-
-          <label style="display:block;font-size:11px;font-weight:700;color:var(--muted)">VAPID_PUBLIC_KEY (pública — va en Supabase Secrets y db-config.js)</label>
-          <div style="display:flex;gap:6px;margin:4px 0 10px">
-            <input id="vapid-public-out" class="field" style="margin:0;font-family:monospace;font-size:12px" readonly />
-            <button class="btn btn-outline" style="min-height:40px;padding:6px 12px" onclick="copyVapidField('vapid-public-out', 'VAPID_PUBLIC_KEY')">Copiar</button>
-          </div>
-
-          <label style="display:block;font-size:11px;font-weight:700;color:var(--muted)">VAPID_PRIVATE_KEY (secreta — solo va en Supabase Secrets, nunca en GitHub)</label>
-          <div style="display:flex;gap:6px;margin:4px 0 10px">
-            <input id="vapid-private-out" class="field" style="margin:0;font-family:monospace;font-size:12px" readonly />
-            <button class="btn btn-outline" style="min-height:40px;padding:6px 12px" onclick="copyVapidField('vapid-private-out', 'VAPID_PRIVATE_KEY')">Copiar</button>
-          </div>
-
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-confirm" style="flex:1" onclick="downloadVapidEnvFile()">⬇️ Descargar supabase-push-secrets.env</button>
-            <button class="btn btn-outline" style="flex:1" onclick="downloadDbConfigFile()">⬇️ Descargar db-config.js</button>
-            <button class="btn btn-outline" onclick="downloadVapidGuideFile()">⬇️ Descargar Guía (.txt)</button>
-            <button class="btn btn-danger" onclick="clearLocalVapidPrivateDraft()">🗑️ Limpiar clave privada local</button>
-          </div>
-        </div>
-
-        <div style="background:#FFF8EA;border:1px solid var(--gold);border-radius:14px;padding:12px;font-size:13px;line-height:1.55">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
-            <strong>📘 Guía Rápida: Cargar en Supabase (Android e iOS)</strong>
-            <a id="supabase-secrets-link" class="btn btn-outline" href="https://supabase.com/dashboard" target="_blank" rel="noopener" style="min-height:34px;padding:5px 10px;font-size:12px">Abrir Supabase Secrets ↗</a>
-          </div>
-          <ol style="margin:0;padding-left:18px">
-            <li><strong>Obtené tus llaves VAPID:</strong> tocá <em>"🔑 Obtener llaves VAPID y Descargar Archivos"</em> para generar <code>VAPID_PUBLIC_KEY</code> y <code>VAPID_PRIVATE_KEY</code> y descargar <code>supabase-push-secrets.env</code> + <code>db-config.js</code>.</li>
-            <li><strong>Cargalas en el Dashboard de Supabase:</strong> entrá a <strong>Project Settings / Edge Functions → Secrets</strong> y agregá las 3 variables (<code>VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code> y <code>VAPID_SUBJECT</code>), o ejecutá por terminal:<br/>
-              <code style="display:inline-block;background:#fff;padding:3px 6px;border-radius:6px;margin-top:3px">supabase secrets set --env-file supabase-push-secrets.env &amp;&amp; supabase functions deploy order-status-push</code>
-            </li>
-            <li><strong>Conectá el Database Webhook en Supabase:</strong> en <strong>Database → Webhooks → Create a new hook</strong>, elegí la tabla <code>public.order_status</code>, eventos <strong>INSERT</strong> y <strong>UPDATE</strong>, apuntando a la Edge Function <code>order-status-push</code>.</li>
-            <li><strong>Actualizá tu web pública:</strong> reemplazá <code>web-pwa/db-config.js</code> con el archivo descargado (o pegalo en el Secret <code>DB_CONFIG_JS</code> de GitHub) y hacé Push.</li>
-            <li><strong>Activá push en Android e iOS:</strong>
-              <ul style="margin:4px 0 0;padding-left:16px">
-                <li><strong>Android (Chrome):</strong> abrí la tienda online, tocá <strong>🔔 Activar alertas</strong> y aceptá el permiso del navegador.</li>
-                <li><strong>iOS / iPhone (iOS 16.4+ Safari):</strong> abrí el link en <strong>Safari → Compartir ⬆️ → Agregar a pantalla de inicio</strong>, abrí la app desde ese ícono y tocá <strong>🔔 Activar alertas</strong>.</li>
-              </ul>
-            </li>
-          </ol>
-        </div>
-      </div>
+      <!-- Desktop / Tablet Segmented Tabs -->
+      <nav id="desktop-tabs" class="desktop-tabs visible" aria-label="Navegación Admin">
+        <button class="desktop-tab-btn active" data-admin-tab="orders" onclick="switchAdminTab('orders')">
+          🧾 Pedidos <span id="tab-badge-orders" class="badge badge-pending" style="display:none">0</span>
+        </button>
+        <button class="desktop-tab-btn" data-admin-tab="stock" onclick="switchAdminTab('stock')">
+          🍕 Stock y Menú
+        </button>
+        <button class="desktop-tab-btn" data-admin-tab="settings" onclick="switchAdminTab('settings')">
+          ⚙️ Ajustes <span id="tab-badge-logs" class="badge badge-cancelled" style="display:none">0</span>
+        </button>
+      </nav>
 
       <div id="db-status-banner" class="card" style="background:#FFF8EA;border:1px solid var(--gold);font-size:13px"></div>
 
-      <div class="kpi-grid" id="kpi-grid"></div>
+      <!-- TAB 0: PEDIDOS -->
+      <div id="tab-panel-orders">
+        <div class="kpi-grid" id="kpi-grid"></div>
+        <div id="low-stock-alert"></div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px">
-        <h3 style="margin:0;font-size:15px;color:var(--muted)">Stock en vivo</h3>
-        <button class="btn btn-outline" style="min-height:36px;padding:6px 12px;font-size:12px" onclick="refreshNow()">↻ Actualizar</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <div class="chips" id="filter-chips" style="margin-bottom:0;flex:1">
+            <button class="chip active" data-filter="ACTIVE" onclick="setFilter('ACTIVE')">Activos</button>
+            <button class="chip" data-filter="PENDING_PAYMENT" onclick="setFilter('PENDING_PAYMENT')">Pendientes</button>
+            <button class="chip" data-filter="ALL" onclick="setFilter('ALL')">Todos</button>
+            <button class="chip" data-filter="PAYMENT_CONFIRMED" onclick="setFilter('PAYMENT_CONFIRMED')">Confirmados</button>
+            <button class="chip" data-filter="IN_PROGRESS" onclick="setFilter('IN_PROGRESS')">En curso</button>
+            <button class="chip" data-filter="COMPLETED" onclick="setFilter('COMPLETED')">Completados</button>
+            <button class="chip" data-filter="CANCELLED" onclick="setFilter('CANCELLED')">Cancelados</button>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-outline btn-sm" onclick="exportOrdersCsv()">⬇️ CSV</button>
+            <button class="btn btn-outline btn-sm" onclick="refreshNow()">↻ Actualizar</button>
+          </div>
+        </div>
+
+        <div id="orders-list"></div>
       </div>
-      <div class="stock-grid" id="stock-grid"></div>
 
-      <div class="chips" id="filter-chips">
-        <button class="chip active" data-filter="ALL" onclick="setFilter('ALL')">Todos</button>
-        <button class="chip" data-filter="PENDING_PAYMENT" onclick="setFilter('PENDING_PAYMENT')">Pendiente de pago</button>
-        <button class="chip" data-filter="PAYMENT_CONFIRMED" onclick="setFilter('PAYMENT_CONFIRMED')">Pago confirmado</button>
-        <button class="chip" data-filter="IN_PROGRESS" onclick="setFilter('IN_PROGRESS')">En preparación / Camino</button>
-        <button class="chip" data-filter="COMPLETED" onclick="setFilter('COMPLETED')">Completados</button>
-        <button class="chip" data-filter="CANCELLED" onclick="setFilter('CANCELLED')">Cancelados</button>
-      </div>
-
-      <div id="orders-list"></div>
-
-      <!-- Sección de Diagnóstico: Logs de Sistema -->
-      <section id="system-logs-card" class="card" style="margin-top:18px;border:1px solid var(--outline)">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+      <!-- TAB 1: STOCK Y MENÚ -->
+      <div id="tab-panel-stock" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
           <div>
-            <strong style="font-size:16px">🩺 Logs de Sistema (Diagnóstico Supabase y Catálogo)</strong>
-            <div id="syslogs-summary" style="font-size:12px;color:var(--muted);margin-top:2px">
-              Registra errores de red, credenciales, tablas de Supabase o carga de productos sin abrir la consola del navegador.
+            <h2 style="margin:0;font-size:19px">Stock e Inventario en Vivo</h2>
+            <small style="color:var(--muted)">Ajustá stock con un toque o agregá/editá sabores del menú</small>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-primary btn-sm" onclick="openProductModal()">+ Nuevo Sabor</button>
+            <button class="btn btn-outline btn-sm" onclick="refreshNow()">↻</button>
+          </div>
+        </div>
+        <div id="inventory-cards" class="inv-grid"></div>
+      </div>
+
+      <!-- TAB 2: AJUSTES, QR, SUPABASE, VAPID Y LOGS -->
+      <div id="tab-panel-settings" style="display:none">
+        <!-- Business Settings -->
+        <section class="card">
+          <strong style="display:block;font-size:16px;margin-bottom:4px">🏪 Ajustes del Negocio y Fidelidad</strong>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px">Se sincronizan en vivo con la tabla <code>business_settings</code> de Supabase.</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 12px">
+            <div>
+              <label class="field-label" for="set-brand-name">Nombre del local</label>
+              <input id="set-brand-name" class="field" value="Pizza Club" />
+            </div>
+            <div>
+              <label class="field-label" for="set-instagram">Instagram (@usuario)</label>
+              <input id="set-instagram" class="field" value="@Pizza.Club1" />
+            </div>
+            <div>
+              <label class="field-label" for="set-whatsapp">WhatsApp (ej: 59593551936)</label>
+              <input id="set-whatsapp" class="field" value="59593551936" />
+            </div>
+            <div>
+              <label class="field-label" for="set-bank">Banco para transferencias</label>
+              <input id="set-bank" class="field" value="Itaú Paraguay" />
+            </div>
+            <div>
+              <label class="field-label" for="set-alias">Alias / Cuenta</label>
+              <input id="set-alias" class="field" value="alejandromoises89@gmail.com" />
+            </div>
+            <div>
+              <label class="field-label" for="set-city">Ciudad de cobertura</label>
+              <input id="set-city" class="field" value="Ciudad del Este" />
+            </div>
+            <div>
+              <label class="field-label" for="set-treasure-code">Código QR sorpresa de caja</label>
+              <input id="set-treasure-code" class="field" value="PIZZACLUB-ORO" />
+            </div>
+            <div>
+              <label class="field-label" for="set-treasure-reward">Premio de la caja</label>
+              <input id="set-treasure-reward" class="field" value="Dip Artesanal + 10% OFF en tu próxima pizza" />
+            </div>
+            <div>
+              <label class="field-label" for="set-google-review-url">Link de Reseñas en Google</label>
+              <input id="set-google-review-url" class="field" value="https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay" />
+            </div>
+            <div>
+              <label class="field-label" for="set-pwa-url">URL pública Web / Google Search</label>
+              <input id="set-pwa-url" class="field" value="https://gen-lang-client-0684931110.web.app" />
             </div>
           </div>
-          <span id="syslogs-status-badge" class="badge badge-confirmed">Sin errores</span>
-        </div>
+          <label class="toggle-pill" style="margin-bottom:12px">
+            <input type="checkbox" id="set-accepting-orders" checked style="width:18px;height:18px" />
+            <span>Aceptando pedidos online</span>
+          </label>
+          <button class="btn btn-primary" style="width:100%" onclick="saveBusinessSettings()">💾 Guardar Ajustes del Negocio</button>
+        </section>
 
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px">
-          <button id="run-diagnostics-btn" class="btn btn-primary" style="flex:1;min-width:200px" onclick="runSupabaseDiagnostics()">
-            🩺 Probar conexión y tablas Supabase
-          </button>
-          <button class="btn btn-outline" onclick="copySupabaseSchemaSql()">📋 Copiar SQL</button>
-          <a id="syslogs-sql-editor-link" class="btn btn-outline" href="https://supabase.com/dashboard/project/hfuaojmtvyybqsesbeom/sql/new" target="_blank" rel="noopener">🗄️ SQL Editor ↗</a>
-          <button class="btn btn-outline" onclick="copySystemLogs()">📋 Copiar Logs</button>
-          <button class="btn btn-outline" onclick="clearSystemLogs()">🗑️ Limpiar</button>
-        </div>
+        <!-- Printable Box-to-Web QR -->
+        <section class="card">
+          <strong style="display:block;font-size:16px;margin-bottom:4px">📦 QR Imprimible para Cajas (Lleva directo a Web + Cupón Google)</strong>
+          <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px">
+            Al escanear este QR desde la caja, el cliente abre tu tienda web indexada en Google directamente en el desbloqueo del premio y la valoración de Google (+1 Punto hacia su pizza 10+1).
+          </div>
+          <div class="qr-preview-box">
+            <div id="box-qr-canvas-wrap" style="background:#fff;padding:12px;border-radius:14px;border:1px solid #E8E0D4"></div>
+            <div id="box-qr-url-text" style="font-family:monospace;font-size:11.5px;word-break:break-all;color:var(--dark)"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+              <button class="btn btn-outline btn-sm" onclick="copyBoxQrUrl()">📋 Copiar URL del QR</button>
+              <button class="btn btn-gold btn-sm" onclick="downloadBoxQrPng()">⬇️ Descargar QR para Imprimir</button>
+            </div>
+          </div>
+        </section>
 
-        <div class="chips" id="syslog-filter-chips" style="margin-bottom:10px">
-          <button class="chip active" data-log-filter="ALL" onclick="setSysLogFilter('ALL')">Todos</button>
-          <button class="chip" data-log-filter="ERROR" onclick="setSysLogFilter('ERROR')">Errores</button>
-          <button class="chip" data-log-filter="WARN" onclick="setSysLogFilter('WARN')">Advertencias</button>
-          <button class="chip" data-log-filter="INFO" onclick="setSysLogFilter('INFO')">Info</button>
-        </div>
+        <!-- Supabase + PIN Config -->
+        <section id="db-config-card" class="card" style="border:1.5px solid var(--gold)">
+          <strong style="display:block;font-size:16px;margin-bottom:4px">🔌 Conexión Supabase y Seguridad (ADMIN_PIN)</strong>
+          <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.5">
+            Configurá la URL y Public/Anon Key de Supabase. Recordá ejecutar <code>supabase_schema.sql</code> en el SQL Editor.
+          </p>
+          <label class="field-label" for="sb-url-input">Project URL</label>
+          <input id="sb-url-input" class="field" placeholder="https://tuproyecto.supabase.co" />
+          <label class="field-label" for="sb-key-input">Public / Anon Key</label>
+          <input id="sb-key-input" class="field" placeholder="sb_publishable_... o eyJ..." />
+          <label class="field-label" for="sb-vapid-input">VAPID Public Key (Push Android e iOS)</label>
+          <input id="sb-vapid-input" class="field" placeholder="Clave pública VAPID (opcional)" />
+          <div id="db-config-error" style="display:none;color:var(--danger);font-size:13px;margin-bottom:8px"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <button type="button" class="btn btn-outline btn-sm" onclick="copySupabaseSchemaSql()">📋 Copiar SQL de tablas</button>
+            <a id="supabase-sql-editor-link" class="btn btn-outline btn-sm" href="https://supabase.com/dashboard/project/hfuaojmtvyybqsesbeom/sql/new" target="_blank" rel="noopener">🗄️ Abrir SQL Editor ↗</a>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-primary" style="flex:1" onclick="saveSupabaseConfig()">Guardar y conectar</button>
+            <button class="btn btn-outline" onclick="clearSupabaseConfig()">Restablecer</button>
+          </div>
 
-        <div id="syslogs-list"></div>
-      </section>
+          <hr style="border:none;border-top:1px solid #ECE5DA;margin:14px 0" />
+          <strong style="font-size:13.5px">🔑 Cambiar PIN de Acceso en este navegador</strong>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <input id="new-pin-input" class="field" style="margin-bottom:0;flex:1" type="password" inputmode="numeric" maxlength="12" placeholder="Nuevo PIN (mín. 4 dígitos)" />
+            <button class="btn btn-outline" onclick="changeAdminPin()">Actualizar PIN</button>
+          </div>
+        </section>
+
+        <!-- VAPID Generator & Guide -->
+        <section id="vapid-setup-card" class="card" style="border:1px solid var(--outline)">
+          <strong style="display:block;font-size:16px;margin-bottom:4px">🔔 Llaves VAPID y Notificaciones Push (Android e iOS)</strong>
+          <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;line-height:1.5">
+            Generá llaves <strong>VAPID P-256</strong> al instante y descargá los archivos para Supabase Secrets y <code>db-config.js</code>.
+          </p>
+          <label for="vapid-subject-input" class="field-label">VAPID_SUBJECT (correo de contacto)</label>
+          <input id="vapid-subject-input" class="field" value="mailto:alejandromoises89@gmail.com" placeholder="mailto:tu@correo.com" />
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+            <button id="generate-vapid-pack-btn" class="btn btn-primary" style="flex:1;min-width:210px" onclick="generateAndDownloadVapidPack()">
+              🔑 Obtener llaves VAPID y Descargar Pack
+            </button>
+            <button class="btn btn-outline" onclick="generateVapidPairOnly()">🔄 Regenerar</button>
+          </div>
+
+          <div id="vapid-keys-preview" style="display:none;background:#FAF7F2;border:1px solid #E8E0D4;border-radius:14px;padding:12px;margin-bottom:12px">
+            <div style="font-size:12px;font-weight:800;color:var(--wa);margin-bottom:8px">
+              ✅ Claves VAPID activas
+            </div>
+            <label class="field-label">VAPID_PUBLIC_KEY</label>
+            <div style="display:flex;gap:6px;margin-bottom:10px">
+              <input id="vapid-public-out" class="field" style="margin:0;font-family:monospace;font-size:12px" readonly />
+              <button class="btn btn-outline btn-sm" onclick="copyVapidField('vapid-public-out', 'VAPID_PUBLIC_KEY')">Copiar</button>
+            </div>
+            <label class="field-label">VAPID_PRIVATE_KEY (solo para Supabase Secrets)</label>
+            <div style="display:flex;gap:6px;margin-bottom:10px">
+              <input id="vapid-private-out" class="field" style="margin:0;font-family:monospace;font-size:12px" readonly />
+              <button class="btn btn-outline btn-sm" onclick="copyVapidField('vapid-private-out', 'VAPID_PRIVATE_KEY')">Copiar</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-confirm btn-sm" onclick="downloadVapidEnvFile()">⬇️ .env Secrets</button>
+              <button class="btn btn-outline btn-sm" onclick="downloadDbConfigFile()">⬇️ db-config.js</button>
+              <button class="btn btn-outline btn-sm" onclick="downloadVapidGuideFile()">⬇️ Guía (.txt)</button>
+              <button class="btn btn-danger btn-sm" onclick="clearLocalVapidPrivateDraft()">🗑️ Limpiar privada</button>
+            </div>
+          </div>
+
+          <div style="background:#FFF8EA;border:1px solid var(--gold);border-radius:14px;padding:12px;font-size:12.5px;line-height:1.5">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+              <strong>📘 Guía Rápida Supabase (Android & iOS)</strong>
+              <a id="supabase-secrets-link" class="btn btn-outline btn-sm" href="https://supabase.com/dashboard" target="_blank" rel="noopener">Abrir Secrets ↗</a>
+            </div>
+            <ol style="margin:0;padding-left:18px">
+              <li>Cargá <code>VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code> y <code>VAPID_SUBJECT</code> en <strong>Edge Functions → Secrets</strong>.</li>
+              <li>Creá un <strong>Database Webhook</strong> en <code>public.order_status</code> (INSERT/UPDATE) apuntando a <code>order-status-push</code>.</li>
+              <li>En iPhone (iOS 16.4+ Safari): <strong>Compartir ⬆️ → Agregar a pantalla de inicio</strong> y tocá <strong>Activar alertas</strong>.</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- Logs de Sistema -->
+        <section id="system-logs-card" class="card" style="border:1px solid var(--outline)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+            <div>
+              <strong style="font-size:16px">🩺 Logs de Sistema (<code>pizza_club_system_logs_v1</code>)</strong>
+              <div id="syslogs-summary" style="font-size:12px;color:var(--muted);margin-top:2px">
+                Diagnóstico automático de Supabase, red y carga de datos sin abrir la consola.
+              </div>
+            </div>
+            <span id="syslogs-status-badge" class="badge badge-confirmed">Sin errores</span>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 12px">
+            <button id="run-diagnostics-btn" class="btn btn-primary btn-sm" style="flex:1;min-width:190px" onclick="runSupabaseDiagnostics()">
+              🩺 Probar conexión y tablas Supabase
+            </button>
+            <button class="btn btn-outline btn-sm" onclick="copySupabaseSchemaSql()">📋 Copiar SQL</button>
+            <a id="syslogs-sql-editor-link" class="btn btn-outline btn-sm" href="https://supabase.com/dashboard/project/hfuaojmtvyybqsesbeom/sql/new" target="_blank" rel="noopener">🗄️ SQL Editor ↗</a>
+            <button class="btn btn-outline btn-sm" onclick="copySystemLogs()">📋 Copiar</button>
+            <button class="btn btn-outline btn-sm" onclick="clearSystemLogs()">🗑️ Limpiar</button>
+          </div>
+
+          <div class="chips" id="syslog-filter-chips" style="margin-bottom:10px">
+            <button class="chip active" data-log-filter="ALL" onclick="setSysLogFilter('ALL')">Todos</button>
+            <button class="chip" data-log-filter="ERROR" onclick="setSysLogFilter('ERROR')">Errores</button>
+            <button class="chip" data-log-filter="WARN" onclick="setSysLogFilter('WARN')">Advertencias</button>
+            <button class="chip" data-log-filter="INFO" onclick="setSysLogFilter('INFO')">Info</button>
+          </div>
+
+          <div id="syslogs-list"></div>
+        </section>
+      </div>
     </section>
   </main>
+
+  <!-- Mobile Bottom Nav (iPhone & Android Ergonomic 3 Tabs) -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Menú inferior Admin">
+    <button class="mobile-nav-btn active" data-admin-tab="orders" onclick="switchAdminTab('orders')">
+      <span style="font-size:18px">🧾</span>
+      <span>Pedidos</span>
+    </button>
+    <button class="mobile-nav-btn" data-admin-tab="stock" onclick="switchAdminTab('stock')">
+      <span style="font-size:18px">🍕</span>
+      <span>Stock</span>
+    </button>
+    <button class="mobile-nav-btn" data-admin-tab="settings" onclick="switchAdminTab('settings')">
+      <span style="font-size:18px">⚙️</span>
+      <span>Ajustes</span>
+    </button>
+  </nav>
+
+  <!-- Add / Edit Product Modal -->
+  <div id="product-modal" class="modal-backdrop" onclick="if(event.target===this) closeProductModal()">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <strong id="product-modal-title" style="font-size:17px">Nuevo Sabor</strong>
+        <button class="btn btn-outline btn-sm" onclick="closeProductModal()">✕</button>
+      </div>
+      <input type="hidden" id="prod-edit-id" />
+      <label class="field-label" for="prod-name">Nombre de la pizza *</label>
+      <input id="prod-name" class="field" placeholder="Ej: Napolitana Especial" />
+      <label class="field-label" for="prod-desc">Descripción</label>
+      <textarea id="prod-desc" class="field" rows="3" placeholder="Ingredientes y detalles..."></textarea>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div>
+          <label class="field-label" for="prod-price">Precio (Gs.)</label>
+          <input id="prod-price" class="field" type="number" min="0" step="1000" value="50000" />
+        </div>
+        <div>
+          <label class="field-label" for="prod-stock">Stock actual</label>
+          <input id="prod-stock" class="field" type="number" min="0" value="20" />
+        </div>
+      </div>
+      <label class="field-label" for="prod-image-key">Imagen de catálogo</label>
+      <select id="prod-image-key" class="field">
+        <option value="pepperoni">Pepperoni</option>
+        <option value="mozzarella">Mozzarella</option>
+        <option value="four_cheeses">Cuatro quesos</option>
+        <option value="chicken_catupiry">Pollo Catupiri</option>
+      </select>
+      <label class="toggle-pill" style="margin-bottom:12px">
+        <input type="checkbox" id="prod-active" checked style="width:18px;height:18px" />
+        <span>Visible en el menú del cliente</span>
+      </label>
+      <button class="btn btn-primary" style="width:100%" onclick="saveProductModal()">💾 Guardar Producto</button>
+    </div>
+  </div>
+
+  <!-- Proof of Transfer Zoom Lightbox -->
+  <div id="receipt-lightbox" class="modal-backdrop" onclick="if(event.target===this) closeReceiptLightbox()">
+    <div class="modal-card" style="background:#171411;color:#fff;border:1.5px solid var(--gold)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <strong>🧾 Comprobante de Transferencia</strong>
+        <button class="btn btn-light btn-sm" onclick="closeReceiptLightbox()">✕</button>
+      </div>
+      <img id="receipt-lightbox-img" alt="Comprobante ampliado" style="width:100%;max-height:72vh;object-fit:contain;border-radius:12px;background:#000;display:block" />
+    </div>
+  </div>
 
   <div id="toast" class="toast"></div>
 
   <script type="module">
     const BOOTSTRAP_ADMIN_EMAIL = "alejandromoises89@gmail.com";
-    const DEFAULT_PIN = "2026";
-    const ADMIN_PIN_KEY = "pizza_club_admin_pin_v1";
+    const ADMIN_PIN_HASH_KEY = "pizza_club_admin_pin_sha256_v1";
+    const LEGACY_PIN_KEY = "pizza_club_admin_pin_v1";
     const ADMIN_SESSION_KEY = "pizza_club_admin_unlocked_v1";
     const DB_CONFIG_OVERRIDE_KEY = "pizza_club_db_config_v1";
     const VAPID_DRAFT_KEY = "pizza_club_vapid_draft_v1";
@@ -435,17 +729,60 @@
       CANCELLED: { text: "Cancelado", cls: "badge-cancelled" }
     };
 
+    const PAYMENT_METHOD_LABELS = {
+      BANK_TRANSFER: "Transferencia Bancaria",
+      QR_TRANSFER: "Pago QR / SIPAP",
+      CASH: "Efectivo contra entrega",
+      CARD_POS: "Tarjeta / POS"
+    };
+
+    const PIZZA_IMG_MAP = {
+      pepperoni: "./img_pizza_pepperoni.jpg",
+      mozzarella: "./img_pizza_mozzarella.jpg",
+      four_cheeses: "./img_pizza_four_cheeses.jpg",
+      chicken_catupiry: "./img_pizza_chicken_catupiry.jpg"
+    };
+
     let supabaseCfg = null;
     let pollTimer = null;
-    let currentFilter = "ALL";
+    let activeTab = "orders";
+    let currentFilter = "ACTIVE";
     let currentSysLogFilter = "ALL";
     let allOrders = [];
+    let productsList = [];
     let inventoryRows = [];
+    let businessSettings = {
+      brandName: "Pizza Club",
+      instagramHandle: "@Pizza.Club1",
+      whatsappNumber: "59593551936",
+      bankName: "Itaú Paraguay",
+      paymentAlias: BOOTSTRAP_ADMIN_EMAIL,
+      deliveryCity: "Ciudad del Este",
+      acceptingOrders: true,
+      treasureCode: "PIZZACLUB-ORO",
+      treasureReward: "Dip Artesanal + 10% OFF en tu próxima pizza",
+      googleReviewUrl: "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay",
+      pwaInstallUrl: "https://gen-lang-client-0684931110.web.app"
+    };
     let busyOrderId = null;
     let lastRefreshErrorSig = "";
 
     const fmt = (n) => "Gs. " + Number(n || 0).toLocaleString("es-PY");
     const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+
+    async function sha256Hex(text) {
+      const data = new TextEncoder().encode(String(text || ""));
+      const digest = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function getConfiguredPinHash() {
+      const override = (localStorage.getItem(ADMIN_PIN_HASH_KEY) || "").trim().toLowerCase();
+      if (/^[a-f0-9]{64}$/.test(override)) return override;
+      const bundled = String(window.PIZZA_CLUB_ADMIN_CONFIG?.pinSha256 || "").trim().toLowerCase();
+      if (/^[a-f0-9]{64}$/.test(bundled)) return bundled;
+      return "";
+    }
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -459,7 +796,26 @@
       ["login-view", "dashboard-view"].forEach((s) => {
         document.getElementById(s).style.display = s === id ? "block" : "none";
       });
+      const nav = document.getElementById("mobile-bottom-nav");
+      if (nav) nav.classList.toggle("visible", id === "dashboard-view");
     }
+
+    window.switchAdminTab = function (tab) {
+      activeTab = tab;
+      ["orders", "stock", "settings"].forEach((t) => {
+        const panel = document.getElementById(`tab-panel-${t}`);
+        if (panel) panel.style.display = t === tab ? "block" : "none";
+      });
+      document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.adminTab === tab);
+      });
+      if (tab === "settings") {
+        renderBoxQrCode();
+        renderVapidDraftUi();
+        renderSystemLogs();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
 
     function formatTimestamp(msOrIso) {
       try {
@@ -483,11 +839,6 @@
       const bytes = new Uint8Array(10);
       crypto.getRandomValues(bytes);
       return prefix + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-    }
-
-    function getEffectivePin() {
-      const saved = (localStorage.getItem(ADMIN_PIN_KEY) || "").trim();
-      return saved.length >= 4 ? saved : DEFAULT_PIN;
     }
 
     function normalizeSupabaseUrl(raw) {
@@ -590,26 +941,20 @@
 
     function updateTopbarUi(unlocked) {
       const signOutBtn = document.getElementById("signout-btn");
-      const dbBtn = document.getElementById("db-settings-btn");
-      const vapidBtn = document.getElementById("vapid-settings-btn");
       const faceBtn = document.getElementById("faceid-setup-btn");
       const userLabel = document.getElementById("admin-user-label");
       const enrolled = getEnrolledFaceId();
 
       signOutBtn.style.display = unlocked ? "inline-flex" : "none";
-      dbBtn.style.display = unlocked ? "inline-flex" : "none";
-      if (vapidBtn) vapidBtn.style.display = unlocked ? "inline-flex" : "none";
-      const sysLogsBtn = document.getElementById("syslogs-btn");
-      if (sysLogsBtn) sysLogsBtn.style.display = unlocked ? "inline-flex" : "none";
       faceBtn.style.display = unlocked && window.PublicKeyCredential ? "inline-flex" : "none";
-      updateSysLogsTopbarBadge();
+      updateSysLogsBadge();
       updateSupabaseSecretsDashboardLink();
       if (faceBtn) {
-        faceBtn.textContent = enrolled ? "🧬 Face ID activo" : "🧬 Activar Face ID";
+        faceBtn.textContent = enrolled ? "🧬 Face ID OK" : "🧬 Face ID";
       }
       userLabel.textContent = unlocked
-        ? (supabaseCfg ? "Admin · Base Online conectada" : "Admin · Modo Local")
-        : "Acceso por PIN o Face ID / Biometría";
+        ? (supabaseCfg ? "🟢 Base Online Conectada" : "🟡 Modo Local")
+        : "Acceso por ADMIN_PIN o Face ID";
 
       const faceLabel = document.getElementById("faceid-btn-label");
       if (faceLabel) {
@@ -619,17 +964,25 @@
       }
     }
 
-    window.handlePinLogin = function () {
+    window.handlePinLogin = async function () {
       const pinInput = document.getElementById("admin-pin-input");
       const errEl = document.getElementById("login-error");
       errEl.style.display = "none";
       const entered = (pinInput?.value || "").trim();
-      if (entered !== getEffectivePin()) {
-        errEl.textContent = "PIN incorrecto. Verificá tu código de propietario.";
+      const expectedHash = getConfiguredPinHash();
+      if (!expectedHash) {
+        errEl.textContent = "ADMIN_PIN no configurado. Verificá web-pwa/db-config.js.";
+        errEl.style.display = "block";
+        return;
+      }
+      const enteredHash = await sha256Hex(entered);
+      if (enteredHash !== expectedHash) {
+        errEl.textContent = "PIN incorrecto. Verificá tu ADMIN_PIN.";
         errEl.style.display = "block";
         return;
       }
       if (pinInput) pinInput.value = "";
+      localStorage.removeItem(LEGACY_PIN_KEY);
       sessionStorage.setItem(ADMIN_SESSION_KEY, "true");
       enterDashboard();
     };
@@ -644,7 +997,7 @@
       }
       const enrolled = getEnrolledFaceId();
       if (!enrolled) {
-        errEl.textContent = "Ingresá una primera vez con tu PIN y tocá '🧬 Activar Face ID' en la barra superior.";
+        errEl.textContent = "Ingresá primero con tu PIN y activá Face ID en la barra superior.";
         errEl.style.display = "block";
         return;
       }
@@ -668,7 +1021,7 @@
         enterDashboard();
         showToast("🔓 Panel desbloqueado con Face ID / Biometría");
       } catch (err) {
-        errEl.textContent = "No se pudo verificar Face ID / Biometría: " + (err?.message || "Cancelado");
+        errEl.textContent = "No se pudo verificar Face ID: " + (err?.message || "Cancelado");
         errEl.style.display = "block";
       }
     };
@@ -686,13 +1039,12 @@
         }
         const challenge = new Uint8Array(32);
         crypto.getRandomValues(challenge);
-        const userBytes = new TextEncoder().encode("pizza_club_admin");
         const credential = await navigator.credentials.create({
           publicKey: {
             challenge,
             rp: { name: "Pizza Club Admin", id: location.hostname },
             user: {
-              id: userBytes,
+              id: new TextEncoder().encode("pizza_club_admin"),
               name: BOOTSTRAP_ADMIN_EMAIL,
               displayName: "Admin Pizza Club"
             },
@@ -712,7 +1064,7 @@
           credId: bufToBase64Url(credential.rawId)
         }));
         updateTopbarUi(true);
-        showToast("✅ Face ID / Biometría vinculado para próximos ingresos");
+        showToast("✅ Face ID / Biometría vinculado");
       } catch (err) {
         alert("No se pudo activar Face ID: " + (err?.message || err));
       }
@@ -725,20 +1077,17 @@
       showSection("login-view");
     };
 
-    window.toggleDbSetupCard = function (forceState) {
-      const card = document.getElementById("db-config-card");
-      if (!card) return;
-      const shouldShow = typeof forceState === "boolean" ? forceState : card.style.display === "none";
-      card.style.display = shouldShow ? "block" : "none";
-      if (shouldShow) {
-        const currentVapid = supabaseCfg?.vapidPublicKey || getVapidDraft()?.publicKey || "";
-        if (supabaseCfg) {
-          document.getElementById("sb-url-input").value = supabaseCfg.url;
-          document.getElementById("sb-key-input").value = supabaseCfg.anonKey;
-        }
-        const vapidInput = document.getElementById("sb-vapid-input");
-        if (vapidInput) vapidInput.value = currentVapid;
+    window.changeAdminPin = async function () {
+      const val = (document.getElementById("new-pin-input")?.value || "").replace(/\D/g, "");
+      if (val.length < 4) {
+        alert("El PIN debe tener al menos 4 dígitos.");
+        return;
       }
+      const hashed = await sha256Hex(val);
+      localStorage.setItem(ADMIN_PIN_HASH_KEY, hashed);
+      localStorage.removeItem(LEGACY_PIN_KEY);
+      document.getElementById("new-pin-input").value = "";
+      showToast("🔑 PIN actualizado en SHA-256 para este navegador");
     };
 
     window.saveSupabaseConfig = async function () {
@@ -759,7 +1108,6 @@
       };
       localStorage.setItem(DB_CONFIG_OVERRIDE_KEY, JSON.stringify(nextCfg));
       supabaseCfg = nextCfg;
-      document.getElementById("db-config-card").style.display = "none";
       updateTopbarUi(true);
       await refreshNow();
       showToast("✅ Base de datos online conectada");
@@ -768,25 +1116,11 @@
     window.clearSupabaseConfig = function () {
       localStorage.removeItem(DB_CONFIG_OVERRIDE_KEY);
       supabaseCfg = getEffectiveDbConfig();
-      document.getElementById("sb-url-input").value = "";
-      document.getElementById("sb-key-input").value = "";
-      const vapidInput = document.getElementById("sb-vapid-input");
-      if (vapidInput) vapidInput.value = "";
+      populateSettingsInputs();
       updateTopbarUi(true);
       refreshNow();
-      showToast("Configuración local borrada");
+      showToast("Configuración local restablecida");
     };
-
-    // --- VAPID Keypair Generator & Supabase Push Setup Downloader ---
-    function getVapidDraft() {
-      try {
-        const raw = localStorage.getItem(VAPID_DRAFT_KEY);
-        const parsed = raw ? JSON.parse(raw) : null;
-        return parsed && parsed.publicKey && parsed.privateKey ? parsed : null;
-      } catch {
-        return null;
-      }
-    }
 
     function getSupabaseProjectRef() {
       const cfg = supabaseCfg || getEffectiveDbConfig();
@@ -829,11 +1163,11 @@
             break;
           }
         } catch {
-          // try next path
+          // try next
         }
       }
       if (!sqlText) {
-        showToast("⚠️ Abrí el archivo supabase_schema.sql del proyecto y copialo al SQL Editor.");
+        showToast("⚠️ Abrí supabase_schema.sql del proyecto y copialo al SQL Editor.");
         return;
       }
       try {
@@ -843,6 +1177,179 @@
         prompt("Copiá este SQL y ejecutalo en Supabase SQL Editor:", sqlText);
       }
     };
+
+    // --- Box QR Builder & Downloader ---
+    function getBoxQrUrl() {
+      const base = (businessSettings.pwaInstallUrl || "https://gen-lang-client-0684931110.web.app").trim().replace(/\/+$/, "");
+      const code = (businessSettings.treasureCode || "PIZZACLUB-ORO").trim().toUpperCase();
+      return `${base}/?qr=${encodeURIComponent(code)}&source=caja#premio`;
+    }
+
+    function renderBoxQrCode() {
+      const wrap = document.getElementById("box-qr-canvas-wrap");
+      const urlEl = document.getElementById("box-qr-url-text");
+      if (!wrap || !urlEl) return;
+      const qrUrl = getBoxQrUrl();
+      urlEl.textContent = qrUrl;
+
+      if (typeof window.qrcode === "function") {
+        try {
+          const qr = window.qrcode(0, "M");
+          qr.addData(qrUrl);
+          qr.make();
+          wrap.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+          const svg = wrap.querySelector("svg");
+          if (svg) {
+            svg.style.width = "190px";
+            svg.style.height = "190px";
+            svg.style.display = "block";
+          }
+          return;
+        } catch {
+          // fallback below
+        }
+      }
+      wrap.innerHTML = `<div style="padding:18px;font-size:12.5px;color:var(--muted)">QR listo para URL:<br/><strong>${esc(qrUrl)}</strong></div>`;
+    }
+
+    window.copyBoxQrUrl = async function () {
+      const url = getBoxQrUrl();
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("📋 URL del QR de caja copiada");
+      } catch {
+        prompt("Copiá el link del QR:", url);
+      }
+    };
+
+    window.downloadBoxQrPng = function () {
+      const qrUrl = getBoxQrUrl();
+      if (typeof window.qrcode !== "function") {
+        showToast("Conectate para renderizar el PNG del QR o usá el enlace copiado.");
+        return;
+      }
+      const qr = window.qrcode(0, "M");
+      qr.addData(qrUrl);
+      qr.make();
+      const count = qr.getModuleCount();
+      const size = 540;
+      const margin = 40;
+      const cell = (size - margin * 2) / count;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size + 70;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#171411";
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            ctx.fillRect(margin + c * cell, margin + r * cell, Math.ceil(cell), Math.ceil(cell));
+          }
+        }
+      }
+      ctx.fillStyle = "#C83D2D";
+      ctx.font = "bold 20px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("🎁 Escaneá tu Premio + Cupón Google", size / 2, size + 24);
+      ctx.fillStyle = "#171411";
+      ctx.font = "14px sans-serif";
+      ctx.fillText("Pizza Club · Cada 10 pizzas = 1 GRATIS (+1)", size / 2, size + 50);
+      const a = document.createElement("a");
+      a.href = canvas.toDataURL("image/png");
+      a.download = "pizza-club-caja-qr.png";
+      a.click();
+      showToast("⬇️ Sticker QR descargado");
+    };
+
+    // --- Business Settings Sync ---
+    function populateSettingsInputs() {
+      const map = {
+        "set-brand-name": businessSettings.brandName,
+        "set-instagram": businessSettings.instagramHandle,
+        "set-whatsapp": businessSettings.whatsappNumber,
+        "set-bank": businessSettings.bankName,
+        "set-alias": businessSettings.paymentAlias,
+        "set-city": businessSettings.deliveryCity,
+        "set-treasure-code": businessSettings.treasureCode,
+        "set-treasure-reward": businessSettings.treasureReward,
+        "set-google-review-url": businessSettings.googleReviewUrl,
+        "set-pwa-url": businessSettings.pwaInstallUrl
+      };
+      Object.entries(map).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val || "";
+      });
+      const acceptCb = document.getElementById("set-accepting-orders");
+      if (acceptCb) acceptCb.checked = Boolean(businessSettings.acceptingOrders);
+      const sbUrl = document.getElementById("sb-url-input");
+      const sbKey = document.getElementById("sb-key-input");
+      const sbVapid = document.getElementById("sb-vapid-input");
+      if (sbUrl) sbUrl.value = supabaseCfg?.url || "";
+      if (sbKey) sbKey.value = supabaseCfg?.anonKey || "";
+      if (sbVapid) sbVapid.value = supabaseCfg?.vapidPublicKey || getVapidDraft()?.publicKey || "";
+      renderBoxQrCode();
+    }
+
+    window.saveBusinessSettings = async function () {
+      const updated = {
+        brandName: document.getElementById("set-brand-name")?.value.trim() || "Pizza Club",
+        instagramHandle: document.getElementById("set-instagram")?.value.trim() || "@Pizza.Club1",
+        whatsappNumber: document.getElementById("set-whatsapp")?.value.trim() || "59593551936",
+        bankName: document.getElementById("set-bank")?.value.trim() || "Itaú Paraguay",
+        paymentAlias: document.getElementById("set-alias")?.value.trim() || BOOTSTRAP_ADMIN_EMAIL,
+        deliveryCity: document.getElementById("set-city")?.value.trim() || "Ciudad del Este",
+        treasureCode: (document.getElementById("set-treasure-code")?.value.trim() || "PIZZACLUB-ORO").toUpperCase(),
+        treasureReward: document.getElementById("set-treasure-reward")?.value.trim() || "Dip Artesanal + 10% OFF en tu próxima pizza",
+        googleReviewUrl: document.getElementById("set-google-review-url")?.value.trim() || "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay",
+        pwaInstallUrl: document.getElementById("set-pwa-url")?.value.trim() || "https://gen-lang-client-0684931110.web.app",
+        acceptingOrders: Boolean(document.getElementById("set-accepting-orders")?.checked)
+      };
+      businessSettings = updated;
+      renderBoxQrCode();
+      if (!supabaseCfg) {
+        showToast("Ajustes aplicados localmente (conectá Supabase para guardar globalmente)");
+        return;
+      }
+      try {
+        await sbFetch("business_settings?on_conflict=id", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify({
+            id: "default",
+            brand_name: updated.brandName,
+            instagram_handle: updated.instagramHandle,
+            whatsapp_number: updated.whatsappNumber,
+            bank_name: updated.bankName,
+            payment_alias: updated.paymentAlias,
+            delivery_city: updated.deliveryCity,
+            currency: "PYG",
+            accepting_orders: updated.acceptingOrders,
+            treasure_code: updated.treasureCode,
+            treasure_reward: updated.treasureReward,
+            google_review_url: updated.googleReviewUrl,
+            pwa_install_url: updated.pwaInstallUrl,
+            updated_at_ms: Date.now()
+          })
+        });
+        showToast("✅ Ajustes del negocio guardados en Supabase");
+      } catch (err) {
+        recordSystemLog("ERROR", "Admin (Ajustes)", "No se pudieron guardar ajustes del negocio", err, "business_settings");
+        alert("No se pudieron guardar los ajustes: " + (err?.message || err));
+      }
+    };
+
+    // --- VAPID Keypair Generator ---
+    function getVapidDraft() {
+      try {
+        const raw = localStorage.getItem(VAPID_DRAFT_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return parsed && parsed.publicKey && parsed.privateKey ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
 
     function renderVapidDraftUi() {
       const draft = getVapidDraft();
@@ -857,21 +1364,8 @@
       preview.style.display = "block";
       document.getElementById("vapid-public-out").value = draft.publicKey;
       document.getElementById("vapid-private-out").value = draft.privateKey;
-      if (subjectInput && draft.subject) {
-        subjectInput.value = draft.subject;
-      }
+      if (subjectInput && draft.subject) subjectInput.value = draft.subject;
     }
-
-    window.toggleVapidSetupCard = function (forceState) {
-      const card = document.getElementById("vapid-setup-card");
-      if (!card) return;
-      const shouldShow = typeof forceState === "boolean" ? forceState : card.style.display === "none";
-      card.style.display = shouldShow ? "block" : "none";
-      if (shouldShow) {
-        renderVapidDraftUi();
-        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
-    };
 
     async function createVapidKeyPairInBrowser() {
       if (!window.crypto?.subtle) {
@@ -892,8 +1386,6 @@
         createdAt: new Date().toISOString()
       };
       localStorage.setItem(VAPID_DRAFT_KEY, JSON.stringify(draft));
-
-      // Also persist public key into browser DB config if already saved
       try {
         const rawDb = localStorage.getItem(DB_CONFIG_OVERRIDE_KEY);
         const existingDb = rawDb ? JSON.parse(rawDb) : (supabaseCfg || {});
@@ -907,7 +1399,7 @@
           supabaseCfg = updatedDb;
         }
       } catch {
-        // Ignore non-critical sync
+        // Ignore
       }
       const sbVapidInput = document.getElementById("sb-vapid-input");
       if (sbVapidInput) sbVapidInput.value = draft.publicKey;
@@ -930,7 +1422,6 @@
     function buildSupabaseSecretsEnv(draft) {
       return [
         "# Subir en Supabase Dashboard -> Edge Functions -> Secrets",
-        "# O por CLI: supabase secrets set --env-file supabase-push-secrets.env",
         `VAPID_PUBLIC_KEY=${draft.publicKey}`,
         `VAPID_PRIVATE_KEY=${draft.privateKey}`,
         `VAPID_SUBJECT=${draft.subject || `mailto:${BOOTSTRAP_ADMIN_EMAIL}`}`,
@@ -944,64 +1435,37 @@
         anonKey: "YOUR_SUPABASE_ANON_KEY"
       };
       const escJs = (v) => String(v || "").replace(/\\/g, "\\\\").replace(/"/g, "\\\"").replace(/[\r\n]/g, "");
+      const pinHash = getConfiguredPinHash();
       return [
         "// Configuración de base de datos online (Supabase PostgreSQL REST) — SIN FIREBASE.",
-        "// Reemplazá web-pwa/db-config.js con este archivo o cargalo en GitHub Secret DB_CONFIG_JS.",
         "window.PIZZA_CLUB_DB_CONFIG = {",
         `  url: "${escJs(cfg.url)}",`,
         `  anonKey: "${escJs(cfg.anonKey)}",`,
         `  vapidPublicKey: "${escJs(draft.publicKey)}"`,
+        "};",
+        "window.PIZZA_CLUB_ADMIN_CONFIG = {",
+        `  pinSha256: "${escJs(pinHash)}"`,
         "};",
         ""
       ].join("\n");
     }
 
     function buildVapidGuideTxt(draft) {
-      const cfg = supabaseCfg || getEffectiveDbConfig();
-      const ref = cfg?.url && cfg.url.includes(".supabase.co")
-        ? cfg.url.replace(/^https?:\/\//i, "").split(".supabase.co")[0]
-        : "TU_PROJECT_REF";
+      const ref = getSupabaseProjectRef() || "TU_PROJECT_REF";
       return [
-        "PIZZA CLUB — GUIA RAPIDA DE NOTIFICACIONES PUSH (ANDROID & IPHONE)",
-        "======================================================================",
-        "",
-        "1) CLAVES VAPID GENERADAS (ECDSA P-256)",
-        `   VAPID_PUBLIC_KEY=${draft.publicKey}`,
-        `   VAPID_PRIVATE_KEY=${draft.privateKey}`,
-        `   VAPID_SUBJECT=${draft.subject || `mailto:${BOOTSTRAP_ADMIN_EMAIL}`}`,
-        "",
-        "2) CARGAR EN SUPABASE (EDGE FUNCTIONS -> SECRETS)",
-        `   Panel web: https://supabase.com/dashboard/project/${ref}/functions/secrets`,
-        "   Agregá las 3 variables de supabase-push-secrets.env:",
-        "   - VAPID_PUBLIC_KEY",
-        "   - VAPID_PRIVATE_KEY",
-        "   - VAPID_SUBJECT",
-        "   O con Supabase CLI:",
-        "   supabase secrets set --env-file supabase-push-secrets.env",
-        "   supabase functions deploy order-status-push",
-        "",
-        "3) CREAR WEBHOOK EN SUPABASE",
-        "   Database -> Webhooks -> Create a new hook",
-        "   - Tabla: public.order_status",
-        "   - Eventos: INSERT y UPDATE",
-        "   - Type: Supabase Edge Functions -> order-status-push",
-        "",
-        "4) ACTIVAR EN GITHUB PAGES (web-pwa/db-config.js)",
-        "   Reemplazá web-pwa/db-config.js con el db-config.js descargado (o pegalo en Secret DB_CONFIG_JS) y hacé Push.",
-        "",
-        "5) PROBAR EN ANDROID E IPHONE",
-        "   - Android (Chrome): abrí el sitio web, tocá 'Activar alertas' y aceptá permisos.",
-        "   - iPhone (iOS 16.4+ Safari): abrí el sitio en Safari -> Compartir -> 'Agregar a pantalla de inicio',",
-        "     abrí la app desde el ícono instalado y tocá 'Activar alertas'.",
-        ""
+        "PIZZA CLUB — GUIA RAPIDA PUSH (ANDROID & IPHONE)",
+        `VAPID_PUBLIC_KEY=${draft.publicKey}`,
+        `VAPID_PRIVATE_KEY=${draft.privateKey}`,
+        `VAPID_SUBJECT=${draft.subject || `mailto:${BOOTSTRAP_ADMIN_EMAIL}`}`,
+        `Secrets: https://supabase.com/dashboard/project/${ref}/functions/secrets`,
+        "Webhook: Database -> Webhooks -> public.order_status (INSERT & UPDATE) -> order-status-push"
       ].join("\n");
     }
 
     window.generateVapidPairOnly = async function () {
       try {
         await createVapidKeyPairInBrowser();
-        await refreshNow();
-        showToast("🔑 Nuevas claves VAPID generadas");
+        showToast("🔑 Claves VAPID generadas");
       } catch (err) {
         alert("No se pudieron generar las claves VAPID: " + (err?.message || err));
       }
@@ -1010,12 +1474,9 @@
     window.generateAndDownloadVapidPack = async function () {
       try {
         const draft = await createVapidKeyPairInBrowser();
-        triggerTextFileDownload("supabase-push-secrets.env", buildSupabaseSecretsEnv(draft), "text/plain;charset=utf-8");
-        setTimeout(() => {
-          triggerTextFileDownload("db-config.js", buildDbConfigJsContent(draft), "application/javascript;charset=utf-8");
-        }, 300);
-        await refreshNow();
-        showToast("⚡ Claves VAPID generadas y archivos descargados");
+        triggerTextFileDownload("supabase-push-secrets.env", buildSupabaseSecretsEnv(draft));
+        setTimeout(() => triggerTextFileDownload("db-config.js", buildDbConfigJsContent(draft), "application/javascript;charset=utf-8"), 300);
+        showToast("⚡ Claves VAPID generadas y descargadas");
       } catch (err) {
         alert("No se pudo generar el pack VAPID: " + (err?.message || err));
       }
@@ -1024,36 +1485,26 @@
     window.downloadVapidEnvFile = function () {
       const draft = getVapidDraft();
       if (!draft) { alert("Generá primero las claves VAPID."); return; }
-      triggerTextFileDownload("supabase-push-secrets.env", buildSupabaseSecretsEnv(draft), "text/plain;charset=utf-8");
-      showToast("⬇️ Descargado supabase-push-secrets.env");
+      triggerTextFileDownload("supabase-push-secrets.env", buildSupabaseSecretsEnv(draft));
     };
 
     window.downloadDbConfigFile = function () {
       const draft = getVapidDraft();
       if (!draft) { alert("Generá primero las claves VAPID."); return; }
       triggerTextFileDownload("db-config.js", buildDbConfigJsContent(draft), "application/javascript;charset=utf-8");
-      showToast("⬇️ Descargado db-config.js");
     };
 
     window.downloadVapidGuideFile = function () {
       const draft = getVapidDraft();
       if (!draft) { alert("Generá primero las claves VAPID."); return; }
-      triggerTextFileDownload("GUIA-SUPABASE-PUSH.txt", buildVapidGuideTxt(draft), "text/plain;charset=utf-8");
-      showToast("⬇️ Descargada GUIA-SUPABASE-PUSH.txt");
+      triggerTextFileDownload("GUIA-SUPABASE-PUSH.txt", buildVapidGuideTxt(draft));
     };
 
     window.copyVapidField = async function (inputId, label) {
       const val = document.getElementById(inputId)?.value || "";
       if (!val) return;
-      try {
-        await navigator.clipboard.writeText(val);
-        showToast(`📋 ${label} copiada`);
-      } catch {
-        const el = document.getElementById(inputId);
-        el?.select();
-        document.execCommand("copy");
-        showToast(`📋 ${label} copiada`);
-      }
+      await navigator.clipboard?.writeText(val);
+      showToast(`📋 ${label} copiada`);
     };
 
     window.clearLocalVapidPrivateDraft = function () {
@@ -1062,31 +1513,20 @@
       showToast("🗑️ Clave privada eliminada del navegador");
     };
 
-    window.changeAdminPin = function () {
-      const val = (document.getElementById("new-pin-input")?.value || "").replace(/\D/g, "");
-      if (val.length < 4) {
-        alert("El PIN debe tener al menos 4 dígitos.");
-        return;
-      }
-      localStorage.setItem(ADMIN_PIN_KEY, val);
-      document.getElementById("new-pin-input").value = "";
-      showToast("🔑 PIN de administrador actualizado");
-    };
-
-    // --- System Logs & Supabase Connectivity Diagnostics ---
+    // --- System Logs ---
     function buildSystemDiagnosticHint(rawText) {
       const s = String(rawText || "").toLowerCase();
       if (/401|403|invalid api key|jwt|permission denied/.test(s)) {
-        return "Verificá la Anon Key de Supabase en Base Online y las políticas RLS de supabase_schema.sql.";
+        return "Verificá la Anon Key de Supabase y las políticas RLS de supabase_schema.sql.";
       }
       if (/404|pgrst205|does not exist|relation/.test(s)) {
         return "Falta crear la tabla en Supabase: ejecutá supabase_schema.sql en el SQL Editor.";
       }
-      if (/failed to fetch|networkerror|load failed|network|dns|err_name/.test(s)) {
-        return "Revisá tu conexión a internet o que la URL https://...supabase.co sea válida.";
+      if (/pgrst204|transfer_receipt_image|receipt_image_data/.test(s)) {
+        return "Faltan columnas nuevas en Supabase: ejecutá el supabase_schema.sql actualizado.";
       }
-      if (/json|unexpected token/.test(s)) {
-        return "La respuesta del servidor no tuvo formato JSON válido (verificá la Project URL).";
+      if (/failed to fetch|networkerror|load failed|network|dns/.test(s)) {
+        return "Revisá tu conexión a internet o que la URL https://...supabase.co sea válida.";
       }
       return "";
     }
@@ -1124,25 +1564,19 @@
         }
         localStorage.setItem(SYSTEM_LOGS_KEY, JSON.stringify(list.slice(0, 80)));
       } catch {
-        // Ignore storage quota issues
+        // Ignore quota errors
       }
-      updateSysLogsTopbarBadge();
+      updateSysLogsBadge();
       renderSystemLogs();
     }
 
-    function updateSysLogsTopbarBadge() {
-      const btn = document.getElementById("syslogs-btn");
-      if (!btn) return;
+    function updateSysLogsBadge() {
+      const badge = document.getElementById("tab-badge-logs");
+      if (!badge) return;
       const errCount = readSystemLogs().filter((l) => l.level === "ERROR").length;
-      btn.textContent = errCount > 0 ? `🩺 Logs (${errCount})` : "🩺 Logs";
-      btn.style.background = errCount > 0 ? "rgba(200, 61, 45, 0.85)" : "rgba(255,255,255,0.14)";
+      badge.textContent = String(errCount);
+      badge.style.display = errCount > 0 ? "inline-flex" : "none";
     }
-
-    window.focusSystemLogsCard = function () {
-      renderSystemLogs();
-      const card = document.getElementById("system-logs-card");
-      if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
 
     window.setSysLogFilter = function (filter) {
       currentSysLogFilter = filter;
@@ -1155,16 +1589,16 @@
     window.clearSystemLogs = function () {
       localStorage.removeItem(SYSTEM_LOGS_KEY);
       lastRefreshErrorSig = "";
-      updateSysLogsTopbarBadge();
+      updateSysLogsBadge();
       renderSystemLogs();
-      showToast("🗑️ Logs de sistema limpiados");
+      showToast("🗑️ Logs limpiados");
     };
 
     window.copySystemLogs = async function () {
       const logs = readSystemLogs();
       const filtered = currentSysLogFilter === "ALL" ? logs : logs.filter((l) => l.level === currentSysLogFilter);
       const text = filtered.length === 0
-        ? "Sin logs de sistema registrados."
+        ? "Sin logs registrados."
         : filtered.map((l) => {
             const parts = [`[${formatTimestamp(l.ts)}] [${l.level}] ${l.source}: ${l.message}`];
             if (l.endpoint) parts.push(`Endpoint: ${l.endpoint}`);
@@ -1174,9 +1608,9 @@
           }).join("\n\n");
       try {
         await navigator.clipboard.writeText(text);
-        showToast("📋 Logs copiados al portapapeles");
+        showToast("📋 Logs copiados");
       } catch {
-        prompt("Copiá los logs de diagnóstico:", text);
+        prompt("Copiá los logs:", text);
       }
     };
 
@@ -1185,8 +1619,8 @@
       if (btn) { btn.disabled = true; btn.textContent = "Probando tablas..."; }
       try {
         if (!supabaseCfg) {
-          recordSystemLog("WARN", "Diagnóstico Supabase", "No hay URL y Anon Key de Supabase configuradas todavía.", "Completá 🔌 Base Online o web-pwa/db-config.js.");
-          showToast("⚠️ Configurá primero URL y Key de Supabase");
+          recordSystemLog("WARN", "Diagnóstico Supabase", "No hay credenciales de Supabase configuradas.");
+          showToast("⚠️ Configurá URL y Key de Supabase");
           return;
         }
         const checks = [
@@ -1206,12 +1640,9 @@
             const ms = Math.round(performance.now() - t0);
             const count = Array.isArray(rows) ? rows.length : 0;
             summary.push(`${c.name}: OK (${count} filas, ${ms}ms)`);
-            if (c.name === "products" && count === 0) {
-              recordSystemLog("WARN", "Diagnóstico Productos", "La tabla products en Supabase está vacía (0 productos).", "Verificá los inserts iniciales en supabase_schema.sql.", c.path);
-            }
           } catch (err) {
             failures.push(c.name);
-            recordSystemLog("ERROR", `Diagnóstico ${c.name}`, `Fallo al consultar tabla ${c.name} en Supabase`, err, c.path);
+            recordSystemLog("ERROR", `Diagnóstico ${c.name}`, `Fallo al consultar ${c.name}`, err, c.path);
           }
         }
         if (failures.length === 0) {
@@ -1230,56 +1661,37 @@
       const badgeEl = document.getElementById("syslogs-status-badge");
       const summaryEl = document.getElementById("syslogs-summary");
       if (!listEl) return;
-
       const allLogs = readSystemLogs();
       const errCount = allLogs.filter((l) => l.level === "ERROR").length;
       const warnCount = allLogs.filter((l) => l.level === "WARN").length;
-
       if (badgeEl) {
         badgeEl.className = errCount > 0 ? "badge badge-cancelled" : (warnCount > 0 ? "badge badge-pending" : "badge badge-confirmed");
         badgeEl.textContent = errCount > 0 ? `${errCount} errores` : (warnCount > 0 ? `${warnCount} advertencias` : "Sin errores");
       }
       if (summaryEl) {
         summaryEl.textContent = allLogs.length === 0
-          ? "Sin incidencias registradas. Cualquier error de Supabase o catálogo aparecerá acá automáticamente."
+          ? "Sin incidencias registradas."
           : `Total registrados: ${allLogs.length} (${errCount} errores, ${warnCount} advertencias).`;
       }
-
-      const filtered = currentSysLogFilter === "ALL"
-        ? allLogs
-        : allLogs.filter((l) => l.level === currentSysLogFilter);
-
+      const filtered = currentSysLogFilter === "ALL" ? allLogs : allLogs.filter((l) => l.level === currentSysLogFilter);
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div style="background:#FAF7F2;border-radius:12px;padding:16px;text-align:center;font-size:13px;color:var(--muted)">
-          ✅ No hay eventos en esta categoría.
-        </div>`;
+        listEl.innerHTML = `<div style="background:#FAF7F2;border-radius:12px;padding:16px;text-align:center;font-size:13px;color:var(--muted)">✅ Sin eventos en esta categoría.</div>`;
         return;
       }
-
       listEl.innerHTML = `<div class="syslog-table-wrap">
         <table class="syslog-table" aria-label="Tabla de Logs de Sistema">
-          <thead>
-            <tr>
-              <th>Fecha / Hora</th>
-              <th>Nivel</th>
-              <th>Origen / Tabla</th>
-              <th>Error y Diagnóstico</th>
-            </tr>
-          </thead>
+          <thead><tr><th>Fecha / Hora</th><th>Nivel</th><th>Origen</th><th>Detalle y Diagnóstico</th></tr></thead>
           <tbody>
             ${filtered.map((l) => {
               const badgeCls = l.level === "ERROR" ? "badge-cancelled" : (l.level === "WARN" ? "badge-pending" : "badge-confirmed");
               return `<tr>
                 <td style="white-space:nowrap;color:var(--muted);font-size:11.5px">${esc(formatTimestamp(l.ts) || "-")}</td>
                 <td><span class="badge ${badgeCls}">${esc(l.level)}</span></td>
-                <td>
-                  <strong>${esc(l.source)}</strong>
-                  ${l.endpoint ? `<div style="font-size:11px;color:var(--muted);margin-top:2px"><code>${esc(l.endpoint)}</code></div>` : ""}
-                </td>
+                <td><strong>${esc(l.source)}</strong>${l.endpoint ? `<div style="font-size:11px;color:var(--muted)"><code>${esc(l.endpoint)}</code></div>` : ""}</td>
                 <td>
                   <div style="font-weight:700;margin-bottom:4px">${esc(l.message)}</div>
                   ${l.detail ? `<div style="background:#FAF7F2;border-radius:6px;padding:6px 8px;font-family:monospace;font-size:11px;word-break:break-word;margin-bottom:4px">${esc(l.detail)}</div>` : ""}
-                  ${l.hint ? `<div style="background:#FFF8EA;border:1px solid var(--gold);border-radius:6px;padding:5px 8px;font-size:11.5px">💡 <strong>Diagnóstico:</strong> ${esc(l.hint)}</div>` : ""}
+                  ${l.hint ? `<div style="background:#FFF8EA;border:1px solid var(--gold);border-radius:6px;padding:5px 8px;font-size:11.5px">💡 ${esc(l.hint)}</div>` : ""}
                 </td>
               </tr>`;
             }).join("")}
@@ -1288,37 +1700,129 @@
       </div>`;
     }
 
-    window.addEventListener("storage", (evt) => {
-      if (evt.key === SYSTEM_LOGS_KEY) {
-        updateSysLogsTopbarBadge();
-        renderSystemLogs();
-      }
-    });
+    // --- Lightbox & Product Modal ---
+    window.openReceiptLightbox = function (src) {
+      if (!src) return;
+      document.getElementById("receipt-lightbox-img").src = src;
+      document.getElementById("receipt-lightbox").classList.add("open");
+    };
+    window.closeReceiptLightbox = function () {
+      document.getElementById("receipt-lightbox").classList.remove("open");
+    };
 
-    window.addEventListener("error", (evt) => {
-      if (evt?.message) {
-        recordSystemLog("ERROR", "Admin (Global)", evt.message, evt.filename ? `${evt.filename}:${evt.lineno || 0}` : "");
-      }
-    });
-    window.addEventListener("unhandledrejection", (evt) => {
-      if (evt?.reason) {
-        recordSystemLog("ERROR", "Admin (Promesa)", "Error asíncrono no capturado", evt.reason);
-      }
-    });
+    window.openProductModal = function (productId = null) {
+      const prod = productId ? productsList.find((p) => p.id === productId) : null;
+      const inv = prod ? inventoryRows.find((r) => r.id === prod.id) : null;
+      document.getElementById("product-modal-title").textContent = prod ? `Editar: ${prod.name}` : "Nuevo Sabor de Pizza";
+      document.getElementById("prod-edit-id").value = prod?.id || "";
+      document.getElementById("prod-name").value = prod?.name || "";
+      document.getElementById("prod-desc").value = prod?.description || "";
+      document.getElementById("prod-price").value = Number(prod?.price_pyg || 50000);
+      document.getElementById("prod-stock").value = Number(inv?.stock ?? 20);
+      document.getElementById("prod-image-key").value = prod?.image_key || "pepperoni";
+      document.getElementById("prod-active").checked = prod ? prod.active !== false : true;
+      document.getElementById("product-modal").classList.add("open");
+    };
 
+    window.closeProductModal = function () {
+      document.getElementById("product-modal").classList.remove("open");
+    };
+
+    window.saveProductModal = async function () {
+      const existingId = document.getElementById("prod-edit-id").value.trim();
+      const name = document.getElementById("prod-name").value.trim();
+      const description = document.getElementById("prod-desc").value.trim();
+      const price = Math.max(0, parseInt(document.getElementById("prod-price").value || "50000", 10));
+      const stock = Math.max(0, parseInt(document.getElementById("prod-stock").value || "20", 10));
+      const imageKey = document.getElementById("prod-image-key").value || "pepperoni";
+      const active = Boolean(document.getElementById("prod-active").checked);
+      if (name.length < 2) {
+        alert("Ingresá el nombre del sabor.");
+        return;
+      }
+      const id = existingId || name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || randomId("prod_");
+      const nowMs = Date.now();
+      if (!supabaseCfg) {
+        showToast("Conectá Supabase para guardar productos globalmente");
+        window.closeProductModal();
+        return;
+      }
+      try {
+        await sbFetch("products?on_conflict=id", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify({
+            id,
+            name,
+            description,
+            price_pyg: price,
+            active,
+            image_key: imageKey,
+            sort_order: productsList.length + 1,
+            created_at_ms: nowMs,
+            updated_at_ms: nowMs
+          })
+        });
+        await sbFetch("inventory?on_conflict=id", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify({
+            id,
+            product_name: name,
+            stock,
+            low_stock_threshold: 5,
+            updated_by: "admin_web",
+            updated_at_ms: nowMs
+          })
+        });
+        window.closeProductModal();
+        await refreshNow();
+        showToast(`✅ Producto "${name}" guardado`);
+      } catch (err) {
+        recordSystemLog("ERROR", "Admin (Menú)", `Error guardando producto ${name}`, err, "products / inventory");
+        alert("No se pudo guardar el producto: " + (err?.message || err));
+      }
+    };
+
+    window.adjustStock = async function (productId, delta) {
+      const inv = inventoryRows.find((r) => r.id === productId);
+      const prod = productsList.find((p) => p.id === productId);
+      const nextStock = Math.max(0, Number(inv?.stock ?? 0) + delta);
+      const name = inv?.product_name || prod?.name || productId;
+      if (!supabaseCfg) {
+        if (inv) inv.stock = nextStock;
+        renderInventoryTab();
+        showToast(`Stock local de ${name}: ${nextStock} u.`);
+        return;
+      }
+      try {
+        await sbFetch("inventory?on_conflict=id", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify({
+            id: productId,
+            product_name: name,
+            stock: nextStock,
+            low_stock_threshold: Number(inv?.low_stock_threshold ?? 5),
+            updated_by: "admin_web",
+            updated_at_ms: Date.now()
+          })
+        });
+        await refreshNow();
+        showToast(`📦 ${name}: ${nextStock} u.`);
+      } catch (err) {
+        recordSystemLog("ERROR", "Admin (Stock)", `No se pudo actualizar stock de ${name}`, err, "inventory");
+        alert("No se pudo actualizar el stock: " + (err?.message || err));
+      }
+    };
+
+    // --- Orders Mapping, Filters, Manual Controls & Actions ---
     window.setFilter = function (filter) {
       currentFilter = filter;
       document.querySelectorAll("#filter-chips .chip").forEach((c) => {
         c.classList.toggle("active", c.dataset.filter === filter);
       });
-      renderDashboard();
-    };
-
-    const PAYMENT_METHOD_LABELS = {
-      BANK_TRANSFER: "Transferencia Bancaria",
-      QR_TRANSFER: "Pago QR / SIPAP",
-      CASH: "Efectivo contra entrega",
-      CARD_POS: "Tarjeta / POS"
+      renderOrdersTab();
     };
 
     function mapSupabaseOrderRow(o, paymentRow) {
@@ -1347,6 +1851,7 @@
         payerName: paymentRow?.payer_name || "",
         payerDocument: paymentRow?.payer_document || "",
         paymentReference: paymentRow?.payment_reference || "",
+        transferReceiptImage: o.transfer_receipt_image || paymentRow?.receipt_image_data || "",
         paymentStatus: paymentRow?.status || o.status || "PENDING_PAYMENT",
         createdAtMs: Number(o.created_at_ms || Date.now()),
         updatedAtMs: Number(o.updated_at_ms || Date.now())
@@ -1381,6 +1886,7 @@
           payerName: o.payerName || "",
           payerDocument: o.payerDocument || "",
           paymentReference: o.paymentReference || "",
+          transferReceiptImage: o.transferReceiptImage || "",
           paymentStatus: o.status || "PENDING_PAYMENT",
           createdAtMs: Date.parse(o.createdAtIso || "") || Date.now(),
           isLocalOnly: true
@@ -1394,63 +1900,70 @@
       const banner = document.getElementById("db-status-banner");
       if (!supabaseCfg) {
         allOrders = readLocalFallbackOrders();
-        inventoryRows = [
-          { id: "pepperoni", product_name: "Pepperoni", stock: 20, low_stock_threshold: 5 },
-          { id: "mozzarella", product_name: "Mozzarella", stock: 20, low_stock_threshold: 5 },
-          { id: "four_cheeses", product_name: "Cuatro quesos", stock: 20, low_stock_threshold: 5 },
-          { id: "chicken_catupiry", product_name: "Pollo Catupiri", stock: 20, low_stock_threshold: 5 }
+        productsList = [
+          { id: "pepperoni", name: "Pepperoni", description: "Salsa San Marzano, mozzarella y pepperoni artesanal.", price_pyg: 50000, active: true, image_key: "pepperoni" },
+          { id: "mozzarella", name: "Mozzarella", description: "Doble mozzarella cremosa y albahaca fresca.", price_pyg: 50000, active: true, image_key: "mozzarella" },
+          { id: "four_cheeses", name: "Cuatro quesos", description: "Mozzarella, gorgonzola, parmesano y provolone.", price_pyg: 50000, active: true, image_key: "four_cheeses" },
+          { id: "chicken_catupiry", name: "Pollo Catupiri", description: "Pollo desmenuzado y queso cremoso Catupiry.", price_pyg: 50000, active: true, image_key: "chicken_catupiry" }
         ];
+        inventoryRows = productsList.map((p) => ({ id: p.id, product_name: p.name, stock: 20, low_stock_threshold: 5 }));
+        banner.style.background = "#FFF8EA";
         banner.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <span><strong>🟡 Modo local (este navegador):</strong> Para recibir pedidos online desde cualquier celular o PC en vivo, tocá <strong>🔌 Base Online</strong> arriba y conectá tu URL y Key de Supabase (tras correr <code>supabase_schema.sql</code>).</span>
-          <button class="btn btn-outline" style="min-height:34px;padding:5px 10px;font-size:12px;background:#fff" onclick="toggleVapidSetupCard(true)">🔔 Push VAPID</button>
+          <span><strong>🟡 Modo local:</strong> Conectá Supabase en la pestaña <strong>⚙️ Ajustes</strong> para ver pedidos globales.</span>
+          <button class="btn btn-outline btn-sm" onclick="switchAdminTab('settings')">Ir a Ajustes</button>
         </div>`;
         renderDashboard();
         return;
       }
 
       try {
-        const [ordersData, invData, productsData, paymentsData] = await Promise.all([
+        const [ordersData, invData, productsData, paymentsData, settingsData] = await Promise.all([
           sbFetch("orders?select=*&order=created_at_ms.desc&limit=100"),
           sbFetch("inventory?select=*"),
-          sbFetch("products?select=id,name,active&order=sort_order.asc"),
-          sbFetch("payments?select=*&order=created_at_ms.desc&limit=100").catch(() => [])
+          sbFetch("products?select=*&order=sort_order.asc"),
+          sbFetch("payments?select=*&order=created_at_ms.desc&limit=100").catch(() => []),
+          sbFetch("business_settings?id=eq.default&select=*&limit=1").catch(() => [])
         ]);
         const paymentsByOrderId = new Map((paymentsData || []).map((p) => [p.order_id, p]));
         lastRefreshErrorSig = "";
         allOrders = (ordersData || []).map((o) => mapSupabaseOrderRow(o, paymentsByOrderId.get(o.id)));
         inventoryRows = invData || [];
-        if (Array.isArray(productsData) && productsData.length === 0) {
-          recordSystemLog("WARN", "Admin (Catálogo)", "La tabla products en Supabase tiene 0 productos cargados.", "", "products");
+        productsList = productsData || [];
+        if (Array.isArray(settingsData) && settingsData.length > 0) {
+          const s = settingsData[0];
+          businessSettings = {
+            brandName: s.brand_name || businessSettings.brandName,
+            instagramHandle: s.instagram_handle || businessSettings.instagramHandle,
+            whatsappNumber: s.whatsapp_number || businessSettings.whatsappNumber,
+            bankName: s.bank_name || businessSettings.bankName,
+            paymentAlias: s.payment_alias || businessSettings.paymentAlias,
+            deliveryCity: s.delivery_city || businessSettings.deliveryCity,
+            acceptingOrders: s.accepting_orders !== false,
+            treasureCode: s.treasure_code || businessSettings.treasureCode,
+            treasureReward: s.treasure_reward || businessSettings.treasureReward,
+            googleReviewUrl: s.google_review_url || businessSettings.googleReviewUrl,
+            pwaInstallUrl: s.pwa_install_url || businessSettings.pwaInstallUrl
+          };
+          if (activeTab !== "settings") populateSettingsInputs();
         }
         banner.style.background = "var(--wa-soft)";
         banner.style.borderColor = "#9FD8B4";
-        const hasVapid = Boolean(supabaseCfg.vapidPublicKey || getVapidDraft()?.publicKey);
         banner.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <span><strong>🟢 Base de Datos Online Conectada (Supabase):</strong> Mostrando ${allOrders.length} pedidos globales en vivo (actualiza cada 5 s).</span>
-          <button class="btn btn-outline" style="min-height:34px;padding:5px 10px;font-size:12px;background:#fff" onclick="toggleVapidSetupCard(true)">
-            ${hasVapid ? "🔔 Ver Push VAPID" : "🔔 Configurar Push VAPID"}
-          </button>
+          <span><strong>🟢 Supabase Conectado:</strong> ${allOrders.length} pedidos · Actualización en vivo (5 s).</span>
+          <span style="font-size:12px;color:#124D2B;font-weight:700">${businessSettings.acceptingOrders ? "Abierto" : "Pausado"}</span>
         </div>`;
         renderDashboard();
       } catch (err) {
         const errMsg = String(err?.message || err);
         if (errMsg !== lastRefreshErrorSig) {
           lastRefreshErrorSig = errMsg;
-          recordSystemLog("ERROR", "Admin (Sincronización)", "Error al sincronizar pedidos, stock o productos con Supabase", err, "orders / inventory / products");
+          recordSystemLog("ERROR", "Admin (Sincronización)", "Error al sincronizar pedidos o inventario con Supabase", err, "orders / inventory / products");
         }
         banner.style.background = "var(--danger-soft)";
         banner.style.borderColor = "#E6A5A0";
-        const isMissingTables = /PGRST205|404|schema cache|does not exist/i.test(errMsg);
-        const sqlUrl = getSupabaseSqlEditorUrl();
         banner.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <div>
-            <div><strong>⚠️ Error conectando a Supabase:</strong> ${esc(errMsg)}</div>
-            ${isMissingTables ? `<div style="margin-top:4px;font-size:12px">💡 <strong>Tu conexión ya funciona</strong>, solo falta crear las tablas: copiá el SQL y ejecutalo una vez en el <em>SQL Editor</em> de Supabase (botón <strong>RUN</strong>).</div>` : ""}
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${isMissingTables ? `<button class="btn btn-primary" style="min-height:34px;padding:5px 10px;font-size:12px" onclick="copySupabaseSchemaSql()">📋 Copiar SQL</button><a class="btn btn-outline" href="${esc(sqlUrl)}" target="_blank" rel="noopener" style="min-height:34px;padding:5px 10px;font-size:12px;background:#fff">🗄️ Abrir SQL Editor ↗</a>` : ""}
-            <button class="btn btn-outline" style="min-height:34px;padding:5px 10px;font-size:12px;background:#fff" onclick="focusSystemLogsCard()">🩺 Ver Logs</button>
-          </div>
+          <span><strong>⚠️ Error Supabase:</strong> ${esc(errMsg)}</span>
+          <button class="btn btn-outline btn-sm" onclick="switchAdminTab('settings')">🩺 Revisar en Ajustes</button>
         </div>`;
       }
     };
@@ -1459,32 +1972,26 @@
       if (busyOrderId) return;
       const order = allOrders.find((o) => o.id === orderId);
       if (!order) return;
-      if (!confirm(`¿Confirmar transferencia Itaú de ${fmt(order.totalAmountPyg)} para ${order.orderNumber}?\n\nEsto descontará el stock y desbloqueará WhatsApp en el historial del cliente.`)) {
-        return;
-      }
+      if (!confirm(`¿Confirmar pago de ${fmt(order.totalAmountPyg)} para ${order.orderNumber}? Descontará stock y habilitará WhatsApp.`)) return;
 
       busyOrderId = orderId;
-      renderDashboard();
+      renderOrdersTab();
       try {
         const nowMs = Date.now();
         if (!supabaseCfg) {
-          // Update localStorage order for local preview
           const raw = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) || "[]");
           const next = raw.map((o) => o.orderId === orderId ? { ...o, status: "PAYMENT_CONFIRMED", whatsappUnlocked: true, stageStartedAtIso: new Date(nowMs).toISOString() } : o);
           localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(next));
           await refreshNow();
-          showToast(`✅ Pago confirmado localmente para ${order.orderNumber}.`);
+          showToast(`✅ Pago confirmado localmente para ${order.orderNumber}`);
           return;
         }
 
         const freshArr = await sbFetch(`orders?id=eq.${encodeURIComponent(orderId)}&select=*&limit=1`);
         if (!freshArr || freshArr.length === 0) throw new Error("El pedido no existe.");
         const data = freshArr[0];
-        if (data.status !== "PENDING_PAYMENT") {
-          throw new Error(`El pedido ya está en estado ${data.status}.`);
-        }
+        if (data.status !== "PENDING_PAYMENT") throw new Error(`El pedido ya está en estado ${data.status}.`);
 
-        // Check & update inventory safely
         const invArr = await sbFetch("inventory?select=*");
         const invMap = {};
         (invArr || []).forEach((r) => { invMap[r.id] = r; });
@@ -1496,9 +2003,7 @@
           if (!prodId || qty <= 0) continue;
           const currentStock = invMap[prodId] ? Number(invMap[prodId].stock ?? 0) : 20;
           const nextStock = currentStock - qty;
-          if (nextStock < 0) {
-            throw new Error(`Stock insuficiente para ${prodName} (disponible: ${currentStock}, requerido: ${qty}).`);
-          }
+          if (nextStock < 0) throw new Error(`Stock insuficiente para ${prodName}.`);
           await sbFetch("inventory?on_conflict=id", {
             method: "POST",
             headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
@@ -1525,17 +2030,11 @@
             updated_at_ms: nowMs
           })
         });
-
         await sbFetch(`order_status?id=eq.${encodeURIComponent(orderId)}`, {
           method: "PATCH",
           headers: { Prefer: "return=minimal" },
-          body: JSON.stringify({
-            status: "PAYMENT_CONFIRMED",
-            whatsapp_unlocked: true,
-            updated_at_ms: nowMs
-          })
+          body: JSON.stringify({ status: "PAYMENT_CONFIRMED", whatsapp_unlocked: true, updated_at_ms: nowMs })
         });
-
         await sbFetch(`payments?order_id=eq.${encodeURIComponent(orderId)}`, {
           method: "PATCH",
           headers: { Prefer: "return=minimal" },
@@ -1547,7 +2046,6 @@
             updated_at_ms: nowMs
           })
         }).catch(() => {});
-
         await sbFetch("payment_audit_logs", {
           method: "POST",
           headers: { Prefer: "return=minimal" },
@@ -1561,95 +2059,38 @@
             previous_status: "PENDING_PAYMENT",
             new_status: "PAYMENT_CONFIRMED",
             amount_pyg: Number(data.total_amount_pyg || 0),
-            note: "Transferencia Itaú verificada desde Admin Web",
+            note: "Pago verificado desde Admin Web",
             created_at_ms: nowMs
           })
         });
 
         await refreshNow();
-        showToast(`✅ Pago confirmado para ${order.orderNumber}. El cliente ya lo ve en vivo.`);
+        showToast(`✅ Pago confirmado para ${order.orderNumber}`);
       } catch (err) {
-        recordSystemLog("ERROR", "Admin (Confirmar Pago)", `Fallo al confirmar pago de ${order.orderNumber}`, err, `orders?id=eq.${orderId}`);
+        recordSystemLog("ERROR", "Admin (Confirmar Pago)", `Fallo al confirmar ${order.orderNumber}`, err, `orders?id=eq.${orderId}`);
         alert("No se pudo confirmar el pago: " + (err?.message || err));
       } finally {
         busyOrderId = null;
-        renderDashboard();
+        renderOrdersTab();
       }
     };
 
-    window.advanceStatus = async function (orderId, nextStatus) {
+    window.updateOrderManual = async function (orderId, targetStatus, whatsappUnlocked) {
       if (busyOrderId) return;
       const order = allOrders.find((o) => o.id === orderId);
       if (!order) return;
       busyOrderId = orderId;
-      renderDashboard();
+      renderOrdersTab();
       try {
         const nowMs = Date.now();
         if (!supabaseCfg) {
           const raw = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) || "[]");
-          const next = raw.map((o) => o.orderId === orderId ? { ...o, status: nextStatus, whatsappUnlocked: true, stageStartedAtIso: new Date(nowMs).toISOString() } : o);
+          const next = raw.map((o) => o.orderId === orderId
+            ? { ...o, status: targetStatus, whatsappUnlocked: Boolean(whatsappUnlocked), stageStartedAtIso: new Date(nowMs).toISOString() }
+            : o);
           localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(next));
           await refreshNow();
-          showToast(`Pedido ${order.orderNumber} actualizado a ${STATUS_LABELS[nextStatus]?.text || nextStatus}.`);
-          return;
-        }
-
-        await sbFetch(`orders?id=eq.${encodeURIComponent(orderId)}`, {
-          method: "PATCH",
-          headers: { Prefer: "return=minimal" },
-          body: JSON.stringify({ status: nextStatus, updated_at_ms: nowMs })
-        });
-        await sbFetch(`order_status?id=eq.${encodeURIComponent(orderId)}`, {
-          method: "PATCH",
-          headers: { Prefer: "return=minimal" },
-          body: JSON.stringify({ status: nextStatus, whatsapp_unlocked: true, updated_at_ms: nowMs })
-        });
-        await sbFetch("payment_audit_logs", {
-          method: "POST",
-          headers: { Prefer: "return=minimal" },
-          body: JSON.stringify({
-            id: randomId("log_"),
-            order_id: orderId,
-            order_number: order.orderNumber || orderId,
-            admin_id: "admin_web",
-            admin_email: BOOTSTRAP_ADMIN_EMAIL,
-            action: "STATUS_CHANGE",
-            previous_status: order.status,
-            new_status: nextStatus,
-            amount_pyg: Number(order.totalAmountPyg || 0),
-            note: `Estado cambiado a ${STATUS_LABELS[nextStatus]?.text || nextStatus}`,
-            created_at_ms: nowMs
-          })
-        });
-        await refreshNow();
-        showToast(`Pedido ${order.orderNumber} actualizado a ${STATUS_LABELS[nextStatus]?.text || nextStatus}.`);
-      } catch (err) {
-        recordSystemLog("ERROR", "Admin (Estado Pedido)", `Fallo al avanzar estado de ${order.orderNumber}`, err, `orders?id=eq.${orderId}`);
-        alert("No se pudo actualizar el estado: " + (err?.message || err));
-      } finally {
-        busyOrderId = null;
-        renderDashboard();
-      }
-    };
-
-    window.cancelOrder = async function (orderId) {
-      if (busyOrderId) return;
-      const order = allOrders.find((o) => o.id === orderId);
-      if (!order) return;
-      const reason = prompt(`Motivo de cancelación para ${order.orderNumber}:`, "No se verificó el depósito");
-      if (reason === null) return;
-      const cleanReason = reason.trim().slice(0, 200) || "Cancelado por el administrador";
-
-      busyOrderId = orderId;
-      renderDashboard();
-      try {
-        const nowMs = Date.now();
-        if (!supabaseCfg) {
-          const raw = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) || "[]");
-          const next = raw.map((o) => o.orderId === orderId ? { ...o, status: "CANCELLED", whatsappUnlocked: false } : o);
-          localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(next));
-          await refreshNow();
-          showToast(`Pedido ${order.orderNumber} cancelado.`);
+          showToast(`✅ ${order.orderNumber}: ${STATUS_LABELS[targetStatus]?.text || targetStatus}`);
           return;
         }
 
@@ -1657,9 +2098,8 @@
           method: "PATCH",
           headers: { Prefer: "return=minimal" },
           body: JSON.stringify({
-            status: "CANCELLED",
-            whatsapp_unlocked: false,
-            cancellation_reason: cleanReason,
+            status: targetStatus,
+            whatsapp_unlocked: Boolean(whatsappUnlocked),
             updated_at_ms: nowMs
           })
         });
@@ -1667,22 +2107,15 @@
           method: "PATCH",
           headers: { Prefer: "return=minimal" },
           body: JSON.stringify({
-            status: "CANCELLED",
-            whatsapp_unlocked: false,
+            status: targetStatus,
+            whatsapp_unlocked: Boolean(whatsappUnlocked),
             updated_at_ms: nowMs
           })
         });
         await sbFetch(`payments?order_id=eq.${encodeURIComponent(orderId)}`, {
           method: "PATCH",
           headers: { Prefer: "return=minimal" },
-          body: JSON.stringify({
-            status: "CANCELLED",
-            verified_by_admin_id: "admin_web",
-            verified_by_admin_email: BOOTSTRAP_ADMIN_EMAIL,
-            verified_at_ms: nowMs,
-            notes: cleanReason,
-            updated_at_ms: nowMs
-          })
+          body: JSON.stringify({ status: targetStatus, updated_at_ms: nowMs })
         }).catch(() => {});
         await sbFetch("payment_audit_logs", {
           method: "POST",
@@ -1693,58 +2126,78 @@
             order_number: order.orderNumber || orderId,
             admin_id: "admin_web",
             admin_email: BOOTSTRAP_ADMIN_EMAIL,
-            action: "CANCEL_ORDER",
+            action: "MANUAL_UPDATE",
             previous_status: order.status,
-            new_status: "CANCELLED",
+            new_status: targetStatus,
             amount_pyg: Number(order.totalAmountPyg || 0),
-            note: cleanReason,
+            note: `Estado manual: ${STATUS_LABELS[targetStatus]?.text || targetStatus} · WhatsApp ${whatsappUnlocked ? "desbloqueado" : "bloqueado"}`,
             created_at_ms: nowMs
           })
         });
         await refreshNow();
-        showToast(`Pedido ${order.orderNumber} cancelado.`);
+        showToast(`✅ ${order.orderNumber} actualizado`);
       } catch (err) {
-        recordSystemLog("ERROR", "Admin (Cancelar Pedido)", `Fallo al cancelar ${order.orderNumber}`, err, `orders?id=eq.${orderId}`);
-        alert("No se pudo cancelar: " + (err?.message || err));
+        recordSystemLog("ERROR", "Admin (Control Manual)", `Error actualizando ${order.orderNumber}`, err, `orders?id=eq.${orderId}`);
+        alert("No se pudo actualizar: " + (err?.message || err));
       } finally {
         busyOrderId = null;
-        renderDashboard();
+        renderOrdersTab();
       }
     };
 
-    function renderDashboard() {
+    window.exportOrdersCsv = function () {
+      if (allOrders.length === 0) {
+        showToast("No hay pedidos para exportar");
+        return;
+      }
+      const header = ["order_number", "customer_name", "customer_phone", "status", "whatsapp_unlocked", "fulfillment_type", "total_amount_pyg", "created_at"];
+      const lines = allOrders.map((o) => [
+        o.orderNumber, o.customerName, o.customerPhone, o.status, o.whatsappUnlocked, o.fulfillmentType, o.totalAmountPyg, formatTimestamp(o.createdAtMs)
+      ].map((v) => `"${String(v ?? "").replace(/"/g, "\"\"")}"`).join(","));
+      triggerTextFileDownload(`pizza-club-pedidos-${new Date().toISOString().slice(0, 10)}.csv`, [header.join(","), ...lines].join("\n"), "text/csv;charset=utf-8");
+      showToast("⬇️ CSV exportado");
+    };
+
+    function renderOrdersTab() {
+      const activeOrders = allOrders.filter((o) => !["COMPLETED", "CANCELLED"].includes(o.status));
       const pendingCount = allOrders.filter((o) => o.status === "PENDING_PAYMENT").length;
-      const confirmedOrders = allOrders.filter((o) => o.status !== "PENDING_PAYMENT" && o.status !== "CANCELLED");
-      const revenue = confirmedOrders.reduce((s, o) => s + Number(o.totalAmountPyg || 0), 0);
+      const revenue = allOrders
+        .filter((o) => o.status !== "PENDING_PAYMENT" && o.status !== "CANCELLED")
+        .reduce((s, o) => s + Number(o.totalAmountPyg || 0), 0);
+
+      const badge = document.getElementById("tab-badge-orders");
+      if (badge) {
+        badge.textContent = String(pendingCount);
+        badge.style.display = pendingCount > 0 ? "inline-flex" : "none";
+      }
 
       document.getElementById("kpi-grid").innerHTML = `
         <div class="kpi-card">
-          <div class="kpi-label">Pendientes de confirmación</div>
+          <div class="kpi-label">Pendientes</div>
           <div class="kpi-val" style="color:${pendingCount > 0 ? "var(--amber)" : "var(--wa)"}">${pendingCount}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Pedidos confirmados</div>
-          <div class="kpi-val">${confirmedOrders.length}</div>
+          <div class="kpi-label">En curso</div>
+          <div class="kpi-val">${activeOrders.length}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Ingresos confirmados</div>
+          <div class="kpi-label">Ingresos</div>
           <div class="kpi-val" style="color:var(--primary)">${fmt(revenue)}</div>
         </div>
       `;
 
-      document.getElementById("stock-grid").innerHTML = inventoryRows.map((inv) => {
-        const low = Number(inv.stock) <= Number(inv.low_stock_threshold ?? 5);
-        return `<div class="stock-pill">
-          <strong>${esc(inv.product_name || inv.id)}</strong>
-          <span style="font-weight:800;color:${low ? "var(--danger)" : "var(--wa)"}">${Number(inv.stock ?? 0)} u.</span>
-        </div>`;
-      }).join("");
+      const lowStockItems = inventoryRows.filter((r) => Number(r.stock ?? 0) <= Number(r.low_stock_threshold ?? 5));
+      document.getElementById("low-stock-alert").innerHTML = lowStockItems.length > 0
+        ? `<div class="card" style="background:var(--amber-soft);border:1px solid var(--gold);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span style="font-size:13px">⚠️ <strong>Stock bajo:</strong> ${lowStockItems.map((r) => `${esc(r.product_name || r.id)} (${r.stock} u.)`).join(", ")}</span>
+            <button class="btn btn-outline btn-sm" onclick="switchAdminTab('stock')">Gestionar stock</button>
+          </div>`
+        : "";
 
       const filtered = allOrders.filter((o) => {
         if (currentFilter === "ALL") return true;
-        if (currentFilter === "IN_PROGRESS") {
-          return ["PREPARING", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY"].includes(o.status);
-        }
+        if (currentFilter === "ACTIVE") return !["COMPLETED", "CANCELLED"].includes(o.status);
+        if (currentFilter === "IN_PROGRESS") return ["PAYMENT_CONFIRMED", "PREPARING", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY"].includes(o.status);
         return o.status === currentFilter;
       });
 
@@ -1761,27 +2214,25 @@
         const itemsHtml = (order.items || []).map((i) =>
           `<div style="display:flex;justify-content:space-between;font-size:14px;padding:2px 0">
             <span>${Number(i.quantity)}x ${esc(i.productName)}</span>
-            <strong>${fmt(i.lineTotalPyg)}</strong>
+            <strong style="${Number(i.lineTotalPyg) === 0 ? "color:var(--wa)" : ""}">${Number(i.lineTotalPyg) === 0 ? "GRATIS" : fmt(i.lineTotalPyg)}</strong>
           </div>`
         ).join("");
 
-        let nextStatus = null;
-        if (order.status === "PAYMENT_CONFIRMED") nextStatus = "PREPARING";
-        else if (order.status === "PREPARING") nextStatus = order.fulfillmentType === "DELIVERY" ? "OUT_FOR_DELIVERY" : "READY_FOR_PICKUP";
-        else if (order.status === "READY_FOR_PICKUP" || order.status === "OUT_FOR_DELIVERY") nextStatus = "COMPLETED";
-
-        const waMsg = `🍕 *Pizza Club — ¡Pago Confirmado!*\nHola ${order.customerName}, confirmamos tu transferencia para el pedido *${order.orderNumber}* (${fmt(order.totalAmountPyg)}).\n\n✨ ¡Muchas gracias por tu preferencia!\n🎁 *P.D.:* Dentro de cada pizza hay un premio sorpresa. Escaneá el QR que viene en tu caja.`;
+        const waMsg = `🍕 *${businessSettings.brandName} — ¡Pago Confirmado!*\nHola ${order.customerName}, confirmamos tu pago para el pedido *${order.orderNumber}* (${fmt(order.totalAmountPyg)}).\n\n🎁 *P.D.:* Dentro de cada pizza hay un premio sorpresa + cupón extra por valorarnos en Google.`;
         const waUrl = `https://wa.me/${normalizePyPhone(order.customerPhone)}?text=${encodeURIComponent(waMsg)}`;
-
         const addressText = order.fulfillmentType === "DELIVERY"
-          ? `🛵 Delivery: ${esc(order.neighborhood || "")}, ${esc(order.streetAndNumber || "")}${order.deliveryReference ? " (" + esc(order.deliveryReference) + ")" : ""}`
-          : `🏪 Retiro en local: ${esc(order.pickupDate || order.desiredDate || "")} ${esc(order.pickupTime || "")}`;
+          ? `🛵 ${esc(order.neighborhood || "")}, ${esc(order.streetAndNumber || "")}${order.deliveryReference ? " (" + esc(order.deliveryReference) + ")" : ""}`
+          : `🏪 Retiro en local: ${esc(order.pickupTime || order.desiredDate || "")}`;
+
+        const statusOptions = Object.entries(STATUS_LABELS).map(([k, v]) =>
+          `<option value="${k}" ${order.status === k ? "selected" : ""}>${esc(v.text)}</option>`
+        ).join("");
 
         return `<article class="card" style="${isPending ? "border:1.5px solid var(--gold)" : ""}">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
             <div>
               <strong style="font-size:17px">${esc(order.orderNumber)}</strong>
-              <div style="font-size:13px;color:var(--muted)">
+              <div style="font-size:12.5px;color:var(--muted)">
                 ${esc(order.customerName)} · ${esc(order.customerPhone)} · ${formatTimestamp(order.createdAtMs)}
               </div>
             </div>
@@ -1791,14 +2242,23 @@
           <div style="font-size:13px;color:var(--primary);font-weight:700;margin:8px 0 4px">
             ${esc(order.preparationMode)} · ${addressText}
           </div>
-          <div style="background:#FFF8EE;border:1px solid #EFE2C8;border-radius:10px;padding:8px 10px;font-size:12px;margin:6px 0">
-            <strong>💳 Pago:</strong> ${esc(PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod || "Transferencia Bancaria")} · <strong>${esc(order.paymentBank || "Itaú Paraguay")}</strong>
-            ${order.paymentAlias ? ` · Alias: <code>${esc(order.paymentAlias)}</code>` : ""}
-            ${order.payerName ? `<br/><span>Titular: <strong>${esc(order.payerName)}</strong></span>` : ""}
-            ${order.payerDocument ? `<span> · CI/RUC: <strong>${esc(order.payerDocument)}</strong></span>` : ""}
-            ${order.paymentReference ? `<span> · Ref.: <strong>${esc(order.paymentReference)}</strong></span>` : ""}
+
+          <div style="background:#FFF8EE;border:1px solid #EFE2C8;border-radius:12px;padding:10px;font-size:12.5px;margin:6px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div style="flex:1;min-width:190px">
+              <strong>💳 ${esc(PAYMENT_METHOD_LABELS[order.paymentMethod] || order.paymentMethod)}</strong> · ${esc(order.paymentBank)}
+              ${order.payerName ? `<br/><span>Titular: <strong>${esc(order.payerName)}</strong></span>` : ""}
+              ${order.payerDocument ? ` · <span>CI/RUC: <strong>${esc(order.payerDocument)}</strong></span>` : ""}
+              ${order.paymentReference ? ` · <span>Ref: <strong>${esc(order.paymentReference)}</strong></span>` : ""}
+            </div>
+            ${order.transferReceiptImage ? `
+              <div style="display:flex;align-items:center;gap:8px">
+                <img src="${esc(order.transferReceiptImage)}" alt="Comprobante de transferencia" class="receipt-thumb" onclick="openReceiptLightbox(this.src)" />
+                <span style="font-size:11.5px;color:var(--wa);font-weight:700">Proof of<br/>Transfer 🔍</span>
+              </div>
+            ` : ""}
           </div>
-          ${order.additionalInstructions ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">Nota: ${esc(order.additionalInstructions)}</div>` : ""}
+
+          ${order.additionalInstructions ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">📝 ${esc(order.additionalInstructions)}</div>` : ""}
 
           <div style="background:#FAF7F2;border-radius:12px;padding:10px;margin:8px 0">
             ${itemsHtml}
@@ -1808,37 +2268,96 @@
             </div>
           </div>
 
+          <!-- Manual Controls (Dropdown + WhatsApp Unlock Switch) -->
+          <div class="manual-controls">
+            <div>
+              <label class="field-label" style="margin:0 0 4px">Estado manual</label>
+              <select class="field" style="margin:0;padding:9px 10px;font-size:13.5px" ${isBusy ? "disabled" : ""}
+                onchange="updateOrderManual('${esc(order.id)}', this.value, ${order.whatsappUnlocked ? "true" : "false"})">
+                ${statusOptions}
+              </select>
+            </div>
+            <label class="toggle-pill">
+              <input type="checkbox" ${order.whatsappUnlocked ? "checked" : ""} ${isBusy ? "disabled" : ""}
+                onchange="updateOrderManual('${esc(order.id)}', '${esc(order.status)}', this.checked)"
+                style="width:18px;height:18px" />
+              <span>WhatsApp ${order.whatsappUnlocked ? "ON" : "OFF"}</span>
+            </label>
+          </div>
+
           <div class="actions-row">
             ${isPending ? `
               <button class="btn btn-confirm" style="flex:1" ${isBusy ? "disabled" : ""} onclick="confirmPayment('${esc(order.id)}')">
                 ${isBusy ? "Procesando..." : "✅ CONFIRMAR PAGO"}
               </button>
-              <button class="btn btn-danger" ${isBusy ? "disabled" : ""} onclick="cancelOrder('${esc(order.id)}')">Rechazar</button>
             ` : ""}
-            ${!isPending && nextStatus ? `
-              <button class="btn btn-primary" style="flex:1" ${isBusy ? "disabled" : ""} onclick="advanceStatus('${esc(order.id)}', '${nextStatus}')">
-                Pasar a: ${STATUS_LABELS[nextStatus]?.text || nextStatus}
-              </button>
-            ` : ""}
-            ${!isPending && order.status !== "COMPLETED" && order.status !== "CANCELLED" ? `
-              <button class="btn btn-danger" ${isBusy ? "disabled" : ""} onclick="cancelOrder('${esc(order.id)}')">Cancelar</button>
-            ` : ""}
-            ${order.status !== "PENDING_PAYMENT" && order.status !== "CANCELLED" ? `
-              <a class="btn btn-outline" href="${waUrl}" target="_blank" rel="noopener">💬 Agradecer por WhatsApp</a>
+            ${order.status !== "CANCELLED" ? `
+              <a class="btn btn-outline" style="flex:1" href="${waUrl}" target="_blank" rel="noopener">💬 Agradecer por WhatsApp</a>
             ` : ""}
           </div>
         </article>`;
       }).join("");
     }
 
+    function renderInventoryTab() {
+      const root = document.getElementById("inventory-cards");
+      if (!root) return;
+      const invById = new Map(inventoryRows.map((r) => [r.id, r]));
+      const items = productsList.length > 0
+        ? productsList
+        : inventoryRows.map((r) => ({ id: r.id, name: r.product_name || r.id, description: "", price_pyg: 50000, active: true, image_key: r.id }));
+
+      root.innerHTML = items.map((p) => {
+        const inv = invById.get(p.id);
+        const stock = Number(inv?.stock ?? 20);
+        const low = stock <= Number(inv?.low_stock_threshold ?? 5);
+        const img = PIZZA_IMG_MAP[p.image_key || p.id] || "./img_hero_pizzeria.jpg";
+        return `<article class="card" style="margin-bottom:0">
+          <div style="display:flex;gap:12px;align-items:center">
+            <img src="${esc(img)}" alt="${esc(p.name)}" style="width:64px;height:64px;border-radius:12px;object-fit:cover;flex-shrink:0" />
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <strong style="font-size:16px">${esc(p.name)}</strong>
+                <span class="badge ${low ? "badge-cancelled" : "badge-confirmed"}">${stock} u.</span>
+              </div>
+              <div style="font-size:13px;color:var(--primary);font-weight:700">${fmt(p.price_pyg)} · ${p.active === false ? "Oculto" : "Activo"}</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn btn-outline btn-sm" style="flex:1" onclick="adjustStock('${esc(p.id)}', -1)">−1</button>
+            <button class="btn btn-outline btn-sm" style="flex:1" onclick="adjustStock('${esc(p.id)}', 1)">+1</button>
+            <button class="btn btn-gold btn-sm" style="flex:1" onclick="adjustStock('${esc(p.id)}', 10)">+10</button>
+            <button class="btn btn-outline btn-sm" onclick="openProductModal('${esc(p.id)}')">✏️ Editar</button>
+          </div>
+        </article>`;
+      }).join("");
+    }
+
+    function renderDashboard() {
+      renderOrdersTab();
+      renderInventoryTab();
+      updateSysLogsBadge();
+      if (activeTab === "settings") {
+        renderSystemLogs();
+        renderBoxQrCode();
+      }
+    }
+
+    window.addEventListener("storage", (evt) => {
+      if (evt.key === SYSTEM_LOGS_KEY) {
+        updateSysLogsBadge();
+        renderSystemLogs();
+      }
+    });
+
     function enterDashboard() {
       supabaseCfg = getEffectiveDbConfig();
       updateTopbarUi(true);
       showSection("dashboard-view");
+      populateSettingsInputs();
+      renderVapidDraftUi();
       renderSystemLogs();
-      if (!supabaseCfg) {
-        document.getElementById("db-config-card").style.display = "block";
-      }
+      window.switchAdminTab(activeTab);
       refreshNow();
       if (pollTimer) clearInterval(pollTimer);
       pollTimer = setInterval(() => {

@@ -54,6 +54,7 @@ create table if not exists public.orders (
   payment_method text not null default 'BANK_TRANSFER',
   payment_bank text not null default 'Itaú Paraguay',
   payment_alias text not null default 'alejandromoises89@gmail.com',
+  transfer_receipt_image text,
   payment_confirmed_at_ms bigint,
   confirmed_by_admin_id text,
   confirmed_by_admin_email text,
@@ -93,10 +94,14 @@ create table if not exists public.payments (
   verified_by_admin_email text,
   verified_at_ms bigint,
   notes text,
+  receipt_image_data text,
   metadata jsonb not null default '{}'::jsonb,
   created_at_ms bigint not null,
   updated_at_ms bigint not null
 );
+
+alter table public.orders add column if not exists transfer_receipt_image text;
+alter table public.payments add column if not exists receipt_image_data text;
 
 create table if not exists public.payment_audit_logs (
   id text primary key,
