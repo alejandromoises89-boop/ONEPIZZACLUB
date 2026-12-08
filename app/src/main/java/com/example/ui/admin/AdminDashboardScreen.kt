@@ -153,7 +153,7 @@ fun AdminDashboardScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Admin Pizza Club", style = MaterialTheme.typography.titleLarge)
+                            Text("Admin OnePizza Club", style = MaterialTheme.typography.titleLarge)
                             Text(
                                 text = adminEmail,
                                 style = MaterialTheme.typography.bodySmall,

@@ -153,7 +153,7 @@ data class OrderStatusTrackerModel(
 
 data class BusinessSettingsModel(
     val id: String = "default",
-    val brandName: String = "Pizza Club",
+    val brandName: String = "OnePizza Club",
     val instagramHandle: String = "@Pizza.Club1",
     val whatsappNumber: String = "59593551936",
     val bankName: String = "Itaú Paraguay",
@@ -216,7 +216,7 @@ object DefaultCatalogDefaults {
 
     val defaultSettings = BusinessSettingsModel(
         id = "default",
-        brandName = "Pizza Club",
+        brandName = "OnePizza Club",
         instagramHandle = "@Pizza.Club1",
         whatsappNumber = "59593551936",
         bankName = "Itaú Paraguay",
@@ -325,7 +325,7 @@ fun buildWhatsAppOrderMessage(
     val methodLabel = PaymentMethod.fromRaw(paymentMethod).label
 
     return buildString {
-        appendLine("*PIZZA CLUB - PEDIDO CONFIRMADO*")
+        appendLine("*ONEPIZZA CLUB - PEDIDO CONFIRMADO*")
         appendLine("Pedido N°: $orderNumber")
         appendLine("Estado de pago: $paymentStatusLabel")
         appendLine("Método de pago: $methodLabel")
@@ -366,7 +366,16 @@ fun buildAdminCustomerThankYouMessage(
 }
 
 fun instagramProfileUrl(handle: String): String {
-    val clean = handle.trim().removePrefix("@").ifBlank { "Pizza.Club1" }
+    val trimmed = handle.trim()
+    if (trimmed.isBlank()) return "https://www.instagram.com/Pizza.Club1/"
+    if (trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true)) {
+        return trimmed
+    }
+    if (trimmed.contains("instagram.com/", ignoreCase = true)) {
+        val after = trimmed.substringAfter("instagram.com/", "").trim().trim('/')
+        return if (after.isNotBlank()) "https://www.instagram.com/$after/" else "https://www.instagram.com/Pizza.Club1/"
+    }
+    val clean = trimmed.removePrefix("@").trim('/').replace(" ", "").ifBlank { "Pizza.Club1" }
     return "https://www.instagram.com/$clean/"
 }
 

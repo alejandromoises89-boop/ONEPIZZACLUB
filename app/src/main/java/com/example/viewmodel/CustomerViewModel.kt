@@ -285,23 +285,46 @@ class CustomerViewModel(
         }
     }
 
-    fun refreshAllSavedOrdersStatus(ordersOverride: List<LocalSavedOrder>? = null) {
+    fun refreshAllSavedOrdersStatus(
+        ordersOverride: List<LocalSavedOrder>? = null,
+        onResult: ((String) -> Unit)? = null
+    ) {
         val orders = ordersOverride ?: savedOrders.value
-        if (orders.isEmpty()) return
+        if (orders.isEmpty()) {
+            onResult?.invoke("Todavía no tenés pedidos para verificar.")
+            return
+        }
         viewModelScope.launch {
             _isRefreshingHistory.value = true
             try {
-                syncOrders(orders)
+                repository.refreshInventoryOnce()
+                val syncedTrackers = syncOrders(orders)
+                val targetId = _selectedOrderId.value ?: orders.firstOrNull()?.orderId
+                val activeTracker = syncedTrackers[targetId]
+                val msg = when {
+                    activeTracker == null ->
+                        "Consultamos tus pedidos. Todavía sin cambios desde el panel."
+                    activeTracker.status == OrderStatus.CANCELLED.rawValue ->
+                        "Pedido ${activeTracker.orderNumber}: cancelado."
+                    activeTracker.whatsappUnlocked ||
+                        activeTracker.status != OrderStatus.PENDING_PAYMENT.rawValue ->
+                        "✅ ¡Pago confirmado (${activeTracker.orderNumber})! Ya podés abrir WhatsApp."
+                    else ->
+                        "⏳ ${activeTracker.orderNumber} sigue pendiente de confirmación (demora aprox. 45 min)."
+                }
+                onResult?.invoke(msg)
             } finally {
                 _isRefreshingHistory.value = false
             }
         }
     }
 
-    private suspend fun syncOrders(orders: List<LocalSavedOrder>) {
+    private suspend fun syncOrders(orders: List<LocalSavedOrder>): Map<String, OrderStatusTrackerModel> {
+        val resultMap = mutableMapOf<String, OrderStatusTrackerModel>()
         for (saved in orders) {
             val tracker = repository.fetchOrderStatusOnce(saved.orderId)
             if (tracker != null) {
+                resultMap[saved.orderId] = tracker
                 val transition = localOrderStore.updateOrderStatus(
                     tracker.id,
                     tracker.status,
@@ -310,6 +333,7 @@ class CustomerViewModel(
                 orderStatusNotifier.notifyIfMilestone(transition)
             }
         }
+        return resultMap
     }
 
     fun clearSubmitError() {

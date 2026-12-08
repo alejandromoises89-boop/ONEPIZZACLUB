@@ -119,7 +119,7 @@ create table if not exists public.payment_audit_logs (
 
 create table if not exists public.business_settings (
   id text primary key,
-  brand_name text not null default 'Pizza Club',
+  brand_name text not null default 'OnePizza Club',
   instagram_handle text not null default '@Pizza.Club1',
   whatsapp_number text not null default '59593551936',
   bank_name text not null default 'Itaú Paraguay',
@@ -211,7 +211,7 @@ insert into public.business_settings (
 )
 values (
   'default',
-  'Pizza Club',
+  'OnePizza Club',
   '@Pizza.Club1',
   '59593551936',
   'Itaú Paraguay',
@@ -250,10 +250,31 @@ begin
   end if;
 end $$;
 
--- Habilita Realtime en order_status para actualizaciones instantáneas
+-- Habilita Realtime en order_status, inventory, products y business_settings para actualizaciones instantáneas
 do $$
 begin
   alter publication supabase_realtime add table public.order_status;
+exception when others then
+  null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.inventory;
+exception when others then
+  null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.products;
+exception when others then
+  null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.business_settings;
 exception when others then
   null;
 end $$;

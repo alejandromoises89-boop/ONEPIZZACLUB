@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#171411" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Admin Pizza Club — Gestión Online</title>
+  <title>Admin OnePizza Club — Gestión Online</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
@@ -361,12 +361,12 @@
       <div style="display:flex;align-items:center;gap:10px">
         <img
           src="./img_pizzaclub_icon.jpg"
-          alt="Logo Pizza Club"
+          alt="Logo OnePizza Club"
           style="width:38px;height:38px;border-radius:10px;object-fit:cover;border:1.5px solid rgba(231,173,72,0.8);background:#281b14;flex-shrink:0"
           onerror="this.onerror=null;this.src='./icon-192.png';"
         />
         <div>
-          <strong style="font-size:17px;color:var(--gold)">Admin Pizza Club</strong>
+          <strong style="font-size:17px;color:var(--gold)">Admin OnePizza Club</strong>
           <div id="admin-user-label" style="font-size:11.5px;opacity:.85">Acceso seguro con PIN o Face ID</div>
         </div>
       </div>
@@ -464,7 +464,7 @@
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 12px">
             <div>
               <label class="field-label" for="set-brand-name">Nombre del local</label>
-              <input id="set-brand-name" class="field" value="Pizza Club" />
+              <input id="set-brand-name" class="field" value="OnePizza Club" />
             </div>
             <div>
               <label class="field-label" for="set-instagram">Instagram (@usuario)</label>
@@ -759,7 +759,7 @@
     let productsList = [];
     let inventoryRows = [];
     let businessSettings = {
-      brandName: "Pizza Club",
+      brandName: "OnePizza Club",
       instagramHandle: "@Pizza.Club1",
       whatsappNumber: "59593551936",
       bankName: "Itaú Paraguay",
@@ -1049,11 +1049,11 @@
         const credential = await navigator.credentials.create({
           publicKey: {
             challenge,
-            rp: { name: "Pizza Club Admin", id: location.hostname },
+            rp: { name: "OnePizza Club Admin", id: location.hostname },
             user: {
               id: new TextEncoder().encode("pizza_club_admin"),
               name: BOOTSTRAP_ADMIN_EMAIL,
-              displayName: "Admin Pizza Club"
+              displayName: "Admin OnePizza Club"
             },
             pubKeyCredParams: [
               { type: "public-key", alg: -7 },
@@ -1258,7 +1258,7 @@
       ctx.fillStyle = "#C83D2D";
       ctx.font = "bold 20px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("⭐ Valoranos en Google — Pizza Club", size / 2, size + 24);
+      ctx.fillText("⭐ Valoranos en Google — OnePizza Club", size / 2, size + 24);
       ctx.fillStyle = "#171411";
       ctx.font = "14px sans-serif";
       ctx.fillText("Cada 10 pizzas = 1 GRATIS (comprando +1)", size / 2, size + 50);
@@ -1300,7 +1300,7 @@
 
     window.saveBusinessSettings = async function () {
       const updated = {
-        brandName: document.getElementById("set-brand-name")?.value.trim() || "Pizza Club",
+        brandName: document.getElementById("set-brand-name")?.value.trim() || "OnePizza Club",
         instagramHandle: document.getElementById("set-instagram")?.value.trim() || "@Pizza.Club1",
         whatsappNumber: document.getElementById("set-whatsapp")?.value.trim() || "59593551936",
         bankName: document.getElementById("set-bank")?.value.trim() || "Itaú Paraguay",
@@ -1937,8 +1937,10 @@
         productsList = productsData || [];
         if (Array.isArray(settingsData) && settingsData.length > 0) {
           const s = settingsData[0];
+          const rawBrand = String(s.brand_name || "").trim();
+          const resolvedBrand = (!rawBrand || /^pizza club$/i.test(rawBrand)) ? "OnePizza Club" : rawBrand;
           businessSettings = {
-            brandName: s.brand_name || businessSettings.brandName,
+            brandName: resolvedBrand,
             instagramHandle: s.instagram_handle || businessSettings.instagramHandle,
             whatsappNumber: s.whatsapp_number || businessSettings.whatsappNumber,
             bankName: s.bank_name || businessSettings.bankName,
@@ -1978,7 +1980,7 @@
       if (busyOrderId) return;
       const order = allOrders.find((o) => o.id === orderId);
       if (!order) return;
-      if (!confirm(`¿Confirmar pago de ${fmt(order.totalAmountPyg)} para ${order.orderNumber}? Descontará stock y habilitará WhatsApp.`)) return;
+      if (!confirm(`¿Confirmar pago de ${fmt(order.totalAmountPyg)} para ${order.orderNumber}? Se habilitará WhatsApp.`)) return;
 
       busyOrderId = orderId;
       renderOrdersTab();
@@ -1997,32 +1999,6 @@
         if (!freshArr || freshArr.length === 0) throw new Error("El pedido no existe.");
         const data = freshArr[0];
         if (data.status !== "PENDING_PAYMENT") throw new Error(`El pedido ya está en estado ${data.status}.`);
-
-        const invArr = await sbFetch("inventory?select=*");
-        const invMap = {};
-        (invArr || []).forEach((r) => { invMap[r.id] = r; });
-
-        for (const item of (data.items || [])) {
-          const prodId = item.productId;
-          const prodName = item.productName || prodId;
-          const qty = Number(item.quantity || 0);
-          if (!prodId || qty <= 0) continue;
-          const currentStock = invMap[prodId] ? Number(invMap[prodId].stock ?? 0) : 20;
-          const nextStock = currentStock - qty;
-          if (nextStock < 0) throw new Error(`Stock insuficiente para ${prodName}.`);
-          await sbFetch("inventory?on_conflict=id", {
-            method: "POST",
-            headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-            body: JSON.stringify({
-              id: prodId,
-              product_name: prodName,
-              stock: nextStock,
-              low_stock_threshold: invMap[prodId]?.low_stock_threshold ?? 5,
-              updated_by: "admin_web",
-              updated_at_ms: nowMs
-            })
-          });
-        }
 
         await sbFetch(`orders?id=eq.${encodeURIComponent(orderId)}`, {
           method: "PATCH",
@@ -2098,6 +2074,33 @@
           await refreshNow();
           showToast(`✅ ${order.orderNumber}: ${STATUS_LABELS[targetStatus]?.text || targetStatus}`);
           return;
+        }
+
+        if (targetStatus === "CANCELLED" && order.status !== "CANCELLED") {
+          const invArr = await sbFetch("inventory?select=*");
+          const invMap = new Map((invArr || []).map((r) => [r.id, r]));
+          const qtyById = {};
+          (order.items || []).forEach((it) => {
+            if (!it.productId) return;
+            qtyById[it.productId] = (qtyById[it.productId] || 0) + Math.max(0, Number(it.quantity || 0));
+          });
+          for (const [prodId, qty] of Object.entries(qtyById)) {
+            if (qty <= 0) continue;
+            const existing = invMap.get(prodId);
+            const currentStock = existing ? Number(existing.stock ?? 0) : 20;
+            await sbFetch("inventory?on_conflict=id", {
+              method: "POST",
+              headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+              body: JSON.stringify({
+                id: prodId,
+                product_name: existing?.product_name || prodId,
+                stock: currentStock + qty,
+                low_stock_threshold: existing?.low_stock_threshold ?? 5,
+                updated_by: "admin_cancel_restore",
+                updated_at_ms: nowMs
+              })
+            });
+          }
         }
 
         await sbFetch(`orders?id=eq.${encodeURIComponent(orderId)}`, {
@@ -2372,6 +2375,20 @@
           refreshNow();
         }
       }, 5000);
+    }
+
+    if ("serviceWorker" in navigator) {
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let swReloaded = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (hadController && !swReloaded) {
+          swReloaded = true;
+          window.location.reload();
+        }
+      });
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" })
+        .then((reg) => { reg.update().catch(() => {}); })
+        .catch(() => {});
     }
 
     supabaseCfg = getEffectiveDbConfig();

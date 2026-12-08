@@ -201,9 +201,15 @@ class SupabaseRestClient(private val context: Context) {
         val arr = JSONArray(body)
         if (arr.length() == 0) return null
         val o = arr.getJSONObject(0)
+        val rawBrand = o.optString("brand_name", "").trim()
+        val resolvedBrand = if (rawBrand.isBlank() || rawBrand.equals("Pizza Club", ignoreCase = true)) {
+            "OnePizza Club"
+        } else {
+            rawBrand
+        }
         return BusinessSettingsEntity(
             id = o.optString("id", "default"),
-            brandName = o.optString("brand_name", "Pizza Club"),
+            brandName = resolvedBrand,
             instagramHandle = o.optString("instagram_handle", "@Pizza.Club1"),
             whatsappNumber = o.optString("whatsapp_number", "59593551936"),
             bankName = o.optString("bank_name", "Itaú Paraguay"),
@@ -224,8 +230,16 @@ class SupabaseRestClient(private val context: Context) {
         if (!cfg.isConfigured) return null
         val enc = URLEncoder.encode(orderId, "UTF-8")
         val body = execute(baseRequest(cfg, "order_status?id=eq.$enc&select=*&limit=1").get().build())
-        val arr = JSONArray(body)
-        if (arr.length() == 0) return null
+        var arr = JSONArray(body)
+        if (arr.length() == 0) {
+            val fallbackBody = execute(
+                baseRequest(cfg, "orders?id=eq.$enc&select=id,order_number,status,whatsapp_unlocked,total_amount_pyg,fulfillment_type,created_at_ms,updated_at_ms&limit=1")
+                    .get()
+                    .build()
+            )
+            arr = JSONArray(fallbackBody)
+            if (arr.length() == 0) return null
+        }
         val o = arr.getJSONObject(0)
         return OrderStatusTrackerModel(
             id = o.optString("id"),

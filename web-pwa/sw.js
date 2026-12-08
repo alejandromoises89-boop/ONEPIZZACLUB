@@ -7,7 +7,7 @@
  * - Direct Supabase `order_status` polling & diff detection when app is closed
  * ============================================================================ */
 
-const CACHE_NAME = "pizza-club-pwa-v18";
+const CACHE_NAME = "pizza-club-pwa-v19";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -52,7 +52,7 @@ const STATUS_ALERT_COPY = {
   },
   COMPLETED: {
     titlePrefix: "🍕 ¡Pedido entregado!",
-    body: "¡Gracias por elegir Pizza Club! Escaneá el QR de tu caja para valorarnos en Google y acumular cupones (cada 10 pizzas, 1 GRATIS comprando +1)."
+    body: "¡Gracias por elegir OnePizza Club! Escaneá el QR de tu caja para valorarnos en Google y acumular cupones (cada 10 pizzas, 1 GRATIS comprando +1)."
   },
   CANCELLED: {
     titlePrefix: "✕ Pedido cancelado",
@@ -480,6 +480,7 @@ self.addEventListener("activate", (event) => {
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
+      .then(() => broadcastToClients({ type: "SW_UPDATED", cache: CACHE_NAME }))
   );
 });
 
@@ -525,8 +526,12 @@ self.addEventListener("fetch", (event) => {
   const isNavigation =
     event.request.mode === "navigate" || event.request.destination === "document";
 
+  const networkRequest = isSameOrigin
+    ? fetch(event.request.url, { cache: "no-store" })
+    : fetch(event.request);
+
   event.respondWith(
-    fetch(event.request)
+    networkRequest
       .then((networkRes) => {
         if (networkRes && networkRes.ok && isSameOrigin) {
           const copy = networkRes.clone();

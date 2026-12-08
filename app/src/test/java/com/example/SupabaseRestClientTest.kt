@@ -143,4 +143,24 @@ class SupabaseRestClientTest {
         )
         assertTrue(confirmedText.contains("45:00"))
     }
+
+    @Test
+    fun instagramProfileUrlHandlesFullUrlsPathsAndHandles() {
+        assertEquals(
+            "https://www.instagram.com/Pizza.Club1/",
+            com.example.data.instagramProfileUrl("@Pizza.Club1")
+        )
+        assertEquals(
+            "https://www.instagram.com/onepizzaclub.cde/",
+            com.example.data.instagramProfileUrl("  https://www.instagram.com/onepizzaclub.cde/ ")
+        )
+        assertEquals(
+            "https://www.instagram.com/onepizzaclub.cde/",
+            com.example.data.instagramProfileUrl("instagram.com/onepizzaclub.cde")
+        )
+        assertEquals(
+            "https://www.instagram.com/onepizzaclub.cde/",
+            com.example.data.instagramProfileUrl("  onepizzaclub.cde  ")
+        )
+    }
 }

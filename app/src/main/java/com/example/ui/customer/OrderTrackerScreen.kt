@@ -233,14 +233,14 @@ fun OrderTrackerScreen(
             )
         }
 
-        // Sección Pizza Club Points (1 punto por cada pizza pagada + cupón 10+1 y bonus Google)
+        // Sección OnePizza Club Points (1 punto por cada pizza pagada + cupón 10+1 y bonus Google)
         item {
             PizzaClubPointsCard(
                 loyaltyState = loyaltyState,
                 savedOrders = savedOrders,
                 onCopyCoupon = { code ->
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Cupón Pizza Club", code))
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Cupón OnePizza Club", code))
                     Toast.makeText(context, "Cupón copiado: $code", Toast.LENGTH_SHORT).show()
                 },
                 onRedeemReward = onRedeemLoyaltyReward
@@ -445,6 +445,31 @@ fun OrderTrackerScreen(
                             text = if (effectiveWhatsappUnlocked) "Continuar por WhatsApp" else "WhatsApp bloqueado hasta confirmar pago",
                             style = MaterialTheme.typography.labelLarge
                         )
+                    }
+
+                    if (!effectiveWhatsappUnlocked && effectiveStatus != OrderStatus.CANCELLED) {
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedButton(
+                            onClick = onRefreshHistory,
+                            enabled = !isRefreshingHistory,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("verify_order_status_button"),
+                            shape = MaterialTheme.shapes.medium,
+                            border = BorderStroke(1.dp, PendingAmber)
+                        ) {
+                            if (isRefreshingHistory) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp), tint = PendingAmber)
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (isRefreshingHistory) "Verificando estado..." else "Verificar confirmación ahora",
+                                color = PendingAmber
+                            )
+                        }
                     }
                 }
             }
@@ -1017,7 +1042,7 @@ private fun PizzaClubPointsCard(
                     }
                     Column {
                         Text(
-                            text = "Pizza Club Points",
+                            text = "OnePizza Club Points",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = OnCheeseContainer
                         )

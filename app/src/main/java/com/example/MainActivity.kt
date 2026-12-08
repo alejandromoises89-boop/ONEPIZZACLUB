@@ -318,13 +318,13 @@ fun PizzaClubApp(
                             onRedeemLoyaltyReward = {
                                 customerViewModel.redeemLoyaltyReward { redeemed ->
                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    clipboard.setPrimaryClip(ClipData.newPlainText("Cupón Pizza Club", redeemed.code))
+                                    clipboard.setPrimaryClip(ClipData.newPlainText("Cupón OnePizza Club", redeemed.code))
                                     Toast.makeText(
                                         context,
                                         "¡Premio canjeado! Cupón ${redeemed.code} copiado.",
                                         Toast.LENGTH_LONG
                                     ).show()
-                                    val msg = "🎁 *PIZZA CLUB POINTS — PREMIO 10+1*\n" +
+                                    val msg = "🎁 *ONEPIZZA CLUB POINTS — PREMIO 10+1*\n" +
                                         "Alcancé ${redeemed.pointsCost} puntos para mi *1 Pizza GRATIS* (comprando +1 pizza).\n" +
                                         "🎟️ Cupón único: *${redeemed.code}*"
                                     val url = "https://wa.me/${activeSettings.whatsappNumber}?text=${URLEncoder.encode(msg, "UTF-8")}"
@@ -336,7 +336,11 @@ fun PizzaClubApp(
                                 }
                             },
                             onSelectOrder = customerViewModel::selectOrder,
-                            onRefreshHistory = { customerViewModel.refreshAllSavedOrdersStatus() },
+                            onRefreshHistory = {
+                                customerViewModel.refreshAllSavedOrdersStatus { feedback ->
+                                    Toast.makeText(context, feedback, Toast.LENGTH_SHORT).show()
+                                }
+                            },
                             onGoToMenu = { navigateTopLevel(ROUTE_CATALOG) },
                             onOpenTreasureHunt = {
                                 sheetInitialTab = 0

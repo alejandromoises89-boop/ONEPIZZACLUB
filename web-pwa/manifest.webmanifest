@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Pizza Club — Ciudad del Este",
-  "short_name": "Pizza Club",
-  "description": "Pizzas artesanales de masa madre en Ciudad del Este sin registro. Pedido rápido, transferencia Itaú, seguimiento estilo PedidosYa y premio sorpresa en cada caja.",
+  "name": "OnePizza Club — Ciudad del Este",
+  "short_name": "OnePizza Club",
+  "description": "Pizzas artesanales de masa madre en Ciudad del Este sin registro. Pedido rápido, seguimiento en vivo y cupones Google 10+1.",
   "start_url": "./?source=pwa",
   "scope": "./",
   "display": "standalone",

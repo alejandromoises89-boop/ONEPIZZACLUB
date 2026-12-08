@@ -144,13 +144,24 @@ class PizzaClubRepository(
         val localFlow = dao.observeInventory().map { list ->
             if (list.isEmpty()) DefaultCatalogDefaults.defaultInventory else list.map { it.toModel() }
         }
-        val syncFlow = periodicSyncTick(8_000L, source = "Sincronización Stock") {
+        val syncFlow = periodicSyncTick(5_000L, source = "Sincronización Stock") {
             val remote = cloudClient.fetchInventory()
             if (remote.isNotEmpty()) dao.upsertInventory(remote)
         }
         return merge(localFlow, flow {
             syncFlow.collect { }
         })
+    }
+
+    suspend fun refreshInventoryOnce(): Boolean {
+        if (!cloudClient.isConfigured()) return false
+        return runCatching {
+            val remote = cloudClient.fetchInventory()
+            if (remote.isNotEmpty()) {
+                dao.upsertInventory(remote)
+            }
+            true
+        }.getOrDefault(false)
     }
 
     fun observeBusinessSettings(): Flow<BusinessSettingsModel> {
@@ -345,9 +356,28 @@ class PizzaClubRepository(
             )
 
             ensureLocalSeeded()
+            if (cloudClient.isConfigured()) {
+                runCatching {
+                    val remoteInv = cloudClient.fetchInventory()
+                    if (remoteInv.isNotEmpty()) {
+                        dao.upsertInventory(remoteInv)
+                    }
+                }
+            }
+            val updatedInventory = dao.reserveStockLocally(finalItems, "customer_order", nowMillis)
             dao.upsertOrder(orderEntity)
             if (cloudClient.isConfigured()) {
                 cloudClient.insertPreOrder(orderEntity)
+                for (inv in updatedInventory) {
+                    runCatching {
+                        cloudClient.upsertInventoryItem(inv)
+                    }.onFailure { stockErr ->
+                        systemLogStore.logWarn(
+                            source = "Stock Supabase",
+                            message = "No se pudo actualizar stock de ${inv.productName} tras pedido $orderNumber: ${stockErr.message}"
+                        )
+                    }
+                }
                 runCatching {
                     cloudClient.insertPaymentRecord(
                         order = orderEntity,
@@ -515,9 +545,6 @@ class PizzaClubRepository(
             val updatedOrder = dao.getOrderById(orderId)
 
             if (cloudClient.isConfigured() && updatedOrder != null) {
-                for (item in decodeOrderItemsJson(updatedOrder.itemsJson)) {
-                    dao.getInventoryById(item.productId)?.let { cloudClient.upsertInventoryItem(it) }
-                }
                 cloudClient.patchOrderAndStatus(
                     orderId = orderId,
                     orderPatch = JSONObject().apply {
@@ -697,6 +724,11 @@ class PizzaClubRepository(
             val cleanReason = reason.trim().ifBlank { "Cancelado por el administrador" }.take(200)
             val now = System.currentTimeMillis()
             val existing = dao.getOrderById(order.id)
+            val restoredInventory = if (existing != null && existing.status != OrderStatus.CANCELLED.rawValue) {
+                dao.restoreStockLocally(decodeOrderItemsJson(existing.itemsJson), "admin_cancel", now)
+            } else {
+                emptyList()
+            }
             if (existing != null) {
                 dao.upsertOrder(
                     existing.copy(
@@ -723,6 +755,9 @@ class PizzaClubRepository(
             dao.insertAuditLog(log)
 
             if (cloudClient.isConfigured()) {
+                for (inv in restoredInventory) {
+                    runCatching { cloudClient.upsertInventoryItem(inv) }
+                }
                 cloudClient.patchOrderAndStatus(
                     orderId = order.id,
                     orderPatch = JSONObject().apply {

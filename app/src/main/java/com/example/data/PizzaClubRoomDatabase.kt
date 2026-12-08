@@ -167,6 +167,80 @@ interface PizzaClubDao {
     suspend fun insertAuditLog(log: AuditLogEntity)
 
     @Transaction
+    suspend fun reserveStockLocally(
+        items: List<OrderLineItem>,
+        updatedBy: String,
+        nowMillis: Long
+    ): List<InventoryEntity> {
+        val groupedQty = linkedMapOf<String, Pair<String, Long>>()
+        for (line in items) {
+            if (line.productId.isBlank() || line.quantity <= 0L) continue
+            val current = groupedQty[line.productId]
+            val nextQty = (current?.second ?: 0L) + line.quantity
+            groupedQty[line.productId] = (current?.first ?: line.productName) to nextQty
+        }
+        val pendingUpdates = mutableListOf<InventoryEntity>()
+        for ((productId, nameAndQty) in groupedQty) {
+            val (productName, qty) = nameAndQty
+            val inv = getInventoryById(productId) ?: InventoryEntity(
+                id = productId,
+                productName = productName,
+                stock = DefaultCatalogDefaults.INITIAL_STOCK,
+                lowStockThreshold = 5L,
+                updatedBy = updatedBy,
+                updatedAtMillis = nowMillis
+            )
+            val nextStock = inv.stock - qty
+            if (nextStock < 0L) {
+                throw IllegalStateException("Stock insuficiente para $productName (disponible: ${inv.stock}, requerido: $qty).")
+            }
+            pendingUpdates.add(inv.copy(stock = nextStock, updatedBy = updatedBy, updatedAtMillis = nowMillis))
+        }
+        for (invUpdate in pendingUpdates) {
+            upsertInventoryItem(invUpdate)
+        }
+        return pendingUpdates
+    }
+
+    @Transaction
+    suspend fun restoreStockLocally(
+        items: List<OrderLineItem>,
+        updatedBy: String,
+        nowMillis: Long
+    ): List<InventoryEntity> {
+        val groupedQty = linkedMapOf<String, Pair<String, Long>>()
+        for (line in items) {
+            if (line.productId.isBlank() || line.quantity <= 0L) continue
+            val current = groupedQty[line.productId]
+            val nextQty = (current?.second ?: 0L) + line.quantity
+            groupedQty[line.productId] = (current?.first ?: line.productName) to nextQty
+        }
+        val pendingUpdates = mutableListOf<InventoryEntity>()
+        for ((productId, nameAndQty) in groupedQty) {
+            val (productName, qty) = nameAndQty
+            val inv = getInventoryById(productId) ?: InventoryEntity(
+                id = productId,
+                productName = productName,
+                stock = 0L,
+                lowStockThreshold = 5L,
+                updatedBy = updatedBy,
+                updatedAtMillis = nowMillis
+            )
+            pendingUpdates.add(
+                inv.copy(
+                    stock = inv.stock + qty,
+                    updatedBy = updatedBy,
+                    updatedAtMillis = nowMillis
+                )
+            )
+        }
+        for (invUpdate in pendingUpdates) {
+            upsertInventoryItem(invUpdate)
+        }
+        return pendingUpdates
+    }
+
+    @Transaction
     suspend fun confirmOrderPaymentLocally(
         orderId: String,
         adminId: String,
@@ -177,26 +251,6 @@ interface PizzaClubDao {
         val order = getOrderById(orderId) ?: throw IllegalStateException("El pedido no existe.")
         if (order.status != OrderStatus.PENDING_PAYMENT.rawValue) {
             throw IllegalStateException("El pedido ya se encuentra en estado: ${order.status}")
-        }
-        val items = decodeOrderItemsJson(order.itemsJson)
-        val pendingUpdates = mutableListOf<InventoryEntity>()
-        for (line in items) {
-            val inv = getInventoryById(line.productId) ?: InventoryEntity(
-                id = line.productId,
-                productName = line.productName,
-                stock = DefaultCatalogDefaults.INITIAL_STOCK,
-                lowStockThreshold = 5L,
-                updatedBy = adminId,
-                updatedAtMillis = nowMillis
-            )
-            val nextStock = inv.stock - line.quantity
-            if (nextStock < 0L) {
-                throw IllegalStateException("Stock insuficiente para ${line.productName} (disponible: ${inv.stock}, requerido: ${line.quantity}).")
-            }
-            pendingUpdates.add(inv.copy(stock = nextStock, updatedBy = adminId, updatedAtMillis = nowMillis))
-        }
-        for (invUpdate in pendingUpdates) {
-            upsertInventoryItem(invUpdate)
         }
         upsertOrder(
             order.copy(
