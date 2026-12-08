@@ -89,6 +89,7 @@ import com.example.ui.theme.EspressoDark
 import com.example.ui.theme.OnCheeseContainer
 import com.example.ui.theme.WhatsAppGreen
 import com.example.ui.theme.WhatsAppGreenContainer
+import com.example.viewmodel.CartStateCalculator
 import com.example.viewmodel.CatalogUiState
 import com.example.viewmodel.CheckoutFormState
 
@@ -204,6 +205,7 @@ fun CheckoutScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                     selectedItems.forEach { item ->
+                        val unitPrice = CartStateCalculator.unitPriceFor(item.product, form.fulfillmentType)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -211,11 +213,11 @@ fun CheckoutScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "${item.cartQuantity}x ${item.product.name}",
+                                text = "${item.cartQuantity}x ${item.product.name} (${formatPyg(unitPrice)})",
                                 style = MaterialTheme.typography.bodyMedium
                             )
                             Text(
-                                text = formatPyg(item.product.pricePyg * item.cartQuantity),
+                                text = formatPyg(unitPrice * item.cartQuantity),
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                             )
                         }
@@ -338,10 +340,11 @@ fun CheckoutScreen(
                 ) {
                     FulfillmentType.entries.forEach { type ->
                         val isSelected = form.fulfillmentType == type
+                        val isDelivery = type == FulfillmentType.DELIVERY
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(54.dp)
+                                .height(66.dp)
                                 .clip(MaterialTheme.shapes.medium)
                                 .border(
                                     width = if (isSelected) 2.dp else 1.dp,
@@ -353,22 +356,31 @@ fun CheckoutScreen(
                             color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center
                             ) {
                                 Icon(
-                                    imageVector = if (type == FulfillmentType.DELIVERY) Icons.Rounded.DeliveryDining else Icons.Rounded.Storefront,
+                                    imageVector = if (isDelivery) Icons.Rounded.DeliveryDining else Icons.Rounded.Storefront,
                                     contentDescription = null,
                                     tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text(
-                                    text = if (type == FulfillmentType.DELIVERY) "Delivery" else "Retiro en local",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                                )
+                                Column {
+                                    Text(
+                                        text = if (isDelivery) "Para llevar" else "Retiro en local",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = if (isDelivery) "Gs. 50.000 · Sin delivery" else "Gs. 40.000 c/u",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                     }

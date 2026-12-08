@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>OnePizza Club | Pizzas Artesanales en Ciudad del Este — Pedido Online Sin Registro</title>
-  <meta name="description" content="OnePizza Club en Ciudad del Este, Alto Paraná, Paraguay. Pedí Pepperoni, Mozzarella, Cuatro Quesos o Pollo Catupiri (Gs. 50.000) listas para comer o para hornear en casa, sin registro. Seguinos en @Pizza.Club1." />
+  <meta name="description" content="OnePizza Club en Ciudad del Este, Alto Paraná, Paraguay. Pedí Pepperoni, Mozzarella, Cuatro Quesos o Pollo Catupiri: Gs. 50.000 para llevar (sin costo extra de delivery) o Gs. 40.000 retirando en el local." />
   <meta name="keywords" content="OnePizza Club, Pizza Club Ciudad del Este, pizza artesanal Alto Paraná, delivery pizza Ciudad del Este, masa madre, promo pizza gratis" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://gen-lang-client-0684931110.web.app/" />
@@ -15,13 +15,13 @@
   <meta property="og:site_name" content="OnePizza Club Ciudad del Este" />
   <meta property="og:url" content="https://gen-lang-client-0684931110.web.app/" />
   <meta property="og:title" content="OnePizza Club — Pizzas Artesanales en Ciudad del Este" />
-  <meta property="og:description" content="Pedí online sin registrarte: Pepperoni, Mozzarella, Cuatro Quesos y Pollo Catupiri a Gs. 50.000. Cada 10 pizzas = 1 GRATIS comprando +1." />
+  <meta property="og:description" content="Pedí online sin registrarte: Gs. 50.000 para llevar (sin costo extra de delivery) o Gs. 40.000 retirando en local. Cada 10 pizzas = 1 GRATIS comprando +1." />
   <meta property="og:image" content="https://gen-lang-client-0684931110.web.app/img_hero_pizzeria.jpg" />
 
   <!-- Twitter / WhatsApp Link Preview -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="OnePizza Club — Ciudad del Este" />
-  <meta name="twitter:description" content="Pizzas artesanales de masa madre (Gs. 50.000) en Ciudad del Este. Pedí en 30 segundos sin registro." />
+  <meta name="twitter:description" content="Pizzas artesanales de masa madre: Gs. 50.000 para llevar (sin delivery extra) o Gs. 40.000 retirando en local." />
   <meta name="twitter:image" content="https://gen-lang-client-0684931110.web.app/img_hero_pizzeria.jpg" />
 
   <!-- iPhone / iOS Home Screen Web App + Android PWA -->
@@ -45,7 +45,7 @@
     "description": "Pizzería artesanal de masa madre en Ciudad del Este, Alto Paraná, Paraguay. Pedidos online sin registro, listas para comer o para hornear en casa. Cada 10 pizzas acumuladas, 1 pizza gratis comprando +1.",
     "telephone": "+59593551936",
     "servesCuisine": "Pizza artesanal",
-    "priceRange": "Gs. 50.000",
+    "priceRange": "Gs. 40.000 - Gs. 50.000",
     "currenciesAccepted": "PYG",
     "paymentAccepted": "Transferencia Bancaria Itaú Paraguay",
     "address": {
@@ -548,7 +548,18 @@
         </button>
       </div>
 
-      <h2 style="margin:0 0 12px;font-size:20px">Nuestros Sabores (Gs. 50.000)</h2>
+      <div class="mode-grid" style="margin-top:-4px">
+        <button class="mode-card active" id="fulfill-delivery" onclick="setFulfillmentMode('DELIVERY')">
+          <strong>🛵 Para llevar · Gs. 50.000</strong>
+          <div style="font-size:12px;color:var(--muted);margin-top:4px">Envío sin costo extra de delivery.</div>
+        </button>
+        <button class="mode-card" id="fulfill-pickup" onclick="setFulfillmentMode('PICKUP')">
+          <strong>🏪 Retirar en local · Gs. 40.000</strong>
+          <div style="font-size:12px;color:var(--wa);font-weight:700;margin-top:4px">Ahorrás Gs. 10.000 por pizza.</div>
+        </button>
+      </div>
+
+      <h2 id="catalog-heading" style="margin:0 0 12px;font-size:20px">Nuestros Sabores · Para llevar Gs. 50.000 · Retiro Gs. 40.000</h2>
       <div id="catalog-list" class="catalog-grid"></div>
     </main>
 
@@ -627,8 +638,8 @@
       <input class="field" id="cust-name" placeholder="Nombre completo *" />
       <input class="field" id="cust-phone" placeholder="Teléfono de contacto (Ej: 0981...) *" />
       <select class="field" id="cust-fulfillment" onchange="toggleFulfillment()">
-        <option value="DELIVERY">Delivery a domicilio (Ciudad del Este)</option>
-        <option value="PICKUP">Retiro en local</option>
+        <option value="DELIVERY">Para llevar / Delivery — Gs. 50.000 c/u (sin costo extra de delivery)</option>
+        <option value="PICKUP">Retiro en local — Gs. 40.000 c/u (ahorrás Gs. 10.000 por pizza)</option>
       </select>
       <div id="delivery-fields">
         <input class="field" id="cust-neighborhood" placeholder="Barrio *" />
@@ -921,6 +932,12 @@
       }
     }
     let prepMode = "Lista para comer";
+    let fulfillmentMode = "DELIVERY";
+    const PICKUP_DISCOUNT_PYG = 10000;
+    function getEffectiveUnitPrice(basePrice, targetFulfillment = fulfillmentMode) {
+      const base = Math.max(0, Number(basePrice ?? 50000));
+      return targetFulfillment === "PICKUP" ? Math.max(0, base - PICKUP_DISCOUNT_PYG) : base;
+    }
     const cart = {};
     let selectedHistoryOrderId = null;
     let supabaseCfg = null;
@@ -1677,7 +1694,7 @@
     function buildWhatsAppMessage(order) {
       const lines = (order.items || []).map((it) => `• ${it.quantity}x ${it.productName} (${fmt(it.lineTotalPyg)})`);
       const fulfillmentLine = order.fulfillmentType === "DELIVERY"
-        ? `Modalidad: Delivery (${order.neighborhood || ""}, ${order.streetAndNumber || ""})`
+        ? `Modalidad: Para llevar / Delivery sin costo extra (${order.neighborhood || ""}, ${order.streetAndNumber || ""})`
         : `Modalidad: Retiro en local (${order.pickupTime || "a coordinar"})`;
       const paymentParts = [
         `Pago: ${formatPaymentMethodLabel(order.paymentMethod)} (${order.paymentBank || BUSINESS_SETTINGS.bankName})`
@@ -1741,8 +1758,10 @@
             </div>
             <div class="product-row">
               <div>
-                <div style="font-weight:800;font-size:17px;color:var(--primary)">${fmt(p.price)}</div>
-                <small style="color:var(--muted)">Por unidad</small>
+                <div style="font-weight:800;font-size:17px;color:var(--primary)">${fmt(getEffectiveUnitPrice(p.price, fulfillmentMode))}</div>
+                <small style="color:var(--muted)">${fulfillmentMode === "PICKUP"
+                  ? `Retiro en local · Para llevar ${fmt(p.price)}`
+                  : `Para llevar (sin delivery) · Retiro ${fmt(getEffectiveUnitPrice(p.price, "PICKUP"))}`}</small>
               </div>
               <div class="qty-controls">
                 <button class="qty-btn" aria-label="Quitar ${escapeHtml(p.name)}" onclick="updateQty('${escapeHtml(p.id)}', -1)" ${q === 0 ? "disabled" : ""}>−</button>
@@ -1754,8 +1773,8 @@
         </article>`;
       }).join("");
       const totalQty = Object.values(cart).reduce((a, b) => a + b, 0);
-      const totalPyg = PRODUCTS.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0);
-      document.getElementById("cart-count").textContent = `${totalQty} ${totalQty === 1 ? "pizza" : "pizzas"}`;
+      const totalPyg = PRODUCTS.reduce((s, p) => s + (cart[p.id] || 0) * getEffectiveUnitPrice(p.price, fulfillmentMode), 0);
+      document.getElementById("cart-count").textContent = `${totalQty} ${totalQty === 1 ? "pizza" : "pizzas"} · ${fulfillmentMode === "PICKUP" ? "Retiro en local" : "Para llevar"}`;
       document.getElementById("cart-total").textContent = fmt(totalPyg);
       const onMenu = document.getElementById("view-menu").style.display !== "none";
       document.getElementById("cart-bar").classList.toggle("show", onMenu && totalQty > 0);
@@ -1793,6 +1812,23 @@
       prepMode = mode;
       document.getElementById("mode-ready").classList.toggle("active", mode === "Lista para comer");
       document.getElementById("mode-bake").classList.toggle("active", mode !== "Lista para comer");
+    };
+
+    window.setFulfillmentMode = function (mode) {
+      fulfillmentMode = mode === "PICKUP" ? "PICKUP" : "DELIVERY";
+      document.getElementById("fulfill-delivery")?.classList.toggle("active", fulfillmentMode === "DELIVERY");
+      document.getElementById("fulfill-pickup")?.classList.toggle("active", fulfillmentMode === "PICKUP");
+      const sel = document.getElementById("cust-fulfillment");
+      if (sel && sel.value !== fulfillmentMode) {
+        sel.value = fulfillmentMode;
+      }
+      const isDel = fulfillmentMode === "DELIVERY";
+      const delEl = document.getElementById("delivery-fields");
+      const pickEl = document.getElementById("pickup-fields");
+      if (delEl) delEl.style.display = isDel ? "block" : "none";
+      if (pickEl) pickEl.style.display = isDel ? "none" : "block";
+      window.renderCatalog?.();
+      window.updateCheckoutPreview?.();
     };
 
     window.updateNotesCharCount = function () {
@@ -1898,8 +1934,9 @@
 
     window.updateCheckoutPreview = function () {
       const selected = PRODUCTS.filter((p) => (cart[p.id] || 0) > 0);
+      const activeFulfill = document.getElementById("cust-fulfillment")?.value || fulfillmentMode;
       const paidPizzas = selected.reduce((s, p) => s + (cart[p.id] || 0), 0);
-      const total = selected.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0);
+      const total = selected.reduce((s, p) => s + (cart[p.id] || 0) * getEffectiveUnitPrice(p.price, activeFulfill), 0);
       const totalEl = document.getElementById("checkout-total-preview");
       const itemsEl = document.getElementById("checkout-items-preview");
       const applyFree = document.getElementById("checkout-apply-free-pizza")?.checked && paidPizzas >= 1;
@@ -1908,7 +1945,7 @@
 
       if (totalEl) totalEl.textContent = fmt(total);
       if (itemsEl) {
-        const parts = selected.map((p) => `${cart[p.id]}x ${p.name}`);
+        const parts = selected.map((p) => `${cart[p.id]}x ${p.name} (${fmt(getEffectiveUnitPrice(p.price, activeFulfill))})`);
         if (applyFree && freeProduct) {
           parts.push(`🎁 +1x ${freeProduct.name} (GRATIS 10+1)`);
         }
@@ -1968,9 +2005,8 @@
       document.getElementById("surprise-modal").classList.remove("open");
     };
     window.toggleFulfillment = function () {
-      const isDel = document.getElementById("cust-fulfillment").value === "DELIVERY";
-      document.getElementById("delivery-fields").style.display = isDel ? "block" : "none";
-      document.getElementById("pickup-fields").style.display = isDel ? "none" : "block";
+      const nextMode = document.getElementById("cust-fulfillment").value === "PICKUP" ? "PICKUP" : "DELIVERY";
+      window.setFulfillmentMode(nextMode);
     };
 
     window.copyAlias = function () {
@@ -2010,13 +2046,16 @@
         return;
       }
 
-      const paidItems = PRODUCTS.filter((p) => (cart[p.id] || 0) > 0).map((p) => ({
-        productId: p.id,
-        productName: p.name,
-        unitPricePyg: p.price,
-        quantity: cart[p.id],
-        lineTotalPyg: cart[p.id] * p.price
-      }));
+      const paidItems = PRODUCTS.filter((p) => (cart[p.id] || 0) > 0).map((p) => {
+        const unitPrice = getEffectiveUnitPrice(p.price, fulfillment);
+        return {
+          productId: p.id,
+          productName: p.name,
+          unitPricePyg: unitPrice,
+          quantity: cart[p.id],
+          lineTotalPyg: cart[p.id] * unitPrice
+        };
+      });
       const paidPizzasCount = paidItems.reduce((s, it) => s + Number(it.quantity || 0), 0);
       if (paidItems.length === 0 || paidPizzasCount < 1) {
         alert("Seleccioná al menos una pizza pagada.");

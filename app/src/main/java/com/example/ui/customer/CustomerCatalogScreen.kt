@@ -60,7 +60,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.rounded.DeliveryDining
+import androidx.compose.material.icons.rounded.Storefront
 import com.example.R
+import com.example.data.FulfillmentType
 import com.example.data.PreparationMode
 import com.example.data.formatPyg
 import com.example.ui.components.MetricPill
@@ -77,6 +80,7 @@ import com.example.ui.theme.PendingAmberContainer
 import com.example.ui.theme.TomatoPrimary
 import com.example.ui.theme.WhatsAppGreen
 import com.example.ui.theme.WhatsAppGreenContainer
+import com.example.viewmodel.CartStateCalculator
 import com.example.viewmodel.CatalogItemUi
 import com.example.viewmodel.CatalogUiState
 
@@ -85,6 +89,8 @@ fun CustomerCatalogScreen(
     uiState: CatalogUiState,
     selectedPreparationMode: PreparationMode,
     onSelectPreparationMode: (PreparationMode) -> Unit,
+    selectedFulfillmentType: FulfillmentType = FulfillmentType.DELIVERY,
+    onSelectFulfillmentType: (FulfillmentType) -> Unit = {},
     onIncrement: (String, Long) -> Unit,
     onDecrement: (String) -> Unit,
     onProceedToCheckout: () -> Unit,
@@ -208,6 +214,13 @@ fun CustomerCatalogScreen(
                         }
 
                         item(span = { GridItemSpan(columns) }) {
+                            FulfillmentModeSelector(
+                                selected = selectedFulfillmentType,
+                                onSelect = onSelectFulfillmentType
+                            )
+                        }
+
+                        item(span = { GridItemSpan(columns) }) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -225,7 +238,11 @@ fun CustomerCatalogScreen(
                                     shape = RoundedCornerShape(999.dp)
                                 ) {
                                     Text(
-                                        text = "Tamaño único artesanal",
+                                        text = if (selectedFulfillmentType == FulfillmentType.PICKUP) {
+                                            "Retiro Gs. 40.000"
+                                        } else {
+                                            "Para llevar Gs. 50.000"
+                                        },
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -237,6 +254,7 @@ fun CustomerCatalogScreen(
                         items(uiState.items, key = { it.product.id }) { item ->
                             PizzaProductCard(
                                 item = item,
+                                fulfillmentType = uiState.fulfillmentType,
                                 acceptingOrders = uiState.settings.acceptingOrders,
                                 onIncrement = { onIncrement(item.product.id, item.stock) },
                                 onDecrement = { onDecrement(item.product.id) }
@@ -418,13 +436,83 @@ private fun PreparationModeSelector(
 }
 
 @Composable
+private fun FulfillmentModeSelector(
+    selected: FulfillmentType,
+    onSelect: (FulfillmentType) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = "Modalidad y precio por pizza",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            FulfillmentType.entries.forEach { mode ->
+                val isSelected = mode == selected
+                val isPickup = mode == FulfillmentType.PICKUP
+                Surface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(MaterialTheme.shapes.medium)
+                        .border(
+                            width = if (isSelected) 2.dp else 1.dp,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                            shape = MaterialTheme.shapes.medium
+                        )
+                        .clickable { onSelect(mode) }
+                        .testTag("catalog_fulfillment_${mode.rawValue.lowercase()}"),
+                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isPickup) Icons.Rounded.Storefront else Icons.Rounded.DeliveryDining,
+                                contentDescription = null,
+                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = if (isPickup) "Retirar · Gs. 40.000" else "Para llevar · Gs. 50.000",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = if (isPickup) {
+                                "Retiro en local · Ahorrás Gs. 10.000"
+                            } else {
+                                "Delivery incluido (sin recargo extra)"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isPickup) WhatsAppGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun PizzaProductCard(
     item: CatalogItemUi,
+    fulfillmentType: FulfillmentType,
     acceptingOrders: Boolean,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit
 ) {
     val product = item.product
+    val activeUnitPrice = CartStateCalculator.unitPriceFor(product, fulfillmentType)
+    val pickupUnitPrice = CartStateCalculator.unitPriceFor(product, FulfillmentType.PICKUP)
     val outOfStock = item.stock <= 0L
     val lowStock = item.stock in 1L..item.lowStockThreshold
 
@@ -509,16 +597,22 @@ private fun PizzaProductCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = formatPyg(product.pricePyg),
+                            text = formatPyg(activeUnitPrice),
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Por unidad",
+                            text = if (fulfillmentType == FulfillmentType.PICKUP) {
+                                "Retiro en local · Para llevar ${formatPyg(product.pricePyg)}"
+                            } else {
+                                "Para llevar (sin delivery) · Retiro ${formatPyg(pickupUnitPrice)}"
+                            },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 

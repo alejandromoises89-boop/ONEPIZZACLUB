@@ -82,7 +82,8 @@ sealed interface CatalogUiState {
         val items: List<CatalogItemUi>,
         val settings: BusinessSettingsModel,
         val totalPizzas: Int,
-        val subtotalPyg: Long
+        val subtotalPyg: Long,
+        val fulfillmentType: FulfillmentType = FulfillmentType.DELIVERY
     ) : CatalogUiState
     data class Error(val message: String) : CatalogUiState
 }
@@ -190,8 +191,9 @@ class CustomerViewModel(
         productsFlow,
         inventoryFlow,
         settingsFlow,
-        _cartQuantities
-    ) { remoteProducts, remoteInventory, settings, cart ->
+        _cartQuantities,
+        _checkoutForm.map { it.fulfillmentType }.distinctUntilChangedBy { it.rawValue }
+    ) { remoteProducts, remoteInventory, settings, cart, fulfillmentType ->
         val products = if (remoteProducts.isEmpty()) DefaultCatalogDefaults.defaultProducts else remoteProducts
         val invMap: Map<String, InventoryModel> = if (remoteInventory.isEmpty()) {
             DefaultCatalogDefaults.defaultInventory.associateBy { it.id }
@@ -201,13 +203,14 @@ class CustomerViewModel(
 
         val uiItems = CartStateCalculator.buildCatalogItems(products, invMap, cart)
         val totalPizzas = CartStateCalculator.computeTotalCount(uiItems)
-        val subtotal = CartStateCalculator.computeSubtotalPyg(uiItems)
+        val subtotal = CartStateCalculator.computeSubtotalPyg(uiItems, fulfillmentType)
 
         CatalogUiState.Ready(
             items = uiItems,
             settings = settings,
             totalPizzas = totalPizzas,
-            subtotalPyg = subtotal
+            subtotalPyg = subtotal,
+            fulfillmentType = fulfillmentType
         ) as CatalogUiState
     }.catch { error ->
         if (error is CancellationException) throw error
@@ -346,12 +349,13 @@ class CustomerViewModel(
         val lineItems = state.items
             .filter { it.cartQuantity > 0 }
             .map { item ->
+                val unitPrice = CartStateCalculator.unitPriceFor(item.product, form.fulfillmentType)
                 OrderLineItem(
                     productId = item.product.id,
                     productName = item.product.name,
-                    unitPricePyg = item.product.pricePyg,
+                    unitPricePyg = unitPrice,
                     quantity = item.cartQuantity.toLong(),
-                    lineTotalPyg = item.product.pricePyg * item.cartQuantity.toLong()
+                    lineTotalPyg = unitPrice * item.cartQuantity.toLong()
                 )
             }
 

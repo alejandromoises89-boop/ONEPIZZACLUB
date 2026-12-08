@@ -1,6 +1,7 @@
 package com.example.viewmodel
 
 import com.example.data.DefaultCatalogDefaults
+import com.example.data.FulfillmentType
 import com.example.data.InventoryModel
 import com.example.data.ProductModel
 
@@ -50,8 +51,15 @@ object CartStateCalculator {
         }
     }
 
-    fun computeSubtotalPyg(items: List<CatalogItemUi>): Long =
-        items.sumOf { it.product.pricePyg * it.cartQuantity.toLong() }
+    fun unitPriceFor(
+        product: ProductModel,
+        fulfillmentType: FulfillmentType = FulfillmentType.DELIVERY
+    ): Long = DefaultCatalogDefaults.unitPriceForFulfillment(product.pricePyg, fulfillmentType)
+
+    fun computeSubtotalPyg(
+        items: List<CatalogItemUi>,
+        fulfillmentType: FulfillmentType = FulfillmentType.DELIVERY
+    ): Long = items.sumOf { unitPriceFor(it.product, fulfillmentType) * it.cartQuantity.toLong() }
 
     fun computeTotalCount(items: List<CatalogItemUi>): Int =
         items.sumOf { it.cartQuantity }

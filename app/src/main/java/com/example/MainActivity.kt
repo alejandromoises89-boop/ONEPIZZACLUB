@@ -271,6 +271,10 @@ fun PizzaClubApp(
                             onSelectPreparationMode = { mode ->
                                 customerViewModel.updateCheckoutForm { it.copy(preparationMode = mode) }
                             },
+                            selectedFulfillmentType = checkoutForm.fulfillmentType,
+                            onSelectFulfillmentType = { mode ->
+                                customerViewModel.updateCheckoutForm { it.copy(fulfillmentType = mode) }
+                            },
                             onIncrement = customerViewModel::incrementQuantity,
                             onDecrement = customerViewModel::decrementQuantity,
                             onProceedToCheckout = {

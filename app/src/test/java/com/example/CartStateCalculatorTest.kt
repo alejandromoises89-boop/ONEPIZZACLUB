@@ -55,4 +55,21 @@ class CartStateCalculatorTest {
         assertEquals(1, pepperoni.cartQuantity)
         assertEquals(50_000L, CartStateCalculator.computeSubtotalPyg(items))
     }
+
+    @Test
+    fun fulfillmentPricing_charges50kDeliveryAnd40kPickup() {
+        val products = DefaultCatalogDefaults.defaultProducts
+        val invMap = DefaultCatalogDefaults.defaultInventory.associateBy { it.id }
+        val cart = mapOf("pepperoni" to 2, "mozzarella" to 1)
+        val items = CartStateCalculator.buildCatalogItems(products, invMap, cart)
+
+        assertEquals(
+            150_000L,
+            CartStateCalculator.computeSubtotalPyg(items, com.example.data.FulfillmentType.DELIVERY)
+        )
+        assertEquals(
+            120_000L,
+            CartStateCalculator.computeSubtotalPyg(items, com.example.data.FulfillmentType.PICKUP)
+        )
+    }
 }

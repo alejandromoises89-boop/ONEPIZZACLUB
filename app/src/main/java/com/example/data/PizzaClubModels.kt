@@ -19,7 +19,7 @@ enum class PreparationMode(val label: String, val shortDesc: String) {
 }
 
 enum class FulfillmentType(val rawValue: String, val label: String) {
-    DELIVERY("DELIVERY", "Delivery a domicilio"),
+    DELIVERY("DELIVERY", "Para llevar / Delivery"),
     PICKUP("PICKUP", "Retiro en local");
 
     companion object {
@@ -213,6 +213,14 @@ data class LocalSavedOrder(
 object DefaultCatalogDefaults {
     const val BOOTSTRAP_ADMIN_EMAIL = "alejandromoises89@gmail.com"
     const val INITIAL_STOCK = 20L
+    const val PICKUP_DISCOUNT_PYG = 10_000L
+
+    fun unitPriceForFulfillment(basePricePyg: Long, fulfillmentType: FulfillmentType): Long {
+        return when (fulfillmentType) {
+            FulfillmentType.DELIVERY -> basePricePyg.coerceAtLeast(0L)
+            FulfillmentType.PICKUP -> (basePricePyg - PICKUP_DISCOUNT_PYG).coerceAtLeast(0L)
+        }
+    }
 
     val defaultSettings = BusinessSettingsModel(
         id = "default",
@@ -309,7 +317,7 @@ fun buildWhatsAppOrderMessage(
     }
     val fulfillmentBlock = if (fulfillmentType == FulfillmentType.DELIVERY.rawValue) {
         buildString {
-            appendLine("Modalidad: Delivery (Ciudad del Este)")
+            appendLine("Modalidad: Para llevar / Delivery sin costo extra (Ciudad del Este)")
             appendLine("Barrio: $neighborhood")
             appendLine("Dirección: $streetAndNumber")
             if (deliveryReference.isNotBlank()) appendLine("Referencia: $deliveryReference")
