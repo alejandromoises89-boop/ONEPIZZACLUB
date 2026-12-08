@@ -355,6 +355,8 @@ class LocalOrderStore(private val context: Context) {
                     put("pickupDate", o.pickupDate)
                     put("pickupTime", o.pickupTime)
                     put("items", itemsArray)
+                    put("subtotalPyg", o.subtotalPyg)
+                    put("deliveryFeePyg", o.deliveryFeePyg)
                     put("totalAmountPyg", o.totalAmountPyg)
                     put("paymentMethod", o.paymentMethod)
                     put("paymentBank", o.paymentBank)
@@ -393,6 +395,9 @@ class LocalOrderStore(private val context: Context) {
                         )
                     )
                 }
+                val totalAmount = obj.optLong("totalAmountPyg")
+                val deliveryFee = obj.optLong("deliveryFeePyg", 0L)
+                val subtotal = obj.optLong("subtotalPyg", (totalAmount - deliveryFee).coerceAtLeast(0L))
                 result.add(
                     LocalSavedOrder(
                         orderId = obj.optString("orderId"),
@@ -410,7 +415,7 @@ class LocalOrderStore(private val context: Context) {
                         pickupDate = obj.optString("pickupDate"),
                         pickupTime = obj.optString("pickupTime"),
                         items = items,
-                        totalAmountPyg = obj.optLong("totalAmountPyg"),
+                        totalAmountPyg = totalAmount,
                         paymentMethod = obj.optString("paymentMethod", PaymentMethod.BANK_TRANSFER.rawValue),
                         paymentBank = obj.optString("paymentBank", "Itaú Paraguay"),
                         paymentAlias = obj.optString("paymentAlias", DefaultCatalogDefaults.BOOTSTRAP_ADMIN_EMAIL),
@@ -422,7 +427,9 @@ class LocalOrderStore(private val context: Context) {
                             "stageUpdatedAtMillis",
                             obj.optLong("createdAtMillis", System.currentTimeMillis())
                         ),
-                        transferReceiptImage = obj.optString("transferReceiptImage").ifBlank { null }
+                        transferReceiptImage = obj.optString("transferReceiptImage").ifBlank { null },
+                        subtotalPyg = subtotal,
+                        deliveryFeePyg = deliveryFee
                     )
                 )
             }

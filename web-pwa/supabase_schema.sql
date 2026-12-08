@@ -48,6 +48,7 @@ create table if not exists public.orders (
   pickup_time text,
   items jsonb not null default '[]'::jsonb,
   subtotal_pyg bigint not null default 0,
+  delivery_fee_pyg bigint not null default 0,
   total_amount_pyg bigint not null default 0,
   status text not null default 'PENDING_PAYMENT',
   whatsapp_unlocked boolean not null default false,
@@ -70,6 +71,15 @@ create table if not exists public.order_status (
   whatsapp_unlocked boolean not null default false,
   total_amount_pyg bigint not null default 0,
   fulfillment_type text not null default 'DELIVERY',
+  driver_name text,
+  driver_lat double precision,
+  driver_lng double precision,
+  customer_lat double precision,
+  customer_lng double precision,
+  eta_minutes integer not null default 45,
+  delivery_progress integer not null default 0,
+  tracking_note text,
+  driver_updated_at_ms bigint,
   created_at_ms bigint not null,
   updated_at_ms bigint not null
 );
@@ -101,7 +111,17 @@ create table if not exists public.payments (
 );
 
 alter table public.orders add column if not exists transfer_receipt_image text;
+alter table public.orders add column if not exists delivery_fee_pyg bigint not null default 0;
 alter table public.payments add column if not exists receipt_image_data text;
+alter table public.order_status add column if not exists driver_name text;
+alter table public.order_status add column if not exists driver_lat double precision;
+alter table public.order_status add column if not exists driver_lng double precision;
+alter table public.order_status add column if not exists customer_lat double precision;
+alter table public.order_status add column if not exists customer_lng double precision;
+alter table public.order_status add column if not exists eta_minutes integer not null default 45;
+alter table public.order_status add column if not exists delivery_progress integer not null default 0;
+alter table public.order_status add column if not exists tracking_note text;
+alter table public.order_status add column if not exists driver_updated_at_ms bigint;
 
 create table if not exists public.payment_audit_logs (
   id text primary key,
@@ -125,6 +145,7 @@ create table if not exists public.business_settings (
   bank_name text not null default 'Itaú Paraguay',
   payment_alias text not null default 'alejandromoises89@gmail.com',
   delivery_city text not null default 'Ciudad del Este',
+  delivery_fee_pyg bigint not null default 10000,
   currency text not null default 'PYG',
   accepting_orders boolean not null default true,
   treasure_code text not null default 'PIZZACLUB-ORO',
@@ -134,10 +155,23 @@ create table if not exists public.business_settings (
   updated_at_ms bigint not null
 );
 
+alter table public.business_settings add column if not exists delivery_fee_pyg bigint not null default 10000;
+
+create table if not exists public.delivery_messages (
+  id text primary key,
+  order_id text not null references public.orders(id) on delete cascade,
+  order_number text not null,
+  sender_role text not null default 'CUSTOMER',
+  sender_name text not null default '',
+  message text not null,
+  created_at_ms bigint not null
+);
+
 create index if not exists idx_orders_created_at_ms on public.orders (created_at_ms desc);
 create index if not exists idx_payments_order_id on public.payments (order_id);
 create index if not exists idx_payments_created_at_ms on public.payments (created_at_ms desc);
 create index if not exists idx_audit_created_at_ms on public.payment_audit_logs (created_at_ms desc);
+create index if not exists idx_delivery_messages_order_id on public.delivery_messages (order_id, created_at_ms asc);
 
 -- ============================================================================
 -- Row Level Security (Acceso inmediato sin login de clientes ni Firebase Auth)
@@ -152,6 +186,7 @@ alter table public.order_status enable row level security;
 alter table public.payments enable row level security;
 alter table public.payment_audit_logs enable row level security;
 alter table public.business_settings enable row level security;
+alter table public.delivery_messages enable row level security;
 
 do $$
 begin
@@ -182,6 +217,10 @@ begin
   -- business_settings
   if not exists (select 1 from pg_policies where tablename = 'business_settings' and policyname = 'pizza_club_settings_all') then
     create policy pizza_club_settings_all on public.business_settings for all to anon, authenticated using (true) with check (true);
+  end if;
+  -- delivery_messages
+  if not exists (select 1 from pg_policies where tablename = 'delivery_messages' and policyname = 'pizza_club_delivery_messages_all') then
+    create policy pizza_club_delivery_messages_all on public.delivery_messages for all to anon, authenticated using (true) with check (true);
   end if;
 end $$;
 
@@ -275,6 +314,13 @@ end $$;
 do $$
 begin
   alter publication supabase_realtime add table public.business_settings;
+exception when others then
+  null;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.delivery_messages;
 exception when others then
   null;
 end $$;

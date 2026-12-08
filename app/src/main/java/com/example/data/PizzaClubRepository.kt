@@ -74,6 +74,7 @@ class PizzaClubRepository(
                     bankName = s.bankName,
                     paymentAlias = s.paymentAlias,
                     deliveryCity = s.deliveryCity,
+                    deliveryFeePyg = s.deliveryFeePyg,
                     currency = s.currency,
                     acceptingOrders = s.acceptingOrders,
                     treasureCode = s.treasureCode,
@@ -180,7 +181,7 @@ class PizzaClubRepository(
     fun observeOrderStatusTracker(orderId: String): Flow<OrderStatusTrackerModel?> {
         if (orderId.length < 10) return flow { emit(null) }
         val localFlow = dao.observeOrderById(orderId).map { it?.toTrackerModel() }
-        val syncFlow = periodicSyncTick(5_000L, source = "Seguimiento Pedido") {
+        val syncFlow = periodicSyncTick(4_000L, source = "Seguimiento Pedido") {
             val remote = cloudClient.fetchOrderStatusOnce(orderId)
             if (remote != null) {
                 val existing = dao.getOrderById(orderId)
@@ -189,6 +190,15 @@ class PizzaClubRepository(
                         existing.copy(
                             status = remote.status,
                             whatsappUnlocked = remote.whatsappUnlocked,
+                            driverName = remote.driverName ?: existing.driverName,
+                            driverLat = remote.driverLat ?: existing.driverLat,
+                            driverLng = remote.driverLng ?: existing.driverLng,
+                            customerLat = remote.customerLat ?: existing.customerLat,
+                            customerLng = remote.customerLng ?: existing.customerLng,
+                            etaMinutes = remote.etaMinutes,
+                            deliveryProgress = remote.deliveryProgress,
+                            trackingNote = remote.trackingNote ?: existing.trackingNote,
+                            driverUpdatedAtMillis = remote.driverUpdatedAtMillis ?: existing.driverUpdatedAtMillis,
                             updatedAtMillis = remote.updatedAt?.millis ?: System.currentTimeMillis()
                         )
                     )
@@ -212,6 +222,15 @@ class PizzaClubRepository(
                             existing.copy(
                                 status = remote.status,
                                 whatsappUnlocked = remote.whatsappUnlocked,
+                                driverName = remote.driverName ?: existing.driverName,
+                                driverLat = remote.driverLat ?: existing.driverLat,
+                                driverLng = remote.driverLng ?: existing.driverLng,
+                                customerLat = remote.customerLat ?: existing.customerLat,
+                                customerLng = remote.customerLng ?: existing.customerLng,
+                                etaMinutes = remote.etaMinutes,
+                                deliveryProgress = remote.deliveryProgress,
+                                trackingNote = remote.trackingNote ?: existing.trackingNote,
+                                driverUpdatedAtMillis = remote.driverUpdatedAtMillis ?: existing.driverUpdatedAtMillis,
                                 updatedAtMillis = remote.updatedAt?.millis ?: System.currentTimeMillis()
                             )
                         )
@@ -230,6 +249,132 @@ class PizzaClubRepository(
                 throwable = e
             )
             dao.getOrderById(orderId)?.toTrackerModel()
+        }
+    }
+
+    fun observeDeliveryMessages(orderId: String): Flow<List<DeliveryMessageModel>> {
+        if (orderId.length < 10) return flow { emit(emptyList()) }
+        val localFlow = dao.observeMessagesForOrder(orderId).map { list -> list.map { it.toModel() } }
+        val syncFlow = periodicSyncTick(3_000L, source = "Chat Delivery") {
+            val remote = cloudClient.fetchDeliveryMessages(orderId)
+            if (remote.isNotEmpty()) {
+                dao.upsertMessages(remote)
+            }
+        }
+        return merge(localFlow, flow {
+            syncFlow.collect { }
+        })
+    }
+
+    suspend fun sendDeliveryMessage(
+        orderId: String,
+        orderNumber: String,
+        senderRole: String,
+        senderName: String,
+        message: String
+    ): Result<Unit> {
+        return try {
+            val cleanMsg = message.trim().take(400)
+            require(cleanMsg.isNotBlank()) { "Escribí un mensaje antes de enviar." }
+            val now = System.currentTimeMillis()
+            val entity = DeliveryMessageEntity(
+                id = "msg_${UUID.randomUUID().toString().replace("-", "").take(20)}",
+                orderId = orderId,
+                orderNumber = orderNumber,
+                senderRole = senderRole,
+                senderName = senderName.trim().ifBlank { if (senderRole == "DRIVER") "Repartidor" else "Cliente" }.take(80),
+                message = cleanMsg,
+                createdAtMillis = now
+            )
+            dao.insertMessage(entity)
+            if (cloudClient.isConfigured()) {
+                cloudClient.insertDeliveryMessage(entity)
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            systemLogStore.logError("Chat Delivery", "Error enviando mensaje en $orderNumber", e)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateDeliveryTracking(
+        order: OrderModel,
+        driverName: String?,
+        driverLat: Double?,
+        driverLng: Double?,
+        etaMinutes: Int?,
+        deliveryProgress: Int?,
+        trackingNote: String?,
+        advanceToOutForDelivery: Boolean = false
+    ): Result<Unit> {
+        return try {
+            val now = System.currentTimeMillis()
+            val existing = dao.getOrderById(order.id)
+            val resolvedDriver = driverName?.trim()?.takeIf { it.isNotBlank() } ?: existing?.driverName ?: "Moto OnePizza"
+            val resolvedEta = (etaMinutes ?: existing?.etaMinutes ?: 45).coerceIn(1, 180)
+            val resolvedProgress = (deliveryProgress ?: existing?.deliveryProgress ?: 0).coerceIn(0, 100)
+            val resolvedNote = trackingNote?.trim()?.take(180) ?: existing?.trackingNote
+            val targetStatus = if (
+                advanceToOutForDelivery &&
+                (order.status == OrderStatus.PAYMENT_CONFIRMED.rawValue || order.status == OrderStatus.PREPARING.rawValue)
+            ) {
+                OrderStatus.OUT_FOR_DELIVERY.rawValue
+            } else {
+                order.status
+            }
+
+            if (existing != null) {
+                dao.upsertOrder(
+                    existing.copy(
+                        status = targetStatus,
+                        whatsappUnlocked = existing.whatsappUnlocked || targetStatus != OrderStatus.PENDING_PAYMENT.rawValue,
+                        driverName = resolvedDriver,
+                        driverLat = driverLat ?: existing.driverLat,
+                        driverLng = driverLng ?: existing.driverLng,
+                        etaMinutes = resolvedEta,
+                        deliveryProgress = resolvedProgress,
+                        trackingNote = resolvedNote,
+                        driverUpdatedAtMillis = now,
+                        updatedAtMillis = now
+                    )
+                )
+            }
+
+            if (cloudClient.isConfigured()) {
+                if (targetStatus != order.status) {
+                    cloudClient.patchOrderAndStatus(
+                        orderId = order.id,
+                        orderPatch = JSONObject().apply {
+                            put("status", targetStatus)
+                            put("whatsapp_unlocked", true)
+                            put("updated_at_ms", now)
+                        },
+                        statusPatch = JSONObject().apply {
+                            put("status", targetStatus)
+                            put("whatsapp_unlocked", true)
+                            put("updated_at_ms", now)
+                        }
+                    )
+                }
+                cloudClient.patchOrderTrackingTelemetry(
+                    orderId = order.id,
+                    driverName = resolvedDriver,
+                    driverLat = driverLat,
+                    driverLng = driverLng,
+                    etaMinutes = resolvedEta,
+                    deliveryProgress = resolvedProgress,
+                    trackingNote = resolvedNote,
+                    driverUpdatedAtMillis = now
+                )
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            systemLogStore.logError("Tracking Moto", "Error actualizando GPS/estado en ${order.orderNumber}", e)
+            Result.failure(e)
         }
     }
 
@@ -281,6 +426,8 @@ class PizzaClubRepository(
             val paidCount = items.filter { it.unitPricePyg > 0L }.sumOf { it.quantity }
             val subtotal = items.sumOf { it.lineTotalPyg }
             require(subtotal > 0L && paidCount >= 1L) { "El total del pedido debe ser mayor a cero." }
+            val deliveryFee = DefaultCatalogDefaults.deliveryFeeFor(fulfillmentType, settings)
+            val totalAmount = subtotal + deliveryFee
 
             val cleanCoupon = appliedLoyaltyCoupon?.trim()?.takeIf { it.isNotBlank() }
             val finalItems = if (cleanCoupon != null) {
@@ -340,7 +487,8 @@ class PizzaClubRepository(
                 pickupTime = pickupTime.trim().take(20).ifBlank { null },
                 itemsJson = encodeOrderItemsJson(finalItems),
                 subtotalPyg = subtotal,
-                totalAmountPyg = subtotal,
+                deliveryFeePyg = deliveryFee,
+                totalAmountPyg = totalAmount,
                 status = OrderStatus.PENDING_PAYMENT.rawValue,
                 whatsappUnlocked = false,
                 paymentMethod = paymentMethod.rawValue,
@@ -411,7 +559,7 @@ class PizzaClubRepository(
                     pickupDate = pickupDate.trim(),
                     pickupTime = pickupTime.trim(),
                     items = finalItems,
-                    totalAmountPyg = subtotal,
+                    totalAmountPyg = totalAmount,
                     paymentMethod = paymentMethod.rawValue,
                     paymentBank = resolvedBank,
                     paymentAlias = settings.paymentAlias,
@@ -419,7 +567,9 @@ class PizzaClubRepository(
                     status = OrderStatus.PENDING_PAYMENT.rawValue,
                     whatsappUnlocked = false,
                     createdAtMillis = nowMillis,
-                    transferReceiptImage = cleanReceiptImage
+                    transferReceiptImage = cleanReceiptImage,
+                    subtotalPyg = subtotal,
+                    deliveryFeePyg = deliveryFee
                 )
             )
         } catch (e: CancellationException) {
@@ -897,6 +1047,7 @@ class PizzaClubRepository(
                 bankName = settings.bankName.trim().take(80),
                 paymentAlias = settings.paymentAlias.trim().take(120),
                 deliveryCity = settings.deliveryCity.trim().take(80),
+                deliveryFeePyg = settings.deliveryFeePyg.coerceAtLeast(0L),
                 currency = "PYG",
                 acceptingOrders = settings.acceptingOrders,
                 treasureCode = settings.treasureCode.trim().uppercase().take(40).ifBlank { "PIZZACLUB-ORO" },

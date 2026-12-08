@@ -353,6 +353,99 @@
       padding: 16px;
       text-align: center;
     }
+    .admin-tracking-box {
+      background: #FFF9EF;
+      border: 1px solid #EAD7B7;
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .admin-tracking-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .gps-badge-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: #E5F6EC;
+      color: #157A3D;
+    }
+    .admin-chip-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 6px 0 10px;
+    }
+    .admin-mini-chip {
+      border: 1px solid var(--outline);
+      background: #fff;
+      color: var(--dark);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 34px;
+    }
+    .admin-mini-chip.active {
+      background: var(--dark);
+      color: #fff;
+      border-color: var(--dark);
+    }
+    .admin-chat-box {
+      background: #FFFFFF;
+      border: 1px solid #EAE2D5;
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+    .admin-chat-list {
+      max-height: 190px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 8px;
+      padding-right: 4px;
+    }
+    .admin-chat-msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 86%;
+    }
+    .admin-chat-msg.driver { align-self: flex-end; align-items: flex-end; }
+    .admin-chat-msg.customer { align-self: flex-start; align-items: flex-start; }
+    .admin-chat-bubble {
+      padding: 7px 10px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .admin-chat-msg.driver .admin-chat-bubble {
+      background: var(--dark);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .admin-chat-msg.customer .admin-chat-bubble {
+      background: #F4EFE6;
+      color: var(--dark);
+      border-bottom-left-radius: 4px;
+    }
+    .admin-chat-meta {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
   </style>
 </head>
 <body>
@@ -485,6 +578,10 @@
             <div>
               <label class="field-label" for="set-city">Ciudad de cobertura</label>
               <input id="set-city" class="field" value="Ciudad del Este" />
+            </div>
+            <div>
+              <label class="field-label" for="set-delivery-fee">Costo de delivery aparte (Gs.)</label>
+              <input id="set-delivery-fee" class="field" type="number" min="0" step="1000" value="10000" />
             </div>
             <div>
               <label class="field-label" for="set-treasure-code">Código QR sorpresa de caja</label>
@@ -718,6 +815,7 @@
     const SYSTEM_LOGS_KEY = "pizza_club_system_logs_v1";
     const FACEID_CRED_KEY = "pizza_club_admin_webauthn_cred_v1";
     const LOCAL_ORDERS_KEY = "pizza_club_order_history_v1";
+    const DELIVERY_MESSAGES_KEY = "pizza_club_delivery_messages_v1";
 
     const STATUS_LABELS = {
       PENDING_PAYMENT: { text: "Pendiente de pago", cls: "badge-pending" },
@@ -758,6 +856,11 @@
     let allOrders = [];
     let productsList = [];
     let inventoryRows = [];
+    let deliveryMessagesByOrder = new Map();
+    let expandedTrackingOrders = new Set();
+    let activeGpsWatchers = new Map();
+    let adminTrackingDrafts = new Map();
+    let adminChatDrafts = new Map();
     let businessSettings = {
       brandName: "OnePizza Club",
       instagramHandle: "@Pizza.Club1",
@@ -765,6 +868,7 @@
       bankName: "Itaú Paraguay",
       paymentAlias: BOOTSTRAP_ADMIN_EMAIL,
       deliveryCity: "Ciudad del Este",
+      deliveryFeePyg: 10000,
       acceptingOrders: true,
       treasureCode: "PIZZACLUB-ORO",
       treasureReward: "Dip Artesanal + 10% OFF en tu próxima pizza",
@@ -1077,9 +1181,19 @@
       }
     };
 
+    function stopAllAdminGpsWatchers() {
+      if (typeof navigator !== "undefined" && navigator.geolocation) {
+        activeGpsWatchers.forEach((watchId) => {
+          try { navigator.geolocation.clearWatch(watchId); } catch {}
+        });
+      }
+      activeGpsWatchers.clear();
+    }
+
     window.handleSignOut = function () {
       sessionStorage.removeItem(ADMIN_SESSION_KEY);
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      stopAllAdminGpsWatchers();
       updateTopbarUi(false);
       showSection("login-view");
     };
@@ -1278,6 +1392,7 @@
         "set-bank": businessSettings.bankName,
         "set-alias": businessSettings.paymentAlias,
         "set-city": businessSettings.deliveryCity,
+        "set-delivery-fee": String(businessSettings.deliveryFeePyg ?? 10000),
         "set-treasure-code": businessSettings.treasureCode,
         "set-treasure-reward": businessSettings.treasureReward,
         "set-google-review-url": businessSettings.googleReviewUrl,
@@ -1285,7 +1400,7 @@
       };
       Object.entries(map).forEach(([id, val]) => {
         const el = document.getElementById(id);
-        if (el) el.value = val || "";
+        if (el) el.value = val ?? "";
       });
       const acceptCb = document.getElementById("set-accepting-orders");
       if (acceptCb) acceptCb.checked = Boolean(businessSettings.acceptingOrders);
@@ -1299,6 +1414,7 @@
     }
 
     window.saveBusinessSettings = async function () {
+      const parsedFee = Math.max(0, parseInt(document.getElementById("set-delivery-fee")?.value || "10000", 10) || 0);
       const updated = {
         brandName: document.getElementById("set-brand-name")?.value.trim() || "OnePizza Club",
         instagramHandle: document.getElementById("set-instagram")?.value.trim() || "@Pizza.Club1",
@@ -1306,6 +1422,7 @@
         bankName: document.getElementById("set-bank")?.value.trim() || "Itaú Paraguay",
         paymentAlias: document.getElementById("set-alias")?.value.trim() || BOOTSTRAP_ADMIN_EMAIL,
         deliveryCity: document.getElementById("set-city")?.value.trim() || "Ciudad del Este",
+        deliveryFeePyg: parsedFee,
         treasureCode: (document.getElementById("set-treasure-code")?.value.trim() || "PIZZACLUB-ORO").toUpperCase(),
         treasureReward: document.getElementById("set-treasure-reward")?.value.trim() || "Dip Artesanal + 10% OFF en tu próxima pizza",
         googleReviewUrl: document.getElementById("set-google-review-url")?.value.trim() || "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay",
@@ -1318,29 +1435,48 @@
         showToast("Ajustes aplicados localmente (conectá Supabase para guardar globalmente)");
         return;
       }
+      const payload = {
+        id: "default",
+        brand_name: updated.brandName,
+        instagram_handle: updated.instagramHandle,
+        whatsapp_number: updated.whatsappNumber,
+        bank_name: updated.bankName,
+        payment_alias: updated.paymentAlias,
+        delivery_city: updated.deliveryCity,
+        delivery_fee_pyg: updated.deliveryFeePyg,
+        currency: "PYG",
+        accepting_orders: updated.acceptingOrders,
+        treasure_code: updated.treasureCode,
+        treasure_reward: updated.treasureReward,
+        google_review_url: updated.googleReviewUrl,
+        pwa_install_url: updated.pwaInstallUrl,
+        updated_at_ms: Date.now()
+      };
       try {
         await sbFetch("business_settings?on_conflict=id", {
           method: "POST",
           headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-          body: JSON.stringify({
-            id: "default",
-            brand_name: updated.brandName,
-            instagram_handle: updated.instagramHandle,
-            whatsapp_number: updated.whatsappNumber,
-            bank_name: updated.bankName,
-            payment_alias: updated.paymentAlias,
-            delivery_city: updated.deliveryCity,
-            currency: "PYG",
-            accepting_orders: updated.acceptingOrders,
-            treasure_code: updated.treasureCode,
-            treasure_reward: updated.treasureReward,
-            google_review_url: updated.googleReviewUrl,
-            pwa_install_url: updated.pwaInstallUrl,
-            updated_at_ms: Date.now()
-          })
+          body: JSON.stringify(payload)
         });
         showToast("✅ Ajustes del negocio guardados en Supabase");
       } catch (err) {
+        if (/pgrst204|delivery_fee_pyg/i.test(String(err?.message || err))) {
+          const fallbackPayload = { ...payload };
+          delete fallbackPayload.delivery_fee_pyg;
+          try {
+            await sbFetch("business_settings?on_conflict=id", {
+              method: "POST",
+              headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+              body: JSON.stringify(fallbackPayload)
+            });
+            showToast("⚠️ Guardado sin delivery_fee_pyg (ejecutá supabase_schema.sql actualizado)");
+            return;
+          } catch (fallbackErr) {
+            recordSystemLog("ERROR", "Admin (Ajustes)", "No se pudieron guardar ajustes del negocio", fallbackErr, "business_settings");
+            alert("No se pudieron guardar los ajustes: " + (fallbackErr?.message || fallbackErr));
+            return;
+          }
+        }
         recordSystemLog("ERROR", "Admin (Ajustes)", "No se pudieron guardar ajustes del negocio", err, "business_settings");
         alert("No se pudieron guardar los ajustes: " + (err?.message || err));
       }
@@ -1635,7 +1771,8 @@
           { name: "orders", path: "orders?select=id&limit=10" },
           { name: "order_status", path: "order_status?select=id&limit=10" },
           { name: "payments", path: "payments?select=id,status&limit=10" },
-          { name: "business_settings", path: "business_settings?select=id&limit=5" }
+          { name: "business_settings", path: "business_settings?select=id&limit=5" },
+          { name: "delivery_messages", path: "delivery_messages?select=id&limit=5" }
         ];
         const failures = [];
         const summary = [];
@@ -1831,7 +1968,42 @@
       renderOrdersTab();
     };
 
-    function mapSupabaseOrderRow(o, paymentRow) {
+    function readLocalDeliveryMessagesMap() {
+      const map = new Map();
+      try {
+        const raw = localStorage.getItem(DELIVERY_MESSAGES_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) {
+          parsed.forEach((m) => {
+            if (!m || !m.orderId) return;
+            const list = map.get(m.orderId) || [];
+            list.push(m);
+            map.set(m.orderId, list);
+          });
+        }
+      } catch {
+        // Ignore parse issues
+      }
+      return map;
+    }
+
+    function appendLocalDeliveryMessage(msg) {
+      try {
+        const raw = localStorage.getItem(DELIVERY_MESSAGES_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        const next = Array.isArray(parsed) ? [...parsed, msg].slice(-250) : [msg];
+        localStorage.setItem(DELIVERY_MESSAGES_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore quota
+      }
+    }
+
+    function mapSupabaseOrderRow(o, paymentRow, statusRow) {
+      const subtotal = Number(o.subtotal_pyg || o.total_amount_pyg || 0);
+      const total = Number(o.total_amount_pyg || 0);
+      const inferredDeliveryFee = o.delivery_fee_pyg != null
+        ? Number(o.delivery_fee_pyg)
+        : Math.max(0, total - subtotal);
       return {
         id: o.id,
         orderNumber: o.order_number,
@@ -1847,10 +2019,11 @@
         pickupDate: o.pickup_date,
         pickupTime: o.pickup_time,
         items: Array.isArray(o.items) ? o.items : [],
-        subtotalPyg: Number(o.subtotal_pyg || o.total_amount_pyg || 0),
-        totalAmountPyg: Number(o.total_amount_pyg || 0),
-        status: o.status || "PENDING_PAYMENT",
-        whatsappUnlocked: Boolean(o.whatsapp_unlocked),
+        subtotalPyg: subtotal,
+        deliveryFeePyg: inferredDeliveryFee,
+        totalAmountPyg: total,
+        status: statusRow?.status || o.status || "PENDING_PAYMENT",
+        whatsappUnlocked: Boolean(statusRow?.whatsapp_unlocked ?? o.whatsapp_unlocked),
         paymentMethod: paymentRow?.payment_method || o.payment_method || "BANK_TRANSFER",
         paymentBank: paymentRow?.payment_bank || o.payment_bank || "Itaú Paraguay",
         paymentAlias: paymentRow?.payment_alias || o.payment_alias || BOOTSTRAP_ADMIN_EMAIL,
@@ -1859,8 +2032,15 @@
         paymentReference: paymentRow?.payment_reference || "",
         transferReceiptImage: o.transfer_receipt_image || paymentRow?.receipt_image_data || "",
         paymentStatus: paymentRow?.status || o.status || "PENDING_PAYMENT",
+        driverName: statusRow?.driver_name || o.driver_name || "Moto OnePizza",
+        driverLat: statusRow?.driver_lat != null ? Number(statusRow.driver_lat) : null,
+        driverLng: statusRow?.driver_lng != null ? Number(statusRow.driver_lng) : null,
+        etaMinutes: Number(statusRow?.eta_minutes || 45),
+        deliveryProgress: Number(statusRow?.delivery_progress ?? 0),
+        trackingNote: statusRow?.tracking_note || "",
+        driverUpdatedAtMs: statusRow?.driver_updated_at_ms ? Number(statusRow.driver_updated_at_ms) : null,
         createdAtMs: Number(o.created_at_ms || Date.now()),
-        updatedAtMs: Number(o.updated_at_ms || Date.now())
+        updatedAtMs: Number(statusRow?.updated_at_ms || o.updated_at_ms || Date.now())
       };
     }
 
@@ -1883,6 +2063,7 @@
           pickupTime: o.pickupTime,
           items: o.items || [],
           subtotalPyg: Number(o.subtotalPyg || o.totalAmountPyg || 0),
+          deliveryFeePyg: Number(o.deliveryFeePyg || 0),
           totalAmountPyg: Number(o.totalAmountPyg || 0),
           status: o.status || "PENDING_PAYMENT",
           whatsappUnlocked: Boolean(o.whatsappUnlocked),
@@ -1894,6 +2075,13 @@
           paymentReference: o.paymentReference || "",
           transferReceiptImage: o.transferReceiptImage || "",
           paymentStatus: o.status || "PENDING_PAYMENT",
+          driverName: o.driverName || "Moto OnePizza",
+          driverLat: o.driverLat != null ? Number(o.driverLat) : null,
+          driverLng: o.driverLng != null ? Number(o.driverLng) : null,
+          etaMinutes: Number(o.etaMinutes || 45),
+          deliveryProgress: Number(o.deliveryProgress ?? 0),
+          trackingNote: o.trackingNote || "",
+          driverUpdatedAtMs: o.driverUpdatedAtMs ? Number(o.driverUpdatedAtMs) : null,
           createdAtMs: Date.parse(o.createdAtIso || "") || Date.now(),
           isLocalOnly: true
         }));
@@ -1906,6 +2094,7 @@
       const banner = document.getElementById("db-status-banner");
       if (!supabaseCfg) {
         allOrders = readLocalFallbackOrders();
+        deliveryMessagesByOrder = readLocalDeliveryMessagesMap();
         productsList = [
           { id: "pepperoni", name: "Pepperoni", description: "Salsa San Marzano, mozzarella y pepperoni artesanal.", price_pyg: 50000, active: true, image_key: "pepperoni" },
           { id: "mozzarella", name: "Mozzarella", description: "Doble mozzarella cremosa y albahaca fresca.", price_pyg: 50000, active: true, image_key: "mozzarella" },
@@ -1923,16 +2112,45 @@
       }
 
       try {
-        const [ordersData, invData, productsData, paymentsData, settingsData] = await Promise.all([
+        const [ordersData, invData, productsData, paymentsData, statusData, settingsData, messagesData] = await Promise.all([
           sbFetch("orders?select=*&order=created_at_ms.desc&limit=100"),
           sbFetch("inventory?select=*"),
           sbFetch("products?select=*&order=sort_order.asc"),
           sbFetch("payments?select=*&order=created_at_ms.desc&limit=100").catch(() => []),
-          sbFetch("business_settings?id=eq.default&select=*&limit=1").catch(() => [])
+          sbFetch("order_status?select=*&order=updated_at_ms.desc&limit=100").catch(() => []),
+          sbFetch("business_settings?id=eq.default&select=*&limit=1").catch(() => []),
+          sbFetch("delivery_messages?select=*&order=created_at_ms.asc&limit=200").catch(() => [])
         ]);
         const paymentsByOrderId = new Map((paymentsData || []).map((p) => [p.order_id, p]));
+        const statusByOrderId = new Map((statusData || []).map((s) => [s.id, s]));
+        const nextMsgMap = new Map();
+        (messagesData || []).forEach((m) => {
+          const ordId = m.order_id;
+          if (!ordId) return;
+          const arr = nextMsgMap.get(ordId) || [];
+          arr.push({
+            id: m.id,
+            orderId: ordId,
+            orderNumber: m.order_number || "",
+            senderRole: m.sender_role || "CUSTOMER",
+            senderName: m.sender_name || "Cliente",
+            message: m.message || "",
+            createdAtMs: Number(m.created_at_ms || Date.now())
+          });
+          nextMsgMap.set(ordId, arr);
+        });
+        deliveryMessagesByOrder = nextMsgMap;
+
         lastRefreshErrorSig = "";
-        allOrders = (ordersData || []).map((o) => mapSupabaseOrderRow(o, paymentsByOrderId.get(o.id)));
+        allOrders = (ordersData || []).map((o) => mapSupabaseOrderRow(o, paymentsByOrderId.get(o.id), statusByOrderId.get(o.id)));
+        // Stop active GPS watcher if an order is completed or cancelled
+        allOrders.forEach((o) => {
+          if (["COMPLETED", "CANCELLED"].includes(o.status) && activeGpsWatchers.has(o.id)) {
+            try { navigator.geolocation?.clearWatch(activeGpsWatchers.get(o.id)); } catch {}
+            activeGpsWatchers.delete(o.id);
+          }
+        });
+
         inventoryRows = invData || [];
         productsList = productsData || [];
         if (Array.isArray(settingsData) && settingsData.length > 0) {
@@ -1946,6 +2164,7 @@
             bankName: s.bank_name || businessSettings.bankName,
             paymentAlias: s.payment_alias || businessSettings.paymentAlias,
             deliveryCity: s.delivery_city || businessSettings.deliveryCity,
+            deliveryFeePyg: Number(s.delivery_fee_pyg ?? businessSettings.deliveryFeePyg ?? 10000),
             acceptingOrders: s.accepting_orders !== false,
             treasureCode: s.treasure_code || businessSettings.treasureCode,
             treasureReward: s.treasure_reward || businessSettings.treasureReward,
@@ -2167,6 +2386,209 @@
       showToast("⬇️ CSV exportado");
     };
 
+    function getOrderDraft(order) {
+      const existing = adminTrackingDrafts.get(order.id);
+      return {
+        driverName: existing?.driverName ?? (order.driverName || "Moto OnePizza"),
+        etaMinutes: existing?.etaMinutes ?? Number(order.etaMinutes || 45),
+        deliveryProgress: existing?.deliveryProgress ?? Number(order.deliveryProgress ?? 0),
+        trackingNote: existing?.trackingNote ?? (order.trackingNote || "")
+      };
+    }
+
+    window.toggleAdminTrackingPanel = function (orderId) {
+      if (expandedTrackingOrders.has(orderId)) {
+        expandedTrackingOrders.delete(orderId);
+      } else {
+        expandedTrackingOrders.add(orderId);
+      }
+      renderOrdersTab();
+    };
+
+    window.onTrackingDraftInput = function (orderId, field, value) {
+      const order = allOrders.find((o) => o.id === orderId);
+      if (!order) return;
+      const draft = getOrderDraft(order);
+      draft[field] = value;
+      adminTrackingDrafts.set(orderId, draft);
+    };
+
+    window.onAdminChatDraftInput = function (orderId, value) {
+      adminChatDrafts.set(orderId, value);
+    };
+
+    async function patchOrderTrackingToBackend(order, patchFields) {
+      const nowMs = Date.now();
+      if (!supabaseCfg) {
+        const raw = JSON.parse(localStorage.getItem(LOCAL_ORDERS_KEY) || "[]");
+        const next = raw.map((o) => o.orderId === order.id ? {
+          ...o,
+          driverName: patchFields.driver_name ?? o.driverName,
+          driverLat: patchFields.driver_lat !== undefined ? patchFields.driver_lat : o.driverLat,
+          driverLng: patchFields.driver_lng !== undefined ? patchFields.driver_lng : o.driverLng,
+          etaMinutes: patchFields.eta_minutes ?? o.etaMinutes,
+          deliveryProgress: patchFields.delivery_progress ?? o.deliveryProgress,
+          trackingNote: patchFields.tracking_note ?? o.trackingNote,
+          driverUpdatedAtMs: nowMs
+        } : o);
+        localStorage.setItem(LOCAL_ORDERS_KEY, JSON.stringify(next));
+        await refreshNow();
+        return;
+      }
+      try {
+        await sbFetch(`order_status?id=eq.${encodeURIComponent(order.id)}`, {
+          method: "PATCH",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({ ...patchFields, updated_at_ms: nowMs })
+        });
+      } catch (err) {
+        if (/pgrst204/i.test(String(err?.message || err))) {
+          showToast("⚠️ Ejecutá supabase_schema.sql para habilitar GPS/ETA en vivo");
+          return;
+        }
+        throw err;
+      }
+      await refreshNow();
+    }
+
+    window.setTrackingPreset = async function (orderId, progress, etaMinutes) {
+      const order = allOrders.find((o) => o.id === orderId);
+      if (!order) return;
+      const draft = getOrderDraft(order);
+      if (progress != null) draft.deliveryProgress = progress;
+      if (etaMinutes != null) draft.etaMinutes = etaMinutes;
+      adminTrackingDrafts.set(orderId, draft);
+      try {
+        await patchOrderTrackingToBackend(order, {
+          driver_name: draft.driverName,
+          eta_minutes: draft.etaMinutes,
+          delivery_progress: draft.deliveryProgress,
+          tracking_note: draft.trackingNote,
+          driver_updated_at_ms: Date.now()
+        });
+        showToast(`🛵 Seguimiento actualizado (${draft.deliveryProgress}% · ${draft.etaMinutes} min)`);
+      } catch (err) {
+        recordSystemLog("ERROR", "Admin (Seguimiento)", `Error actualizando tracking ${order.orderNumber}`, err, "order_status");
+        showToast("⚠️ No se pudo actualizar seguimiento");
+      }
+    };
+
+    window.saveTrackingTelemetry = async function (orderId) {
+      const order = allOrders.find((o) => o.id === orderId);
+      if (!order) return;
+      const draft = getOrderDraft(order);
+      try {
+        await patchOrderTrackingToBackend(order, {
+          driver_name: draft.driverName.trim() || "Moto OnePizza",
+          eta_minutes: Number(draft.etaMinutes || 45),
+          delivery_progress: Number(draft.deliveryProgress ?? 0),
+          tracking_note: draft.trackingNote.trim(),
+          driver_updated_at_ms: Date.now()
+        });
+        showToast("💾 Seguimiento en vivo guardado");
+      } catch (err) {
+        recordSystemLog("ERROR", "Admin (Seguimiento)", `Error guardando tracking ${order.orderNumber}`, err, "order_status");
+        alert("No se pudo guardar seguimiento: " + (err?.message || err));
+      }
+    };
+
+    window.toggleAdminGpsWatch = function (orderId) {
+      const order = allOrders.find((o) => o.id === orderId);
+      if (!order) return;
+      if (!navigator.geolocation) {
+        alert("Este navegador no soporta GPS en vivo.");
+        return;
+      }
+      if (activeGpsWatchers.has(orderId)) {
+        navigator.geolocation.clearWatch(activeGpsWatchers.get(orderId));
+        activeGpsWatchers.delete(orderId);
+        renderOrdersTab();
+        showToast("📍 GPS de moto pausado");
+        return;
+      }
+      const watchId = navigator.geolocation.watchPosition(
+        async (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const draft = getOrderDraft(order);
+          const nextProg = Math.max(Number(draft.deliveryProgress || 0), 65);
+          draft.deliveryProgress = nextProg;
+          adminTrackingDrafts.set(orderId, draft);
+          try {
+            await patchOrderTrackingToBackend(order, {
+              driver_name: draft.driverName.trim() || "Moto OnePizza",
+              driver_lat: lat,
+              driver_lng: lng,
+              eta_minutes: Number(draft.etaMinutes || 25),
+              delivery_progress: nextProg,
+              tracking_note: draft.trackingNote.trim() || "Moto en ruta con GPS en vivo",
+              driver_updated_at_ms: Date.now()
+            });
+          } catch {
+            // Silent retry on next watch tick
+          }
+        },
+        (err) => {
+          activeGpsWatchers.delete(orderId);
+          renderOrdersTab();
+          showToast("⚠️ Permiso de ubicación denegado o GPS apagado");
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+      );
+      activeGpsWatchers.set(orderId, watchId);
+      expandedTrackingOrders.add(orderId);
+      renderOrdersTab();
+      showToast("📡 Compartiendo GPS en vivo de la moto");
+    };
+
+    window.sendAdminDeliveryMessage = async function (orderId, presetText = null) {
+      const order = allOrders.find((o) => o.id === orderId);
+      if (!order) return;
+      const inputEl = document.getElementById(`admin-chat-input-${orderId}`);
+      const text = String(presetText ?? (inputEl ? inputEl.value : (adminChatDrafts.get(orderId) || ""))).trim();
+      if (!text) return;
+      const draft = getOrderDraft(order);
+      const senderName = (draft.driverName || "Repartidor").trim() || "Repartidor";
+      const nowMs = Date.now();
+      const msgObj = {
+        id: randomId("dmsg_"),
+        orderId: order.id,
+        orderNumber: order.orderNumber || order.id,
+        senderRole: "DRIVER",
+        senderName,
+        message: text,
+        createdAtMs: nowMs
+      };
+      if (!presetText) {
+        adminChatDrafts.delete(orderId);
+        if (inputEl) inputEl.value = "";
+      }
+      const existingList = deliveryMessagesByOrder.get(orderId) || [];
+      deliveryMessagesByOrder.set(orderId, [...existingList, msgObj]);
+      appendLocalDeliveryMessage(msgObj);
+      renderOrdersTab();
+
+      if (supabaseCfg) {
+        try {
+          await sbFetch("delivery_messages", {
+            method: "POST",
+            headers: { Prefer: "return=minimal" },
+            body: JSON.stringify({
+              id: msgObj.id,
+              order_id: order.id,
+              order_number: msgObj.orderNumber,
+              sender_role: "DRIVER",
+              sender_name: senderName,
+              message: text,
+              created_at_ms: nowMs
+            })
+          });
+        } catch (err) {
+          recordSystemLog("WARN", "Admin (Chat Delivery)", `No se pudo enviar mensaje a Supabase en ${order.orderNumber}`, err, "delivery_messages");
+        }
+      }
+    };
+
     function renderOrdersTab() {
       const activeOrders = allOrders.filter((o) => !["COMPLETED", "CANCELLED"].includes(o.status));
       const pendingCount = allOrders.filter((o) => o.status === "PENDING_PAYMENT").length;
@@ -2216,10 +2638,17 @@
         return;
       }
 
+      // Preserve currently focused tracking/chat input across 5s auto-refresh
+      const activeEl = document.activeElement;
+      const focusedId = activeEl && listEl.contains(activeEl) && activeEl.id ? activeEl.id : null;
+      const focusedSelStart = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+      const focusedSelEnd = activeEl && typeof activeEl.selectionEnd === "number" ? activeEl.selectionEnd : null;
+
       listEl.innerHTML = filtered.map((order) => {
         const st = STATUS_LABELS[order.status] || STATUS_LABELS.PENDING_PAYMENT;
         const isPending = order.status === "PENDING_PAYMENT";
         const isBusy = busyOrderId === order.id;
+        const isOrderActive = !["COMPLETED", "CANCELLED"].includes(order.status);
         const itemsHtml = (order.items || []).map((i) =>
           `<div style="display:flex;justify-content:space-between;font-size:14px;padding:2px 0">
             <span>${Number(i.quantity)}x ${esc(i.productName)}</span>
@@ -2237,6 +2666,13 @@
         const statusOptions = Object.entries(STATUS_LABELS).map(([k, v]) =>
           `<option value="${k}" ${order.status === k ? "selected" : ""}>${esc(v.text)}</option>`
         ).join("");
+
+        const msgs = deliveryMessagesByOrder.get(order.id) || [];
+        const isTrackingExpanded = expandedTrackingOrders.has(order.id);
+        const isGpsActive = activeGpsWatchers.has(order.id);
+        const draft = getOrderDraft(order);
+        const chatDraftVal = adminChatDrafts.get(order.id) || "";
+        const hasGpsCoords = order.driverLat != null && order.driverLng != null;
 
         return `<article class="card" style="${isPending ? "border:1.5px solid var(--gold)" : ""}">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
@@ -2272,6 +2708,16 @@
 
           <div style="background:#FAF7F2;border-radius:12px;padding:10px;margin:8px 0">
             ${itemsHtml}
+            ${Number(order.deliveryFeePyg || 0) > 0 ? `
+              <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted);padding-top:6px;margin-top:4px;border-top:1px dashed #E4DBCE">
+                <span>Subtotal pizzas</span>
+                <span>${fmt(order.subtotalPyg)}</span>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--amber);font-weight:700;padding-top:3px">
+                <span>Delivery (costo aparte)</span>
+                <span>${fmt(order.deliveryFeePyg)}</span>
+              </div>
+            ` : ""}
             <div style="display:flex;justify-content:space-between;border-top:1px solid #E8E0D4;margin-top:6px;padding-top:6px;font-size:16px;font-weight:800">
               <span>Total</span>
               <span style="color:var(--primary)">${fmt(order.totalAmountPyg)}</span>
@@ -2295,6 +2741,99 @@
             </label>
           </div>
 
+          ${isOrderActive ? `
+            <div class="admin-tracking-box">
+              <div class="admin-tracking-head" onclick="toggleAdminTrackingPanel('${esc(order.id)}')">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                  <strong style="font-size:13.5px">🛵 Tracking GPS en Vivo y Chat Delivery</strong>
+                  ${isGpsActive ? `<span class="gps-badge-live">● GPS EN VIVO</span>` : ""}
+                  ${msgs.length > 0 ? `<span class="badge badge-pending">${msgs.length} msgs</span>` : ""}
+                </div>
+                <span style="font-size:12px;font-weight:700;color:var(--primary)">${isTrackingExpanded ? "Ocultar ▲" : "Abrir ▼"}</span>
+              </div>
+              ${isTrackingExpanded ? `
+                <div style="margin-top:10px">
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                    <div>
+                      <label class="field-label" for="admin-drv-${esc(order.id)}">Repartidor / Moto</label>
+                      <input id="admin-drv-${esc(order.id)}" class="field" style="margin-bottom:6px;padding:8px 10px;font-size:13px"
+                        value="${esc(draft.driverName)}"
+                        oninput="onTrackingDraftInput('${esc(order.id)}','driverName',this.value)" />
+                    </div>
+                    <div>
+                      <label class="field-label" for="admin-note-${esc(order.id)}">Nota en vivo para cliente</label>
+                      <input id="admin-note-${esc(order.id)}" class="field" style="margin-bottom:6px;padding:8px 10px;font-size:13px"
+                        placeholder="Ej: Saliendo por Av. San Blas..."
+                        value="${esc(draft.trackingNote)}"
+                        oninput="onTrackingDraftInput('${esc(order.id)}','trackingNote',this.value)" />
+                    </div>
+                  </div>
+
+                  <div style="font-size:11.5px;font-weight:700;color:var(--muted)">Avance de entrega (${draft.deliveryProgress}%)</div>
+                  <div class="admin-chip-row">
+                    ${[25, 55, 85, 100].map((p) =>
+                      `<button type="button" class="admin-mini-chip ${Number(draft.deliveryProgress) === p ? "active" : ""}"
+                        onclick="setTrackingPreset('${esc(order.id)}', ${p}, null)">${p}%</button>`
+                    ).join("")}
+                  </div>
+
+                  <div style="font-size:11.5px;font-weight:700;color:var(--muted)">Demora estimada (${draft.etaMinutes} min)</div>
+                  <div class="admin-chip-row">
+                    ${[15, 25, 35, 45].map((m) =>
+                      `<button type="button" class="admin-mini-chip ${Number(draft.etaMinutes) === m ? "active" : ""}"
+                        onclick="setTrackingPreset('${esc(order.id)}', null, ${m})">${m} min</button>`
+                    ).join("")}
+                  </div>
+
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                    <button type="button" class="btn ${isGpsActive ? "btn-confirm" : "btn-outline"} btn-sm" style="flex:1"
+                      onclick="toggleAdminGpsWatch('${esc(order.id)}')">
+                      ${isGpsActive ? "📡 Pausar GPS moto" : "📍 Compartir GPS moto"}
+                    </button>
+                    <button type="button" class="btn btn-gold btn-sm" style="flex:1"
+                      onclick="saveTrackingTelemetry('${esc(order.id)}')">
+                      💾 Guardar seguimiento
+                    </button>
+                  </div>
+                  ${hasGpsCoords ? `
+                    <div style="font-size:11.5px;color:var(--wa);font-weight:700;margin-bottom:6px">
+                      📍 Último GPS: ${order.driverLat.toFixed(5)}, ${order.driverLng.toFixed(5)}
+                      · <a href="https://maps.google.com/?q=${order.driverLat},${order.driverLng}" target="_blank" rel="noopener">Ver mapa ↗</a>
+                    </div>
+                  ` : ""}
+
+                  <div class="admin-chat-box">
+                    <div style="font-size:12px;font-weight:800;margin-bottom:6px">💬 Chat en vivo con ${esc(order.customerName)}</div>
+                    <div class="admin-chat-list">
+                      ${msgs.length === 0
+                        ? `<div style="font-size:12px;color:var(--muted);padding:6px 0">Sin mensajes aún. Escribí al cliente o usá una respuesta rápida.</div>`
+                        : msgs.map((m) => {
+                            const roleCls = String(m.senderRole).toUpperCase() === "DRIVER" ? "driver" : "customer";
+                            return `<div class="admin-chat-msg ${roleCls}">
+                              <div class="admin-chat-bubble">${esc(m.message)}</div>
+                              <div class="admin-chat-meta">${esc(m.senderName)} · ${formatTimestamp(m.createdAtMs)}</div>
+                            </div>`;
+                          }).join("")}
+                    </div>
+                    <div class="admin-chip-row" style="margin-bottom:6px">
+                      <button type="button" class="admin-mini-chip" onclick="sendAdminDeliveryMessage('${esc(order.id)}','¡Salimos con tu pizza! 🛵')">Salimos 🛵</button>
+                      <button type="button" class="admin-mini-chip" onclick="sendAdminDeliveryMessage('${esc(order.id)}','Estoy a 5 minutos de tu dirección')">5 min ⏱️</button>
+                      <button type="button" class="admin-mini-chip" onclick="sendAdminDeliveryMessage('${esc(order.id)}','¡Ya llegué afuera! 📦')">Llegué 📍</button>
+                    </div>
+                    <div style="display:flex;gap:6px">
+                      <input id="admin-chat-input-${esc(order.id)}" class="field" style="margin:0;padding:8px 10px;font-size:13px;flex:1"
+                        placeholder="Mensaje al cliente..."
+                        value="${esc(chatDraftVal)}"
+                        oninput="onAdminChatDraftInput('${esc(order.id)}',this.value)"
+                        onkeydown="if(event.key==='Enter'){event.preventDefault();sendAdminDeliveryMessage('${esc(order.id)}');}" />
+                      <button type="button" class="btn btn-primary btn-sm" onclick="sendAdminDeliveryMessage('${esc(order.id)}')">Enviar</button>
+                    </div>
+                  </div>
+                </div>
+              ` : ""}
+            </div>
+          ` : ""}
+
           <div class="actions-row">
             ${isPending ? `
               <button class="btn btn-confirm" style="flex:1" ${isBusy ? "disabled" : ""} onclick="confirmPayment('${esc(order.id)}')">
@@ -2307,6 +2846,16 @@
           </div>
         </article>`;
       }).join("");
+
+      if (focusedId) {
+        const restored = document.getElementById(focusedId);
+        if (restored && typeof restored.focus === "function") {
+          restored.focus({ preventScroll: true });
+          if (focusedSelStart !== null && typeof restored.setSelectionRange === "function") {
+            try { restored.setSelectionRange(focusedSelStart, focusedSelEnd ?? focusedSelStart); } catch {}
+          }
+        }
+      }
     }
 
     function renderInventoryTab() {

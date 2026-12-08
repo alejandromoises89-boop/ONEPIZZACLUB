@@ -145,6 +145,7 @@ fun PizzaClubApp(
     val isRefreshingHistory by customerViewModel.isRefreshingHistory.collectAsStateWithLifecycle()
     val pizzaClubPoints by customerViewModel.pizzaClubPoints.collectAsStateWithLifecycle()
     val loyaltyState by customerViewModel.loyaltyState.collectAsStateWithLifecycle()
+    val deliveryMessages by customerViewModel.deliveryMessages.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     val navController = rememberNavController()
@@ -353,6 +354,15 @@ fun PizzaClubApp(
                             onOpenSocialQr = {
                                 sheetInitialTab = 1
                                 showSocialTreasureSheet = true
+                            },
+                            deliveryMessages = deliveryMessages,
+                            onSendDeliveryMessage = { orderId, orderNumber, customerName, message ->
+                                customerViewModel.sendCustomerDeliveryMessage(
+                                    orderId = orderId,
+                                    orderNumber = orderNumber,
+                                    customerName = customerName,
+                                    message = message
+                                )
                             }
                         )
                     }

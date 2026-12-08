@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.BusinessSettingsModel
 import com.example.data.DefaultCatalogDefaults
+import com.example.data.DeliveryMessageModel
 import com.example.data.InventoryModel
 import com.example.data.OrderModel
 import com.example.data.OrderStatus
@@ -13,6 +14,7 @@ import com.example.data.PizzaClubRepository
 import com.example.data.ProductModel
 import com.example.data.SystemLogEntry
 import com.example.data.unwrapBackendMessage
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -240,6 +242,60 @@ class AdminViewModel(
                 _actionMessage.value = "Configuración comercial guardada."
             }.onFailure { err ->
                 _actionMessage.value = unwrapBackendMessage(err, "No se pudo guardar la configuración.")
+            }
+        }
+    }
+
+    fun observeOrderMessages(orderId: String): Flow<List<DeliveryMessageModel>> =
+        repository.observeDeliveryMessages(orderId)
+
+    fun sendDriverDeliveryMessage(
+        orderId: String,
+        orderNumber: String,
+        message: String,
+        driverName: String = "Repartidor OnePizza"
+    ) {
+        viewModelScope.launch {
+            val res = repository.sendDeliveryMessage(
+                orderId = orderId,
+                orderNumber = orderNumber,
+                senderRole = "DRIVER",
+                senderName = driverName,
+                message = message
+            )
+            res.onFailure { err ->
+                _actionMessage.value = unwrapBackendMessage(err, "No se pudo enviar el mensaje al cliente.")
+            }
+        }
+    }
+
+    fun updateDriverTracking(
+        order: OrderModel,
+        driverName: String?,
+        driverLat: Double?,
+        driverLng: Double?,
+        etaMinutes: Int?,
+        deliveryProgress: Int?,
+        trackingNote: String?,
+        advanceToOutForDelivery: Boolean = false
+    ) {
+        viewModelScope.launch {
+            val res = repository.updateDeliveryTracking(
+                order = order,
+                driverName = driverName,
+                driverLat = driverLat,
+                driverLng = driverLng,
+                etaMinutes = etaMinutes,
+                deliveryProgress = deliveryProgress,
+                trackingNote = trackingNote,
+                advanceToOutForDelivery = advanceToOutForDelivery
+            )
+            res.onSuccess {
+                if (!advanceToOutForDelivery && trackingNote != null) {
+                    _actionMessage.value = "Tracking en vivo actualizado (${order.orderNumber})."
+                }
+            }.onFailure { err ->
+                _actionMessage.value = unwrapBackendMessage(err, "No se pudo actualizar el seguimiento en vivo.")
             }
         }
     }

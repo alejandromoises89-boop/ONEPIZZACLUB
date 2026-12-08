@@ -77,6 +77,7 @@ class SupabaseRestClient(private val context: Context) {
                     JSONObject().apply {
                         put("fulfillment_type", order.fulfillmentType)
                         put("preparation_mode", order.preparationMode)
+                        put("delivery_fee_pyg", order.deliveryFeePyg)
                         put("source", "android")
                     }
                 )
@@ -215,6 +216,7 @@ class SupabaseRestClient(private val context: Context) {
             bankName = o.optString("bank_name", "Itaú Paraguay"),
             paymentAlias = o.optString("payment_alias", DefaultCatalogDefaults.BOOTSTRAP_ADMIN_EMAIL),
             deliveryCity = o.optString("delivery_city", "Ciudad del Este"),
+            deliveryFeePyg = o.optLong("delivery_fee_pyg", DefaultCatalogDefaults.DEFAULT_DELIVERY_FEE_PYG).coerceAtLeast(0L),
             currency = o.optString("currency", "PYG"),
             acceptingOrders = o.optBoolean("accepting_orders", true),
             treasureCode = o.optString("treasure_code", "PIZZACLUB-ORO"),
@@ -222,6 +224,35 @@ class SupabaseRestClient(private val context: Context) {
             googleReviewUrl = o.optString("google_review_url", DefaultCatalogDefaults.defaultSettings.googleReviewUrl),
             pwaInstallUrl = o.optString("pwa_install_url", DefaultCatalogDefaults.defaultSettings.pwaInstallUrl),
             updatedAtMillis = o.optLong("updated_at_ms", System.currentTimeMillis())
+        )
+    }
+
+    private fun JSONObject.optNullableDouble(key: String): Double? =
+        if (!has(key) || isNull(key)) null else optDouble(key).takeIf { !it.isNaN() }
+
+    private fun JSONObject.optNullableLong(key: String): Long? =
+        if (!has(key) || isNull(key)) null else optLong(key)
+
+    private fun parseOrderStatusTrackerJson(o: JSONObject): OrderStatusTrackerModel {
+        val now = System.currentTimeMillis()
+        return OrderStatusTrackerModel(
+            id = o.optString("id"),
+            orderNumber = o.optString("order_number"),
+            status = o.optString("status", OrderStatus.PENDING_PAYMENT.rawValue),
+            whatsappUnlocked = o.optBoolean("whatsapp_unlocked", false),
+            totalAmountPyg = o.optLong("total_amount_pyg", 0L),
+            fulfillmentType = o.optString("fulfillment_type", FulfillmentType.DELIVERY.rawValue),
+            driverName = o.optString("driver_name").ifBlank { null },
+            driverLat = o.optNullableDouble("driver_lat"),
+            driverLng = o.optNullableDouble("driver_lng"),
+            customerLat = o.optNullableDouble("customer_lat"),
+            customerLng = o.optNullableDouble("customer_lng"),
+            etaMinutes = o.optInt("eta_minutes", 45).coerceIn(1, 180),
+            deliveryProgress = o.optInt("delivery_progress", 0).coerceIn(0, 100),
+            trackingNote = o.optString("tracking_note").ifBlank { null },
+            driverUpdatedAtMillis = o.optNullableLong("driver_updated_at_ms"),
+            createdAt = EpochTimestamp(o.optLong("created_at_ms", now)),
+            updatedAt = EpochTimestamp(o.optLong("updated_at_ms", now))
         )
     }
 
@@ -240,23 +271,29 @@ class SupabaseRestClient(private val context: Context) {
             arr = JSONArray(fallbackBody)
             if (arr.length() == 0) return null
         }
-        val o = arr.getJSONObject(0)
-        return OrderStatusTrackerModel(
-            id = o.optString("id"),
-            orderNumber = o.optString("order_number"),
-            status = o.optString("status", OrderStatus.PENDING_PAYMENT.rawValue),
-            whatsappUnlocked = o.optBoolean("whatsapp_unlocked", false),
-            totalAmountPyg = o.optLong("total_amount_pyg", 0L),
-            fulfillmentType = o.optString("fulfillment_type", FulfillmentType.DELIVERY.rawValue),
-            createdAt = EpochTimestamp(o.optLong("created_at_ms", System.currentTimeMillis())),
-            updatedAt = EpochTimestamp(o.optLong("updated_at_ms", System.currentTimeMillis()))
-        )
+        return parseOrderStatusTrackerJson(arr.getJSONObject(0))
+    }
+
+    suspend fun fetchAllOrderStatuses(): Map<String, OrderStatusTrackerModel> {
+        val cfg = currentConfig()
+        if (!cfg.isConfigured) return emptyMap()
+        val body = execute(baseRequest(cfg, "order_status?select=*&limit=120").get().build())
+        val arr = JSONArray(body)
+        return buildMap {
+            for (i in 0 until arr.length()) {
+                val tracker = parseOrderStatusTrackerJson(arr.getJSONObject(i))
+                if (tracker.id.isNotBlank()) {
+                    put(tracker.id, tracker)
+                }
+            }
+        }
     }
 
     suspend fun fetchAllOrders(): List<OrderEntity> {
         val cfg = currentConfig()
         if (!cfg.isConfigured) return emptyList()
         val body = execute(baseRequest(cfg, "orders?select=*&order=created_at_ms.desc&limit=100").get().build())
+        val trackerMap = runCatching { fetchAllOrderStatuses() }.getOrDefault(emptyMap())
         val arr = JSONArray(body)
         val now = System.currentTimeMillis()
         return buildList {
@@ -268,9 +305,11 @@ class SupabaseRestClient(private val context: Context) {
                     is String -> itemsRaw
                     else -> "[]"
                 }
+                val orderId = o.optString("id")
+                val tracker = trackerMap[orderId]
                 add(
                     OrderEntity(
-                        id = o.optString("id"),
+                        id = orderId,
                         orderNumber = o.optString("order_number"),
                         customerName = o.optString("customer_name"),
                         customerPhone = o.optString("customer_phone"),
@@ -286,6 +325,7 @@ class SupabaseRestClient(private val context: Context) {
                         pickupTime = o.optString("pickup_time").ifBlank { null },
                         itemsJson = itemsJsonStr,
                         subtotalPyg = o.optLong("subtotal_pyg", 0L),
+                        deliveryFeePyg = o.optLong("delivery_fee_pyg", 0L),
                         totalAmountPyg = o.optLong("total_amount_pyg", 0L),
                         status = o.optString("status", OrderStatus.PENDING_PAYMENT.rawValue),
                         whatsappUnlocked = o.optBoolean("whatsapp_unlocked", false),
@@ -297,6 +337,15 @@ class SupabaseRestClient(private val context: Context) {
                         confirmedByAdminId = o.optString("confirmed_by_admin_id").ifBlank { null },
                         confirmedByAdminEmail = o.optString("confirmed_by_admin_email").ifBlank { null },
                         cancellationReason = o.optString("cancellation_reason").ifBlank { null },
+                        driverName = tracker?.driverName,
+                        driverLat = tracker?.driverLat,
+                        driverLng = tracker?.driverLng,
+                        customerLat = tracker?.customerLat,
+                        customerLng = tracker?.customerLng,
+                        etaMinutes = tracker?.etaMinutes ?: 45,
+                        deliveryProgress = tracker?.deliveryProgress ?: 0,
+                        trackingNote = tracker?.trackingNote,
+                        driverUpdatedAtMillis = tracker?.driverUpdatedAtMillis,
                         createdAtMillis = o.optLong("created_at_ms", now),
                         updatedAtMillis = o.optLong("updated_at_ms", now)
                     )
@@ -353,6 +402,7 @@ class SupabaseRestClient(private val context: Context) {
             put("pickup_time", order.pickupTime)
             put("items", JSONArray(order.itemsJson))
             put("subtotal_pyg", order.subtotalPyg)
+            put("delivery_fee_pyg", order.deliveryFeePyg)
             put("total_amount_pyg", order.totalAmountPyg)
             put("status", order.status)
             put("whatsapp_unlocked", order.whatsappUnlocked)
@@ -374,8 +424,9 @@ class SupabaseRestClient(private val context: Context) {
             )
         } catch (e: Exception) {
             val msg = e.message.orEmpty()
-            if (orderObj.has("transfer_receipt_image") && (msg.contains("PGRST204") || msg.contains("transfer_receipt_image"))) {
+            if (msg.contains("PGRST204") || msg.contains("transfer_receipt_image") || msg.contains("delivery_fee_pyg")) {
                 orderObj.remove("transfer_receipt_image")
+                orderObj.remove("delivery_fee_pyg")
                 execute(
                     baseRequest(cfg, "orders")
                         .header("Prefer", "return=minimal")
@@ -393,15 +444,33 @@ class SupabaseRestClient(private val context: Context) {
             put("whatsapp_unlocked", order.whatsappUnlocked)
             put("total_amount_pyg", order.totalAmountPyg)
             put("fulfillment_type", order.fulfillmentType)
+            put("eta_minutes", order.etaMinutes)
+            put("delivery_progress", order.deliveryProgress)
             put("created_at_ms", order.createdAtMillis)
             put("updated_at_ms", order.updatedAtMillis)
         }
-        execute(
-            baseRequest(cfg, "order_status")
-                .header("Prefer", "return=minimal")
-                .post(statusObj.toString().toRequestBody(jsonMediaType))
-                .build()
-        )
+        try {
+            execute(
+                baseRequest(cfg, "order_status")
+                    .header("Prefer", "return=minimal")
+                    .post(statusObj.toString().toRequestBody(jsonMediaType))
+                    .build()
+            )
+        } catch (e: Exception) {
+            val msg = e.message.orEmpty()
+            if (msg.contains("PGRST204") || msg.contains("eta_minutes") || msg.contains("delivery_progress")) {
+                statusObj.remove("eta_minutes")
+                statusObj.remove("delivery_progress")
+                execute(
+                    baseRequest(cfg, "order_status")
+                        .header("Prefer", "return=minimal")
+                        .post(statusObj.toString().toRequestBody(jsonMediaType))
+                        .build()
+                )
+            } else {
+                throw e
+            }
+        }
     }
 
     suspend fun patchOrderAndStatus(
@@ -553,6 +622,7 @@ class SupabaseRestClient(private val context: Context) {
             put("bank_name", settings.bankName)
             put("payment_alias", settings.paymentAlias)
             put("delivery_city", settings.deliveryCity)
+            put("delivery_fee_pyg", settings.deliveryFeePyg)
             put("currency", settings.currency)
             put("accepting_orders", settings.acceptingOrders)
             put("treasure_code", settings.treasureCode)
@@ -561,9 +631,109 @@ class SupabaseRestClient(private val context: Context) {
             put("pwa_install_url", settings.pwaInstallUrl)
             put("updated_at_ms", settings.updatedAtMillis)
         }
+        try {
+            execute(
+                baseRequest(cfg, "business_settings?on_conflict=id")
+                    .header("Prefer", "resolution=merge-duplicates,return=minimal")
+                    .post(obj.toString().toRequestBody(jsonMediaType))
+                    .build()
+            )
+        } catch (e: Exception) {
+            val msg = e.message.orEmpty()
+            if (msg.contains("PGRST204") || msg.contains("delivery_fee_pyg")) {
+                obj.remove("delivery_fee_pyg")
+                execute(
+                    baseRequest(cfg, "business_settings?on_conflict=id")
+                        .header("Prefer", "resolution=merge-duplicates,return=minimal")
+                        .post(obj.toString().toRequestBody(jsonMediaType))
+                        .build()
+                )
+            } else {
+                throw e
+            }
+        }
+    }
+
+    suspend fun patchOrderTrackingTelemetry(
+        orderId: String,
+        driverName: String?,
+        driverLat: Double?,
+        driverLng: Double?,
+        etaMinutes: Int?,
+        deliveryProgress: Int?,
+        trackingNote: String?,
+        driverUpdatedAtMillis: Long
+    ) {
+        val cfg = currentConfig()
+        if (!cfg.isConfigured) return
+        val enc = URLEncoder.encode(orderId, "UTF-8")
+        val patch = JSONObject().apply {
+            if (!driverName.isNullOrBlank()) put("driver_name", driverName.take(80))
+            if (driverLat != null) put("driver_lat", driverLat)
+            if (driverLng != null) put("driver_lng", driverLng)
+            if (etaMinutes != null) put("eta_minutes", etaMinutes.coerceIn(1, 180))
+            if (deliveryProgress != null) put("delivery_progress", deliveryProgress.coerceIn(0, 100))
+            if (trackingNote != null) put("tracking_note", trackingNote.take(180))
+            put("driver_updated_at_ms", driverUpdatedAtMillis)
+            put("updated_at_ms", driverUpdatedAtMillis)
+        }
         execute(
-            baseRequest(cfg, "business_settings?on_conflict=id")
-                .header("Prefer", "resolution=merge-duplicates,return=minimal")
+            baseRequest(cfg, "order_status?id=eq.$enc")
+                .header("Prefer", "return=minimal")
+                .patch(patch.toString().toRequestBody(jsonMediaType))
+                .build()
+        )
+    }
+
+    suspend fun fetchDeliveryMessages(orderId: String): List<DeliveryMessageEntity> {
+        val cfg = currentConfig()
+        if (!cfg.isConfigured) return emptyList()
+        val enc = URLEncoder.encode(orderId, "UTF-8")
+        val body = try {
+            execute(
+                baseRequest(cfg, "delivery_messages?order_id=eq.$enc&select=*&order=created_at_ms.asc&limit=100")
+                    .get()
+                    .build()
+            )
+        } catch (e: Exception) {
+            if (e.message.orEmpty().contains("PGRST205")) return emptyList()
+            throw e
+        }
+        val arr = JSONArray(body)
+        val now = System.currentTimeMillis()
+        return buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                add(
+                    DeliveryMessageEntity(
+                        id = o.optString("id"),
+                        orderId = o.optString("order_id"),
+                        orderNumber = o.optString("order_number"),
+                        senderRole = o.optString("sender_role", "CUSTOMER"),
+                        senderName = o.optString("sender_name"),
+                        message = o.optString("message"),
+                        createdAtMillis = o.optLong("created_at_ms", now)
+                    )
+                )
+            }
+        }
+    }
+
+    suspend fun insertDeliveryMessage(message: DeliveryMessageEntity) {
+        val cfg = currentConfig()
+        if (!cfg.isConfigured) return
+        val obj = JSONObject().apply {
+            put("id", message.id)
+            put("order_id", message.orderId)
+            put("order_number", message.orderNumber)
+            put("sender_role", message.senderRole)
+            put("sender_name", message.senderName)
+            put("message", message.message)
+            put("created_at_ms", message.createdAtMillis)
+        }
+        execute(
+            baseRequest(cfg, "delivery_messages")
+                .header("Prefer", "return=minimal")
                 .post(obj.toString().toRequestBody(jsonMediaType))
                 .build()
         )

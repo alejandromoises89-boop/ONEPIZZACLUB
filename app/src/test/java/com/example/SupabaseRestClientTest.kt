@@ -163,4 +163,56 @@ class SupabaseRestClientTest {
             com.example.data.instagramProfileUrl("  onepizzaclub.cde  ")
         )
     }
+
+    @Test
+    fun whatsappOrderMessageShowsSeparateDeliveryFeeBreakdown() {
+        val msg = com.example.data.buildWhatsAppOrderMessage(
+            orderNumber = "PC-261208-9001",
+            customerName = "Lucas",
+            customerPhone = "0981112233",
+            items = listOf(
+                com.example.data.OrderLineItem(
+                    productId = "pepperoni",
+                    productName = "Pepperoni",
+                    unitPricePyg = 50_000L,
+                    quantity = 2L,
+                    lineTotalPyg = 100_000L
+                )
+            ),
+            preparationMode = "Lista para comer",
+            fulfillmentType = FulfillmentType.DELIVERY.rawValue,
+            neighborhood = "Área 1",
+            streetAndNumber = "Av. Paraná 120",
+            deliveryReference = "Portón negro",
+            googleMapsLink = "",
+            pickupDate = "",
+            pickupTime = "",
+            desiredDate = "Hoy",
+            additionalInstructions = "",
+            totalAmountPyg = 110_000L,
+            paymentStatusLabel = "Confirmado",
+            paymentMethod = PaymentMethod.BANK_TRANSFER.rawValue,
+            deliveryFeePyg = 10_000L
+        )
+        assertTrue(msg.contains("Subtotal pizzas: Gs. 100.000"))
+        assertTrue(msg.contains("Costo de delivery (aparte): Gs. 10.000"))
+        assertTrue(msg.contains("Delivery (costo aparte): Gs. 10.000"))
+        assertTrue(msg.contains("*Total:* Gs. 110.000"))
+    }
+
+    @Test
+    fun liveCountdownUsesDynamicEtaMinutesAndTrackingNote() {
+        val nowMs = 1_700_000_000_000L
+        val outForDeliveryText = formatOrderCountdownLabel(
+            status = OrderStatus.OUT_FOR_DELIVERY,
+            fulfillmentType = FulfillmentType.DELIVERY,
+            stageStartedAtMillis = nowMs,
+            nowMillis = nowMs,
+            etaMinutes = 25,
+            trackingNote = "En Av. Paraná"
+        )
+        assertTrue(outForDeliveryText.contains("25:00"))
+        assertTrue(outForDeliveryText.contains("En Av. Paraná"))
+        assertTrue(outForDeliveryText.contains("Moto en camino"))
+    }
 }

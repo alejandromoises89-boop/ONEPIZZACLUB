@@ -305,6 +305,7 @@ fun AdminSettingsAndAuditTab(
     var whatsapp by remember(settings) { mutableStateOf(settings.whatsappNumber) }
     var bankName by remember(settings) { mutableStateOf(settings.bankName) }
     var paymentAlias by remember(settings) { mutableStateOf(settings.paymentAlias) }
+    var deliveryFeeText by remember(settings) { mutableStateOf(settings.deliveryFeePyg.toString()) }
     var acceptingOrders by remember(settings) { mutableStateOf(settings.acceptingOrders) }
     var treasureCode by remember(settings) { mutableStateOf(settings.treasureCode) }
     var treasureReward by remember(settings) { mutableStateOf(settings.treasureReward) }
@@ -383,6 +384,17 @@ fun AdminSettingsAndAuditTab(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedTextField(
+                        value = deliveryFeeText,
+                        onValueChange = { deliveryFeeText = it.filter { ch -> ch.isDigit() }.take(7) },
+                        label = { Text("Costo de delivery aparte (PYG)") },
+                        placeholder = { Text("10000") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("admin_delivery_fee_input")
+                    )
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     Text("Premio Sorpresa (QR en la caja)", style = MaterialTheme.typography.titleSmall)
                     OutlinedTextField(
@@ -444,6 +456,8 @@ fun AdminSettingsAndAuditTab(
                                     whatsappNumber = whatsapp,
                                     bankName = bankName,
                                     paymentAlias = paymentAlias,
+                                    deliveryFeePyg = deliveryFeeText.toLongOrNull()?.coerceAtLeast(0L)
+                                        ?: settings.deliveryFeePyg,
                                     acceptingOrders = acceptingOrders,
                                     treasureCode = treasureCode.trim().uppercase()
                                         .ifBlank { DefaultCatalogDefaults.defaultSettings.treasureCode },

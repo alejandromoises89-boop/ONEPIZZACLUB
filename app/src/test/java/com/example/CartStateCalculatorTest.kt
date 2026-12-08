@@ -72,4 +72,21 @@ class CartStateCalculatorTest {
             CartStateCalculator.computeSubtotalPyg(items, com.example.data.FulfillmentType.PICKUP)
         )
     }
+
+    @Test
+    fun deliveryFeeIsChargedSeparatelyForDeliveryAndZeroForPickup() {
+        val customSettings = com.example.data.BusinessSettingsModel(deliveryFeePyg = 12_000L)
+        assertEquals(
+            10_000L,
+            DefaultCatalogDefaults.deliveryFeeFor(com.example.data.FulfillmentType.DELIVERY)
+        )
+        assertEquals(
+            12_000L,
+            DefaultCatalogDefaults.deliveryFeeFor(com.example.data.FulfillmentType.DELIVERY, customSettings)
+        )
+        assertEquals(
+            0L,
+            DefaultCatalogDefaults.deliveryFeeFor(com.example.data.FulfillmentType.PICKUP, customSettings)
+        )
+    }
 }

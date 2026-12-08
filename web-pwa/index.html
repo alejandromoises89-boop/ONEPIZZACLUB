@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>OnePizza Club | Pizzas Artesanales en Ciudad del Este — Pedido Online Sin Registro</title>
-  <meta name="description" content="OnePizza Club en Ciudad del Este, Alto Paraná, Paraguay. Pedí Pepperoni, Mozzarella, Cuatro Quesos o Pollo Catupiri: Gs. 50.000 para llevar (sin costo extra de delivery) o Gs. 40.000 retirando en el local." />
+  <meta name="description" content="OnePizza Club en Ciudad del Este, Alto Paraná, Paraguay. Pedí Pepperoni, Mozzarella, Cuatro Quesos o Pollo Catupiri: Gs. 50.000 para llevar (+ delivery aparte) o Gs. 40.000 retirando en el local." />
   <meta name="keywords" content="OnePizza Club, Pizza Club Ciudad del Este, pizza artesanal Alto Paraná, delivery pizza Ciudad del Este, masa madre, promo pizza gratis" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://gen-lang-client-0684931110.web.app/" />
@@ -15,13 +15,13 @@
   <meta property="og:site_name" content="OnePizza Club Ciudad del Este" />
   <meta property="og:url" content="https://gen-lang-client-0684931110.web.app/" />
   <meta property="og:title" content="OnePizza Club — Pizzas Artesanales en Ciudad del Este" />
-  <meta property="og:description" content="Pedí online sin registrarte: Gs. 50.000 para llevar (sin costo extra de delivery) o Gs. 40.000 retirando en local. Cada 10 pizzas = 1 GRATIS comprando +1." />
+  <meta property="og:description" content="Pedí online sin registrarte: Gs. 50.000 para llevar (+ delivery aparte) o Gs. 40.000 retirando en local. Seguimiento en vivo de la moto y chat directo." />
   <meta property="og:image" content="https://gen-lang-client-0684931110.web.app/img_hero_pizzeria.jpg" />
 
   <!-- Twitter / WhatsApp Link Preview -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="OnePizza Club — Ciudad del Este" />
-  <meta name="twitter:description" content="Pizzas artesanales de masa madre: Gs. 50.000 para llevar (sin delivery extra) o Gs. 40.000 retirando en local." />
+  <meta name="twitter:description" content="Pizzas artesanales de masa madre: Gs. 50.000 para llevar (+ delivery aparte) o Gs. 40.000 retirando en local." />
   <meta name="twitter:image" content="https://gen-lang-client-0684931110.web.app/img_hero_pizzeria.jpg" />
 
   <!-- iPhone / iOS Home Screen Web App + Android PWA -->
@@ -452,6 +452,75 @@
     .star-btn.active {
       background: var(--gold); border-color: var(--dark); color: var(--dark);
     }
+    .moto-card {
+      background: linear-gradient(155deg, #171411 0%, #271913 100%);
+      color: #fff; border-radius: 22px; padding: 16px; margin-bottom: 14px;
+      border: 1.5px solid rgba(231, 173, 72, 0.45);
+      box-shadow: 0 10px 26px rgba(23, 20, 17, 0.18);
+    }
+    .moto-road-box {
+      position: relative; height: 88px; border-radius: 16px;
+      background: #1F1612; border: 1px solid rgba(255,255,255,0.10);
+      padding: 10px 22px; margin: 12px 0; overflow: hidden;
+    }
+    .moto-road-line {
+      position: absolute; left: 26px; right: 26px; top: 44px; height: 6px;
+      border-radius: 999px;
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,0.28) 0 12px, transparent 12px 22px);
+    }
+    .moto-road-fill {
+      position: absolute; left: 26px; top: 44px; height: 6px;
+      border-radius: 999px; background: var(--primary);
+      transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .moto-road-fill.live { background: #25D366; }
+    .moto-endpoint {
+      position: absolute; top: 39px; width: 15px; height: 15px; border-radius: 999px;
+      background: var(--gold); border: 2px solid #171411;
+    }
+    .moto-endpoint.end { right: 20px; background: rgba(255,255,255,0.75); }
+    .moto-marker {
+      position: absolute; top: 24px; transform: translateX(-50%);
+      width: 40px; height: 40px; border-radius: 999px;
+      background: var(--primary); border: 2.5px solid #fff;
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+      box-shadow: 0 0 0 0 rgba(231, 173, 72, 0.65);
+      animation: pulseDot 1.6s infinite;
+      transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .moto-marker.live { background: #1F8A4C; }
+    .moto-labels {
+      position: absolute; left: 16px; right: 16px; bottom: 8px;
+      display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; opacity: 0.85;
+    }
+    .chat-card {
+      background: var(--surface); border-radius: 20px; padding: 16px; margin-bottom: 14px;
+      border: 1.5px solid rgba(23, 20, 17, 0.08);
+    }
+    .chat-messages {
+      background: #F5F1E9; border-radius: 14px; padding: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: 250px; overflow-y: auto; margin: 10px 0;
+    }
+    .chat-bubble {
+      max-width: 82%; padding: 8px 12px; border-radius: 14px; font-size: 13px; line-height: 1.4;
+    }
+    .chat-bubble.self {
+      align-self: flex-end; background: var(--primary); color: #fff;
+    }
+    .chat-bubble.driver {
+      align-self: flex-start; background: var(--gold-soft); color: #3E2904; border: 1px solid rgba(231,173,72,0.55);
+    }
+    .chat-quick-row {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px;
+    }
+    .chat-chip {
+      border: 1px solid var(--outline); background: #fff; color: var(--dark);
+      border-radius: 999px; padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .chat-compose {
+      display: flex; gap: 8px; align-items: center;
+    }
   </style>
 </head>
 <body>
@@ -550,16 +619,16 @@
 
       <div class="mode-grid" style="margin-top:-4px">
         <button class="mode-card active" id="fulfill-delivery" onclick="setFulfillmentMode('DELIVERY')">
-          <strong>🛵 Para llevar · Gs. 50.000</strong>
-          <div style="font-size:12px;color:var(--muted);margin-top:4px">Envío sin costo extra de delivery.</div>
+          <strong>🛵 Delivery · Gs. 50.000</strong>
+          <div id="fulfill-delivery-sub" style="font-size:12px;color:var(--primary);font-weight:700;margin-top:4px">Costo de delivery aparte: Gs. 10.000</div>
         </button>
         <button class="mode-card" id="fulfill-pickup" onclick="setFulfillmentMode('PICKUP')">
           <strong>🏪 Retirar en local · Gs. 40.000</strong>
-          <div style="font-size:12px;color:var(--wa);font-weight:700;margin-top:4px">Ahorrás Gs. 10.000 por pizza.</div>
+          <div style="font-size:12px;color:var(--wa);font-weight:700;margin-top:4px">Delivery Gs. 0 · Ahorrás Gs. 10.000 c/u.</div>
         </button>
       </div>
 
-      <h2 id="catalog-heading" style="margin:0 0 12px;font-size:20px">Nuestros Sabores · Para llevar Gs. 50.000 · Retiro Gs. 40.000</h2>
+      <h2 id="catalog-heading" style="margin:0 0 12px;font-size:20px">Nuestros Sabores · Delivery Gs. 50.000 (+ envío) · Retiro Gs. 40.000</h2>
       <div id="catalog-list" class="catalog-grid"></div>
     </main>
 
@@ -608,11 +677,19 @@
         <button class="qty-btn" onclick="closeCheckoutModal()">✕</button>
       </div>
       <div id="checkout-summary-box" class="card" style="background:#FFF8EE;border:1.5px solid var(--gold);margin-bottom:12px;padding:12px">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <div id="checkout-items-preview" style="font-size:12px;color:var(--muted);margin-bottom:8px"></div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--dark);margin-bottom:4px">
+          <span>Subtotal pizzas</span>
+          <strong id="checkout-subtotal-preview">Gs. 0</strong>
+        </div>
+        <div id="checkout-delivery-row" style="display:flex;justify-content:space-between;font-size:13px;color:var(--primary);margin-bottom:6px">
+          <span>🛵 Delivery (costo aparte)</span>
+          <strong id="checkout-delivery-preview">Gs. 10.000</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid rgba(231,173,72,0.45);padding-top:6px">
           <strong style="font-size:14px">Total del pedido</strong>
           <strong id="checkout-total-preview" style="font-size:17px;color:var(--primary)">Gs. 0</strong>
         </div>
-        <div id="checkout-items-preview" style="font-size:12px;color:var(--muted);margin-top:4px"></div>
       </div>
 
       <!-- Premio 10+1 (1 Pizza GRATIS comprando +1) -->
@@ -638,8 +715,8 @@
       <input class="field" id="cust-name" placeholder="Nombre completo *" />
       <input class="field" id="cust-phone" placeholder="Teléfono de contacto (Ej: 0981...) *" />
       <select class="field" id="cust-fulfillment" onchange="toggleFulfillment()">
-        <option value="DELIVERY">Para llevar / Delivery — Gs. 50.000 c/u (sin costo extra de delivery)</option>
-        <option value="PICKUP">Retiro en local — Gs. 40.000 c/u (ahorrás Gs. 10.000 por pizza)</option>
+        <option id="opt-fulfill-delivery" value="DELIVERY">Para llevar / Delivery — Gs. 50.000 c/u (+ Gs. 10.000 envío)</option>
+        <option value="PICKUP">Retiro en local — Gs. 40.000 c/u (Delivery Gs. 0)</option>
       </select>
       <div id="delivery-fields">
         <input class="field" id="cust-neighborhood" placeholder="Barrio *" />
@@ -792,6 +869,7 @@
   <script type="module">
     const STORAGE_KEY = "pizza_club_order_history_v1";
     const POINTS_KEY = "pizza_club_points_v1";
+    const DELIVERY_MESSAGES_KEY = "pizza_club_delivery_messages_v1";
     const DB_CONFIG_OVERRIDE_KEY = "pizza_club_db_config_v1";
     const SYSTEM_LOGS_KEY = "pizza_club_system_logs_v1";
     const NOTIFIED_TRANSITIONS_KEY = "pizza_club_notified_transitions_v1";
@@ -880,6 +958,7 @@
       whatsappNumber: "59593551936",
       bankName: "Itaú Paraguay",
       paymentAlias: "alejandromoises89@gmail.com",
+      deliveryFeePyg: 10000,
       treasureCode: "PIZZACLUB-ORO",
       treasureReward: "Dip Artesanal + 10% OFF en tu próxima pizza",
       googleReviewUrl: "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay"
@@ -912,6 +991,7 @@
       const igDisplay = formatInstagramDisplay(BUSINESS_SETTINGS.instagramHandle);
       const igUrl = resolveInstagramUrl(BUSINESS_SETTINGS.instagramHandle);
       const waNum = String(BUSINESS_SETTINGS.whatsappNumber || "59593551936").replace(/\D/g, "") || "59593551936";
+      const deliveryFeeLabel = fmt(getDeliveryFee("DELIVERY"));
 
       const titleEl = document.getElementById("brand-hero-title");
       if (titleEl) titleEl.textContent = brand;
@@ -930,6 +1010,10 @@
       if (waLink) {
         waLink.href = `https://wa.me/${waNum}?text=${encodeURIComponent(`¡Hola ${brand}! Te escribo desde la app 🍕`)}`;
       }
+      const delSub = document.getElementById("fulfill-delivery-sub");
+      if (delSub) delSub.textContent = `Costo de delivery aparte: ${deliveryFeeLabel}`;
+      const delOpt = document.getElementById("opt-fulfill-delivery");
+      if (delOpt) delOpt.textContent = `Para llevar / Delivery — Gs. 50.000 c/u (+ ${deliveryFeeLabel} envío)`;
     }
     let prepMode = "Lista para comer";
     let fulfillmentMode = "DELIVERY";
@@ -937,6 +1021,11 @@
     function getEffectiveUnitPrice(basePrice, targetFulfillment = fulfillmentMode) {
       const base = Math.max(0, Number(basePrice ?? 50000));
       return targetFulfillment === "PICKUP" ? Math.max(0, base - PICKUP_DISCOUNT_PYG) : base;
+    }
+    function getDeliveryFee(targetFulfillment = fulfillmentMode) {
+      return targetFulfillment === "DELIVERY"
+        ? Math.max(0, Number(BUSINESS_SETTINGS.deliveryFeePyg ?? 10000))
+        : 0;
     }
     const cart = {};
     let selectedHistoryOrderId = null;
@@ -1520,6 +1609,7 @@
                 postgres_changes: [
                   { event: "UPDATE", schema: "public", table: "order_status" },
                   { event: "INSERT", schema: "public", table: "order_status" },
+                  { event: "INSERT", schema: "public", table: "delivery_messages" },
                   { event: "UPDATE", schema: "public", table: "inventory" },
                   { event: "INSERT", schema: "public", table: "inventory" },
                   { event: "UPDATE", schema: "public", table: "products" },
@@ -1551,8 +1641,17 @@
             if (msg?.event === "postgres_changes") {
               if ((table === "inventory" || table === "products" || table === "business_settings")) {
                 refreshCatalogStockFromSupabase();
+              } else if (table === "delivery_messages" && record?.order_id) {
+                mergeDeliveryMessages(record.order_id, [record]);
+                if (record.sender_role === "DRIVER") {
+                  playOrderAlertSound();
+                  showToast(`🛵 ${record.sender_name || "Repartidor"}: ${String(record.message || "").slice(0, 60)}`);
+                }
+                if (record.order_id === selectedHistoryOrderId) {
+                  renderOrderHistory();
+                }
               } else if (record?.id && record?.status) {
-                updateOrderStatusInHistory(record.id, record.status, record.whatsapp_unlocked);
+                updateOrderStatusInHistory(record.id, record.status, record.whatsapp_unlocked, record);
               }
             }
           } catch {
@@ -1588,7 +1687,7 @@
       renderOrderHistory();
     }
 
-    function updateOrderStatusInHistory(orderId, status, whatsappUnlocked) {
+    function updateOrderStatusInHistory(orderId, status, whatsappUnlocked, trackingRow = null) {
       const list = loadOrders();
       let changed = false;
       let triggeredTransition = null;
@@ -1607,7 +1706,20 @@
           whatsappUnlocked: Boolean(whatsappUnlocked),
           cloudSynced: true,
           stageStartedAtIso,
-          lastCheckedIso: nowIso
+          lastCheckedIso: nowIso,
+          driverName: trackingRow?.driver_name ?? order.driverName ?? null,
+          driverLat: trackingRow?.driver_lat !== undefined && trackingRow?.driver_lat !== null
+            ? Number(trackingRow.driver_lat)
+            : (order.driverLat ?? null),
+          driverLng: trackingRow?.driver_lng !== undefined && trackingRow?.driver_lng !== null
+            ? Number(trackingRow.driver_lng)
+            : (order.driverLng ?? null),
+          etaMinutes: trackingRow?.eta_minutes ? Number(trackingRow.eta_minutes) : (order.etaMinutes || 45),
+          deliveryProgress: trackingRow?.delivery_progress !== undefined && trackingRow?.delivery_progress !== null
+            ? Number(trackingRow.delivery_progress)
+            : (order.deliveryProgress ?? 0),
+          trackingNote: trackingRow?.tracking_note ?? order.trackingNote ?? null,
+          driverUpdatedAtMs: trackingRow?.driver_updated_at_ms ? Number(trackingRow.driver_updated_at_ms) : (order.driverUpdatedAtMs ?? null)
         };
         if (prevStatus !== nextStatus && ALERT_MILESTONE_STATUSES.has(nextStatus)) {
           triggeredTransition = { order: updatedOrder, prevStatus, nextStatus };
@@ -1627,17 +1739,109 @@
       }
     }
 
+    function readAllDeliveryMessagesMap() {
+      try {
+        const raw = localStorage.getItem(DELIVERY_MESSAGES_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function loadDeliveryMessages(orderId) {
+      const all = readAllDeliveryMessagesMap();
+      const arr = all[orderId];
+      return Array.isArray(arr) ? arr.slice().sort((a, b) => Number(a.createdAtMs || 0) - Number(b.createdAtMs || 0)) : [];
+    }
+
+    function mergeDeliveryMessages(orderId, rows) {
+      if (!orderId || !Array.isArray(rows) || rows.length === 0) return loadDeliveryMessages(orderId);
+      const all = readAllDeliveryMessagesMap();
+      const existing = Array.isArray(all[orderId]) ? all[orderId] : [];
+      const byId = new Map(existing.map((m) => [m.id, m]));
+      rows.forEach((r) => {
+        const id = r.id || `msg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        byId.set(id, {
+          id,
+          orderId: r.order_id || r.orderId || orderId,
+          orderNumber: r.order_number || r.orderNumber || "",
+          senderRole: r.sender_role || r.senderRole || "CUSTOMER",
+          senderName: r.sender_name || r.senderName || "",
+          message: r.message || "",
+          createdAtMs: Number(r.created_at_ms || r.createdAtMs || Date.now())
+        });
+      });
+      const merged = Array.from(byId.values()).sort((a, b) => a.createdAtMs - b.createdAtMs).slice(-60);
+      all[orderId] = merged;
+      try {
+        localStorage.setItem(DELIVERY_MESSAGES_KEY, JSON.stringify(all));
+      } catch {
+        // Ignore quota error
+      }
+      return merged;
+    }
+
+    async function fetchOrderDeliveryMessages(orderId) {
+      if (!supabaseCfg || !orderId) return loadDeliveryMessages(orderId);
+      try {
+        const rows = await sbFetch(`delivery_messages?order_id=eq.${encodeURIComponent(orderId)}&order=created_at_ms.asc&limit=50`);
+        if (Array.isArray(rows)) {
+          return mergeDeliveryMessages(orderId, rows);
+        }
+      } catch {
+        // Table might not exist yet before SQL migration
+      }
+      return loadDeliveryMessages(orderId);
+    }
+
+    window.sendCustomerDeliveryMessage = async function (orderId, quickMessage = null) {
+      const orders = loadOrders();
+      const order = orders.find((o) => o.orderId === orderId);
+      if (!order) return;
+      const inputEl = document.getElementById("delivery-chat-input");
+      const text = String(quickMessage !== null ? quickMessage : (inputEl?.value || "")).trim().slice(0, 400);
+      if (!text) return;
+      if (quickMessage === null && inputEl) inputEl.value = "";
+
+      const nowMs = Date.now();
+      const msgPayload = {
+        id: "msg_" + nowMs.toString(36) + "_" + Math.random().toString(36).slice(2, 7),
+        order_id: orderId,
+        order_number: order.orderNumber,
+        sender_role: "CUSTOMER",
+        sender_name: order.customerName || "Cliente",
+        message: text,
+        created_at_ms: nowMs
+      };
+      mergeDeliveryMessages(orderId, [msgPayload]);
+      renderOrderHistory();
+      if (supabaseCfg) {
+        try {
+          await sbFetch("delivery_messages", {
+            method: "POST",
+            headers: { Prefer: "return=minimal" },
+            body: JSON.stringify(msgPayload)
+          });
+        } catch (err) {
+          recordSystemLog("WARN", "Tienda (Chat Delivery)", `No se pudo enviar mensaje en ${order.orderNumber}`, err, "delivery_messages");
+        }
+      }
+    };
+
     function formatOrderCountdown(order, nowMs) {
       const status = order?.status || "PENDING_PAYMENT";
       const isDelivery = order?.fulfillmentType === "DELIVERY";
+      const etaMins = Math.max(1, Math.min(180, Number(order?.etaMinutes || 45)));
+      const noteSuffix = order?.trackingNote ? ` · ${order.trackingNote}` : "";
       const durationMins =
         (status === "PAYMENT_CONFIRMED" || status === "PREPARING" || status === "OUT_FOR_DELIVERY")
-          ? 45
+          ? etaMins
           : 0;
 
       if (durationMins === 0) {
         if (status === "PENDING_PAYMENT") {
-          return "⏱️ Demora estimada en vivo: 45 min";
+          return `⏱️ Demora estimada en vivo: ${etaMins} min`;
         }
         if (status === "READY_FOR_PICKUP") return "🏪 ¡Listo para retirar ahora en el local!";
         if (status === "COMPLETED") return "🍕 Pedido entregado · ¡Buen provecho!";
@@ -1649,20 +1853,20 @@
       const safeStart = Number.isFinite(parsedStart) ? Math.min(parsedStart, nowMs) : nowMs;
       const remSec = Math.max(0, Math.floor((safeStart + durationMins * 60000 - nowMs) / 1000));
       if (remSec === 0) {
-        if (status === "OUT_FOR_DELIVERY") return "🛵 Llegando en instantes";
-        if (status === "PREPARING") return "🔥 Saliendo del horno en instantes";
-        return isDelivery ? "⏱️ Entrega en instantes" : "⏱️ Listo de un momento a otro";
+        if (status === "OUT_FOR_DELIVERY") return `🛵 Llegando en instantes${noteSuffix}`;
+        if (status === "PREPARING") return `🔥 Saliendo del horno en instantes${noteSuffix}`;
+        return isDelivery ? `⏱️ Entrega en instantes${noteSuffix}` : `⏱️ Listo de un momento a otro${noteSuffix}`;
       }
 
       const mm = String(Math.floor(remSec / 60)).padStart(2, "0");
       const ss = String(remSec % 60).padStart(2, "0");
       const mmss = `${mm}:${ss}`;
       if (status === "PAYMENT_CONFIRMED") {
-        return isDelivery ? `⏱️ Demora en vivo · Entrega ${mmss}` : `⏱️ Demora en vivo · Retiro ${mmss}`;
+        return (isDelivery ? `⏱️ Demora en vivo · Entrega ${mmss}` : `⏱️ Demora en vivo · Retiro ${mmss}`) + noteSuffix;
       }
-      if (status === "PREPARING") return `🔥 Demora en vivo · Listo en ${mmss}`;
-      if (status === "OUT_FOR_DELIVERY") return `🛵 Demora en vivo · Llega en ${mmss}`;
-      return `⏱️ ${mmss}`;
+      if (status === "PREPARING") return `🔥 Demora en vivo · Listo en ${mmss}${noteSuffix}`;
+      if (status === "OUT_FOR_DELIVERY") return `🛵 Demora en vivo · Llega en ${mmss}${noteSuffix}`;
+      return `⏱️ ${mmss}${noteSuffix}`;
     }
 
     function tickOrderCountdowns() {
@@ -1693,8 +1897,10 @@
 
     function buildWhatsAppMessage(order) {
       const lines = (order.items || []).map((it) => `• ${it.quantity}x ${it.productName} (${fmt(it.lineTotalPyg)})`);
+      const deliveryFee = Number(order.deliveryFeePyg || 0);
+      const subtotalPyg = Number(order.subtotalPyg ?? Math.max(0, Number(order.totalAmountPyg || 0) - deliveryFee));
       const fulfillmentLine = order.fulfillmentType === "DELIVERY"
-        ? `Modalidad: Para llevar / Delivery sin costo extra (${order.neighborhood || ""}, ${order.streetAndNumber || ""})`
+        ? `Modalidad: Para llevar / Delivery (${order.neighborhood || ""}, ${order.streetAndNumber || ""})${deliveryFee > 0 ? `\nCosto de delivery (aparte): ${fmt(deliveryFee)}` : ""}`
         : `Modalidad: Retiro en local (${order.pickupTime || "a coordinar"})`;
       const paymentParts = [
         `Pago: ${formatPaymentMethodLabel(order.paymentMethod)} (${order.paymentBank || BUSINESS_SETTINGS.bankName})`
@@ -1704,9 +1910,10 @@
       const notesLine = order.additionalInstructions
         ? `\nInstrucciones / Alérgenos: ${order.additionalInstructions}`
         : "";
+      const feeSummaryLine = deliveryFee > 0 ? `\nSubtotal pizzas: ${fmt(subtotalPyg)}\nDelivery (costo aparte): ${fmt(deliveryFee)}` : "";
       const meta = STATUS_META[order.status] || STATUS_META.PENDING_PAYMENT;
       const brandUpper = (BUSINESS_SETTINGS.brandName || "OnePizza Club").trim().toUpperCase();
-      return `*${brandUpper} - ${order.orderNumber}*\nEstado: ${meta.label}\nCliente: ${order.customerName} (${order.customerPhone})\n${paymentParts.join(" · ")}\nPreparación: ${order.preparationMode}\n${fulfillmentLine}${notesLine}\n${lines.join("\n")}\nTotal: ${fmt(order.totalAmountPyg)}\n\n✨ ¡Muchas gracias por tu preferencia!\n🎁 *P.D.:* Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).`;
+      return `*${brandUpper} - ${order.orderNumber}*\nEstado: ${meta.label}\nCliente: ${order.customerName} (${order.customerPhone})\n${paymentParts.join(" · ")}\nPreparación: ${order.preparationMode}\n${fulfillmentLine}${notesLine}\n${lines.join("\n")}${feeSummaryLine}\nTotal: ${fmt(order.totalAmountPyg)}\n\n✨ ¡Muchas gracias por tu preferencia!\n🎁 *P.D.:* Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).`;
     }
 
     window.switchView = function (view) {
@@ -1761,7 +1968,7 @@
                 <div style="font-weight:800;font-size:17px;color:var(--primary)">${fmt(getEffectiveUnitPrice(p.price, fulfillmentMode))}</div>
                 <small style="color:var(--muted)">${fulfillmentMode === "PICKUP"
                   ? `Retiro en local · Para llevar ${fmt(p.price)}`
-                  : `Para llevar (sin delivery) · Retiro ${fmt(getEffectiveUnitPrice(p.price, "PICKUP"))}`}</small>
+                  : `Delivery aparte (+${fmt(getDeliveryFee("DELIVERY"))}) · Retiro ${fmt(getEffectiveUnitPrice(p.price, "PICKUP"))}`}</small>
               </div>
               <div class="qty-controls">
                 <button class="qty-btn" aria-label="Quitar ${escapeHtml(p.name)}" onclick="updateQty('${escapeHtml(p.id)}', -1)" ${q === 0 ? "disabled" : ""}>−</button>
@@ -1773,8 +1980,10 @@
         </article>`;
       }).join("");
       const totalQty = Object.values(cart).reduce((a, b) => a + b, 0);
-      const totalPyg = PRODUCTS.reduce((s, p) => s + (cart[p.id] || 0) * getEffectiveUnitPrice(p.price, fulfillmentMode), 0);
-      document.getElementById("cart-count").textContent = `${totalQty} ${totalQty === 1 ? "pizza" : "pizzas"} · ${fulfillmentMode === "PICKUP" ? "Retiro en local" : "Para llevar"}`;
+      const subtotalPyg = PRODUCTS.reduce((s, p) => s + (cart[p.id] || 0) * getEffectiveUnitPrice(p.price, fulfillmentMode), 0);
+      const delFeePyg = totalQty > 0 ? getDeliveryFee(fulfillmentMode) : 0;
+      const totalPyg = subtotalPyg + delFeePyg;
+      document.getElementById("cart-count").textContent = `${totalQty} ${totalQty === 1 ? "pizza" : "pizzas"} · ${fulfillmentMode === "PICKUP" ? "Retiro en local" : `Delivery (+${fmt(delFeePyg)} aparte)`}`;
       document.getElementById("cart-total").textContent = fmt(totalPyg);
       const onMenu = document.getElementById("view-menu").style.display !== "none";
       document.getElementById("cart-bar").classList.toggle("show", onMenu && totalQty > 0);
@@ -1936,13 +2145,21 @@
       const selected = PRODUCTS.filter((p) => (cart[p.id] || 0) > 0);
       const activeFulfill = document.getElementById("cust-fulfillment")?.value || fulfillmentMode;
       const paidPizzas = selected.reduce((s, p) => s + (cart[p.id] || 0), 0);
-      const total = selected.reduce((s, p) => s + (cart[p.id] || 0) * getEffectiveUnitPrice(p.price, activeFulfill), 0);
+      const subtotal = selected.reduce((s, p) => s + (cart[p.id] || 0) * getEffectiveUnitPrice(p.price, activeFulfill), 0);
+      const deliveryFee = paidPizzas > 0 ? getDeliveryFee(activeFulfill) : 0;
+      const total = subtotal + deliveryFee;
+      const subtotalEl = document.getElementById("checkout-subtotal-preview");
+      const delRowEl = document.getElementById("checkout-delivery-row");
+      const delEl = document.getElementById("checkout-delivery-preview");
       const totalEl = document.getElementById("checkout-total-preview");
       const itemsEl = document.getElementById("checkout-items-preview");
       const applyFree = document.getElementById("checkout-apply-free-pizza")?.checked && paidPizzas >= 1;
       const freeFlavorId = document.getElementById("checkout-free-pizza-flavor")?.value;
       const freeProduct = PRODUCTS.find((p) => p.id === freeFlavorId) || PRODUCTS[0];
 
+      if (subtotalEl) subtotalEl.textContent = fmt(subtotal);
+      if (delRowEl) delRowEl.style.display = deliveryFee > 0 ? "flex" : "none";
+      if (delEl) delEl.textContent = fmt(deliveryFee);
       if (totalEl) totalEl.textContent = fmt(total);
       if (itemsEl) {
         const parts = selected.map((p) => `${cart[p.id]}x ${p.name} (${fmt(getEffectiveUnitPrice(p.price, activeFulfill))})`);
@@ -2083,7 +2300,9 @@
         }
       }
 
-      const total = items.reduce((s, x) => s + x.lineTotalPyg, 0);
+      const subtotal = items.reduce((s, x) => s + x.lineTotalPyg, 0);
+      const deliveryFee = getDeliveryFee(fulfillment);
+      const total = subtotal + deliveryFee;
       const now = new Date();
       const yyMMdd = now.toISOString().slice(2, 10).replace(/-/g, "");
       const rand = Math.floor(1000 + Math.random() * 9000);
@@ -2128,7 +2347,8 @@
             pickup_date: fulfillment === "PICKUP" ? desiredDate : null,
             pickup_time: fulfillment === "PICKUP" ? pickupTime.slice(0, 20) : null,
             items,
-            subtotal_pyg: total,
+            subtotal_pyg: subtotal,
+            delivery_fee_pyg: deliveryFee,
             total_amount_pyg: total,
             status: "PENDING_PAYMENT",
             whatsapp_unlocked: false,
@@ -2146,6 +2366,8 @@
             whatsapp_unlocked: false,
             total_amount_pyg: total,
             fulfillment_type: fulfillment,
+            eta_minutes: 45,
+            delivery_progress: 8,
             created_at_ms: nowMs,
             updated_at_ms: nowMs
           };
@@ -2156,24 +2378,40 @@
               body: JSON.stringify(orderPayload)
             });
           } catch (ordErr) {
-            if (/PGRST204|transfer_receipt_image|schema cache/i.test(String(ordErr?.message || ""))) {
+            if (/PGRST204|transfer_receipt_image|delivery_fee_pyg|schema cache/i.test(String(ordErr?.message || ""))) {
               const fallbackPayload = { ...orderPayload };
               delete fallbackPayload.transfer_receipt_image;
+              delete fallbackPayload.delivery_fee_pyg;
               await sbFetch("orders", {
                 method: "POST",
                 headers: { Prefer: "return=minimal" },
                 body: JSON.stringify(fallbackPayload)
               });
-              recordSystemLog("WARN", "Tienda (Schema)", "Falta columna transfer_receipt_image en Supabase; ejecutá supabase_schema.sql.", ordErr, "orders");
+              recordSystemLog("WARN", "Tienda (Schema)", "Faltan columnas nuevas en Supabase; ejecutá supabase_schema.sql.", ordErr, "orders");
             } else {
               throw ordErr;
             }
           }
-          await sbFetch("order_status", {
-            method: "POST",
-            headers: { Prefer: "return=minimal" },
-            body: JSON.stringify(statusPayload)
-          });
+          try {
+            await sbFetch("order_status", {
+              method: "POST",
+              headers: { Prefer: "return=minimal" },
+              body: JSON.stringify(statusPayload)
+            });
+          } catch (stErr) {
+            if (/PGRST204|eta_minutes|delivery_progress|schema cache/i.test(String(stErr?.message || ""))) {
+              const fallbackStatus = { ...statusPayload };
+              delete fallbackStatus.eta_minutes;
+              delete fallbackStatus.delivery_progress;
+              await sbFetch("order_status", {
+                method: "POST",
+                headers: { Prefer: "return=minimal" },
+                body: JSON.stringify(fallbackStatus)
+              });
+            } else {
+              throw stErr;
+            }
+          }
           cloudSynced = true;
 
           const paymentPayload = {
@@ -2190,13 +2428,14 @@
             payment_reference: paymentReference ? paymentReference.slice(0, 120) : null,
             receipt_image_data: receiptDataUri,
             currency: "PYG",
-            subtotal_pyg: total,
+            subtotal_pyg: subtotal,
             total_amount_pyg: total,
             status: "PENDING_PAYMENT",
             notes: additionalInstructions ? additionalInstructions.slice(0, 400) : null,
             metadata: {
               fulfillment_type: fulfillment,
               preparation_mode: prepMode,
+              delivery_fee_pyg: deliveryFee,
               items_count: items.reduce((s, x) => s + Number(x.quantity || 0), 0),
               loyalty_coupon_used: appliedLoyaltyCode,
               source: "web-pwa"
@@ -2264,7 +2503,8 @@
         pickupTime,
         additionalInstructions: mergedInstructions,
         items,
-        subtotalPyg: total,
+        subtotalPyg: subtotal,
+        deliveryFeePyg: deliveryFee,
         totalAmountPyg: total,
         paymentMethod,
         paymentBank,
@@ -2275,6 +2515,8 @@
         transferReceiptImage: receiptDataUri,
         status: "PENDING_PAYMENT",
         whatsappUnlocked: false,
+        etaMinutes: 45,
+        deliveryProgress: 8,
         cloudSynced,
         paymentSynced
       };
@@ -2381,7 +2623,9 @@
           showToast("ℹ️ Pedido pendiente de sincronización en Supabase. Probá de nuevo en unos segundos.");
           return;
         }
-        updateOrderStatusInHistory(orderId, row.status, row.whatsapp_unlocked);
+        updateOrderStatusInHistory(orderId, row.status, row.whatsapp_unlocked, row);
+        await fetchOrderDeliveryMessages(orderId);
+        renderOrderHistory();
         const unlocked = Boolean(row.whatsapp_unlocked) || ["PAYMENT_CONFIRMED", "PREPARING", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY"].includes(row.status);
         if (unlocked && row.status !== "CANCELLED") {
           playOrderAlertSound();
@@ -2395,7 +2639,7 @@
         } else if (row.status === "CANCELLED") {
           showToast("✕ Este pedido fue cancelado.");
         } else {
-          showToast("⏳ Tu pedido sigue pendiente de confirmación del admin (demora en vivo: 45 min).");
+          showToast(`⏳ Tu pedido sigue pendiente de confirmación del admin (demora en vivo: ${row.eta_minutes || 45} min).`);
         }
       } catch (err) {
         console.warn("Error consultando order_status", orderId, err);
@@ -2420,8 +2664,13 @@
         const rows = await sbFetch(`order_status?id=in.${encodeURIComponent(inExpr)}&select=*`);
         if (Array.isArray(rows)) {
           rows.forEach((row) => {
-            updateOrderStatusInHistory(row.id, row.status, row.whatsapp_unlocked);
+            updateOrderStatusInHistory(row.id, row.status, row.whatsapp_unlocked, row);
           });
+        }
+        const activeTargetId = selectedHistoryOrderId || orders[0]?.orderId;
+        if (activeTargetId) {
+          await fetchOrderDeliveryMessages(activeTargetId);
+          renderOrderHistory();
         }
       } catch (err) {
         console.warn("Error refrescando historial:", err);
@@ -2507,6 +2756,8 @@
 
     function renderOrderHistory() {
       const container = document.getElementById("history-list");
+      const prevChatDraft = document.getElementById("delivery-chat-input")?.value || "";
+      const chatHadFocus = document.activeElement?.id === "delivery-chat-input";
       const orders = loadOrders();
       updateHistoryBadge(orders.length);
       renderOrderAlertsBar();
@@ -2533,6 +2784,8 @@
       const activeItemsHtml = (activeOrder.items || [])
         .map((it) => `<div>• ${it.quantity}x ${escapeHtml(it.productName)} <strong>(${fmt(it.lineTotalPyg)})</strong></div>`)
         .join("");
+      const activeDelFee = Number(activeOrder.deliveryFeePyg || 0);
+      const activeSubtotal = Number(activeOrder.subtotalPyg ?? Math.max(0, Number(activeOrder.totalAmountPyg || 0) - activeDelFee));
 
       const stepLabels = [
         { icon: "🧾", label: "Preorden" },
@@ -2546,6 +2799,88 @@
 
       const nowMs = Date.now();
       const heroCountdownText = formatOrderCountdown(activeOrder, nowMs);
+
+      const defaultMotoPct = {
+        PENDING_PAYMENT: 8,
+        PAYMENT_CONFIRMED: 22,
+        PREPARING: 45,
+        READY_FOR_PICKUP: 85,
+        OUT_FOR_DELIVERY: 72,
+        COMPLETED: 100
+      }[activeOrder.status] ?? 10;
+      const motoPct = Math.max(5, Math.min(100, Number(activeOrder.deliveryProgress || defaultMotoPct)));
+      const hasGps = activeOrder.driverLat !== null && activeOrder.driverLat !== undefined && activeOrder.driverLng !== null && activeOrder.driverLng !== undefined;
+      const isLiveMoto = activeOrder.status === "OUT_FOR_DELIVERY" || hasGps;
+      const driverLabel = activeOrder.driverName || "Repartidor OnePizza";
+      const mapsLiveUrl = hasGps
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${activeOrder.driverLat},${activeOrder.driverLng}`)}`
+        : "";
+
+      const motoTrackerHtml = activeOrder.status !== "CANCELLED" ? `<section class="moto-card" aria-label="Seguimiento en vivo de la moto">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div>
+            <strong style="font-size:15px">${activeOrder.fulfillmentType === "DELIVERY" ? "🛵 Seguimiento en vivo · Moto" : "🏪 Seguimiento en vivo · Local"}</strong>
+            <div style="font-size:12px;color:var(--gold)">${escapeHtml(driverLabel)} · ${escapeHtml(activeOrder.orderNumber)}</div>
+          </div>
+          <span class="pill" style="background:${hasGps ? "#1F8A4C" : "rgba(255,255,255,0.16)"}">
+            ${hasGps ? `GPS EN VIVO · ${motoPct}%` : `${motoPct}% ruta`}
+          </span>
+        </div>
+        <div class="moto-road-box">
+          <div class="moto-road-line"></div>
+          <div class="moto-road-fill ${isLiveMoto ? "live" : ""}" style="width:calc((100% - 52px) * ${(motoPct / 100).toFixed(2)})"></div>
+          <div class="moto-endpoint"></div>
+          <div class="moto-endpoint end"></div>
+          <div class="moto-marker ${isLiveMoto ? "live" : ""}" style="left:calc(26px + (100% - 52px) * ${(motoPct / 100).toFixed(2)})">
+            ${activeOrder.fulfillmentType === "DELIVERY" ? "🛵" : "🔥"}
+          </div>
+          <div class="moto-labels">
+            <span style="color:var(--gold)">Local</span>
+            <span>${activeOrder.fulfillmentType === "DELIVERY" ? "Tu casa" : "Retiro"}</span>
+          </div>
+        </div>
+        <div style="background:rgba(255,255,255,0.10);border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:700" data-countdown-order="${escapeHtml(activeOrder.orderId)}">
+          ${escapeHtml(heroCountdownText)}
+        </div>
+        ${hasGps ? `
+          <a class="btn gold sm" style="width:100%;margin-top:10px" href="${mapsLiveUrl}" target="_blank" rel="noopener">
+            📍 Ver moto en Google Maps (${Number(activeOrder.driverLat).toFixed(4)}, ${Number(activeOrder.driverLng).toFixed(4)}) ↗
+          </a>
+        ` : ""}
+      </section>` : "";
+
+      const messages = loadDeliveryMessages(activeOrder.orderId);
+      const chatHtml = activeOrder.status !== "CANCELLED" ? `<section class="chat-card" aria-label="Chat en vivo con el delivery">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div>
+            <strong style="font-size:15px">💬 Chat en vivo con tu Delivery</strong>
+            <div style="font-size:12px;color:var(--muted)">Coordiná portón, timbre o ubicación en tiempo real</div>
+          </div>
+          <span class="status-badge status-confirmed">${messages.length} msj</span>
+        </div>
+        <div class="chat-messages" id="delivery-chat-messages">
+          ${messages.length === 0
+            ? `<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:8px">Escribile al repartidor cualquier indicación (portón, timbre o referencia).</div>`
+            : messages.slice(-20).map((m) => {
+                const isSelf = m.senderRole === "CUSTOMER";
+                const timeStr = new Date(m.createdAtMs || Date.now()).toLocaleTimeString("es-PY", { hour: "2-digit", minute: "2-digit" });
+                return `<div class="chat-bubble ${isSelf ? "self" : "driver"}">
+                  <div style="font-size:10.5px;opacity:.78;font-weight:700;margin-bottom:2px">${escapeHtml(m.senderName || (isSelf ? "Vos" : "Repartidor"))} · ${timeStr}</div>
+                  <div>${escapeHtml(m.message)}</div>
+                </div>`;
+              }).join("")}
+        </div>
+        <div class="chat-quick-row">
+          <button type="button" class="chat-chip" onclick="sendCustomerDeliveryMessage('${escapeHtml(activeOrder.orderId)}', '¡Ya salí a esperar!')">¡Ya salí a esperar!</button>
+          <button type="button" class="chat-chip" onclick="sendCustomerDeliveryMessage('${escapeHtml(activeOrder.orderId)}', 'Estoy en el portón')">Estoy en el portón</button>
+          <button type="button" class="chat-chip" onclick="sendCustomerDeliveryMessage('${escapeHtml(activeOrder.orderId)}', '¿Por dónde venís?')">¿Por dónde venís?</button>
+        </div>
+        <div class="chat-compose">
+          <input id="delivery-chat-input" class="field" style="margin-bottom:0;flex:1" placeholder="Escribí un mensaje al repartidor..." onkeydown="if(event.key==='Enter') sendCustomerDeliveryMessage('${escapeHtml(activeOrder.orderId)}')" />
+          <button type="button" class="btn sm" onclick="sendCustomerDeliveryMessage('${escapeHtml(activeOrder.orderId)}')">Enviar</button>
+        </div>
+      </section>` : "";
+
       const heroHtml = `<section class="py-hero" aria-label="Seguimiento en vivo del pedido">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
           <span class="pill gold">✨ ${escapeHtml(activeOrder.orderNumber)}</span>
@@ -2588,6 +2923,14 @@
             </div>
           ` : ""}
           ${activeOrder.additionalInstructions ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12);font-size:12px;color:#F8E7C9">📝 <strong>Instrucciones / Alérgenos:</strong> ${escapeHtml(activeOrder.additionalInstructions)}</div>` : ""}
+          ${activeDelFee > 0 ? `
+            <div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12);display:flex;justify-content:space-between;font-size:13px;opacity:.9">
+              <span>Subtotal pizzas</span><span>${fmt(activeSubtotal)}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--gold);margin-top:2px">
+              <span>🛵 Delivery (costo aparte)</span><span>${fmt(activeDelFee)}</span>
+            </div>
+          ` : ""}
           <div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.14);display:flex;justify-content:space-between;font-size:15px;font-weight:800">
             <span>Total</span><span style="color:var(--gold)">${fmt(activeOrder.totalAmountPyg)}</span>
           </div>
@@ -2644,14 +2987,21 @@
           </div>
           ${order.additionalInstructions ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px">📝 ${escapeHtml(order.additionalInstructions)}</div>` : ""}
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
-            <span style="color:var(--muted)">${escapeHtml(order.preparationMode)}</span>
+            <span style="color:var(--muted)">${escapeHtml(order.preparationMode)}${Number(order.deliveryFeePyg || 0) > 0 ? ` · +Delivery ${fmt(order.deliveryFeePyg)}` : ""}</span>
             <strong style="color:var(--primary)">${fmt(order.totalAmountPyg)}</strong>
           </div>
           ${countdownHtml}
         </article>`;
       }).join("");
 
-      container.innerHTML = heroHtml + historyCardsHtml;
+      container.innerHTML = motoTrackerHtml + heroHtml + chatHtml + historyCardsHtml;
+      const restoredInput = document.getElementById("delivery-chat-input");
+      if (restoredInput && prevChatDraft) {
+        restoredInput.value = prevChatDraft;
+        if (chatHadFocus) restoredInput.focus();
+      }
+      const chatScroll = document.getElementById("delivery-chat-messages");
+      if (chatScroll) chatScroll.scrollTop = chatScroll.scrollHeight;
       tickOrderCountdowns();
     }
 
@@ -2899,11 +3249,13 @@
             whatsappNumber: s.whatsapp_number || "59593551936",
             bankName: s.bank_name || "Itaú Paraguay",
             paymentAlias: s.payment_alias || "alejandromoises89@gmail.com",
+            deliveryFeePyg: Number(s.delivery_fee_pyg ?? 10000),
             treasureCode: s.treasure_code || "PIZZACLUB-ORO",
             treasureReward: s.treasure_reward || "Dip Artesanal + 10% OFF en tu próxima pizza",
             googleReviewUrl: s.google_review_url || "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay"
           };
           applyBusinessSettingsToDom();
+          window.renderCatalog?.();
         }
 
         if (Array.isArray(products) && products.length > 0) {

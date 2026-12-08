@@ -1,13 +1,27 @@
 package com.example.ui.admin
 
+import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.net.Uri
+import android.os.Bundle
+import android.os.Looper
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,10 +43,14 @@ import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Receipt
+import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
@@ -61,6 +79,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -79,8 +98,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.BusinessSettingsModel
+import com.example.data.DeliveryMessageModel
 import com.example.data.FulfillmentType
 import com.example.data.OrderModel
 import com.example.data.OrderStatus
@@ -89,9 +110,12 @@ import com.example.data.ReceiptImageHelper
 import com.example.data.SystemLogLevel
 import com.example.data.buildAdminCustomerThankYouMessage
 import com.example.data.formatPyg
+import com.example.ui.components.DeliveryChatCard
 import com.example.ui.components.OrderStatusBadge
+import com.example.ui.theme.CheeseContainer
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.DangerRedContainer
+import com.example.ui.theme.OnCheeseContainer
 import com.example.ui.theme.PendingAmber
 import com.example.ui.theme.PendingAmberContainer
 import com.example.ui.theme.WhatsAppGreen
@@ -100,6 +124,7 @@ import com.example.viewmodel.AdminDashboardUiState
 import com.example.viewmodel.AdminSalesKpis
 import com.example.viewmodel.AdminViewModel
 import com.example.viewmodel.OrderFilterTab
+import kotlinx.coroutines.flow.Flow
 import java.net.URLEncoder
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -256,7 +281,12 @@ fun AdminDashboardScreen(
                                 try {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                 } catch (_: Exception) { }
-                            }
+                            },
+                            onObserveMessages = viewModel::observeOrderMessages,
+                            onSendDriverMessage = { orderId, orderNumber, message, driverName ->
+                                viewModel.sendDriverDeliveryMessage(orderId, orderNumber, message, driverName)
+                            },
+                            onUpdateDriverTracking = viewModel::updateDriverTracking
                         )
                         1 -> AdminInventoryAndProductsTab(
                             products = state.products,
@@ -408,7 +438,10 @@ private fun AdminOrdersTab(
     onRequestCancel: (OrderModel) -> Unit,
     onExportCsv: () -> Unit,
     onOpenMaps: (String) -> Unit,
-    onSendWhatsAppThanks: (OrderModel) -> Unit
+    onSendWhatsAppThanks: (OrderModel) -> Unit,
+    onObserveMessages: (String) -> Flow<List<DeliveryMessageModel>>,
+    onSendDriverMessage: (orderId: String, orderNumber: String, message: String, driverName: String) -> Unit,
+    onUpdateDriverTracking: (OrderModel, String?, Double?, Double?, Int?, Int?, String?, Boolean) -> Unit
 ) {
     var zoomedReceiptData by remember { mutableStateOf<String?>(null) }
     val filtered = remember(orders, selectedFilter) {
@@ -526,7 +559,14 @@ private fun AdminOrdersTab(
                     onCancel = { onRequestCancel(order) },
                     onOpenMaps = onOpenMaps,
                     onPreviewReceipt = { zoomedReceiptData = it },
-                    onSendWhatsAppThanks = { onSendWhatsAppThanks(order) }
+                    onSendWhatsAppThanks = { onSendWhatsAppThanks(order) },
+                    onObserveMessages = onObserveMessages,
+                    onSendDriverMessage = { message, driverName ->
+                        onSendDriverMessage(order.id, order.orderNumber, message, driverName)
+                    },
+                    onUpdateDriverTracking = { driverName, lat, lng, eta, progress, note, advanceOut ->
+                        onUpdateDriverTracking(order, driverName, lat, lng, eta, progress, note, advanceOut)
+                    }
                 )
             }
         }
@@ -569,6 +609,7 @@ private fun AdminOrdersTab(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AdminOrderCard(
     order: OrderModel,
@@ -579,7 +620,10 @@ private fun AdminOrderCard(
     onCancel: () -> Unit,
     onOpenMaps: (String) -> Unit,
     onPreviewReceipt: (String) -> Unit,
-    onSendWhatsAppThanks: () -> Unit
+    onSendWhatsAppThanks: () -> Unit,
+    onObserveMessages: (String) -> Flow<List<DeliveryMessageModel>>,
+    onSendDriverMessage: (message: String, driverName: String) -> Unit,
+    onUpdateDriverTracking: (String?, Double?, Double?, Int?, Int?, String?, Boolean) -> Unit
 ) {
     val status = order.statusEnum()
     val fulfillment = order.fulfillmentEnum()
@@ -700,6 +744,16 @@ private fun AdminOrderCard(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("${item.quantity}x ${item.productName}", style = MaterialTheme.typography.bodyMedium)
                     Text(formatPyg(item.lineTotalPyg), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            if (order.deliveryFeePyg > 0L) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Subtotal pizzas", style = MaterialTheme.typography.bodySmall)
+                    Text(formatPyg(order.subtotalPyg), style = MaterialTheme.typography.bodySmall)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Delivery (aparte)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    Text(formatPyg(order.deliveryFeePyg), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = MaterialTheme.colorScheme.primary)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -846,6 +900,280 @@ private fun AdminOrderCard(
                     Icon(Icons.Rounded.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Enviar agradecimiento WA")
+                }
+            }
+
+            if (status != OrderStatus.CANCELLED && status != OrderStatus.COMPLETED) {
+                AdminDriverTrackingAndChatSection(
+                    order = order,
+                    fulfillment = fulfillment,
+                    isBusy = isBusy,
+                    onObserveMessages = onObserveMessages,
+                    onSendDriverMessage = onSendDriverMessage,
+                    onUpdateDriverTracking = onUpdateDriverTracking
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AdminDriverTrackingAndChatSection(
+    order: OrderModel,
+    fulfillment: FulfillmentType,
+    isBusy: Boolean,
+    onObserveMessages: (String) -> Flow<List<DeliveryMessageModel>>,
+    onSendDriverMessage: (message: String, driverName: String) -> Unit,
+    onUpdateDriverTracking: (String?, Double?, Double?, Int?, Int?, String?, Boolean) -> Unit
+) {
+    val context = LocalContext.current
+    val messages by onObserveMessages(order.id).collectAsStateWithLifecycle(initialValue = emptyList())
+    var expanded by remember(order.id) { mutableStateOf(false) }
+    var driverName by remember(order.id, order.driverName) {
+        mutableStateOf(order.driverName?.ifBlank { null } ?: "Repartidor OnePizza")
+    }
+    var trackingNote by remember(order.id, order.trackingNote) {
+        mutableStateOf(order.trackingNote.orEmpty())
+    }
+    var etaMinutes by remember(order.id, order.etaMinutes) {
+        mutableIntStateOf(order.etaMinutes.takeIf { it > 0 } ?: 45)
+    }
+    var deliveryProgress by remember(order.id, order.deliveryProgress) {
+        mutableIntStateOf(order.deliveryProgress.coerceIn(0, 100))
+    }
+    var isSharingGps by remember(order.id) { mutableStateOf(false) }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            isSharingGps = true
+            Toast.makeText(context, "Compartiendo GPS real de la moto para ${order.orderNumber}.", Toast.LENGTH_SHORT).show()
+        } else {
+            isSharingGps = false
+            Toast.makeText(context, "Necesitamos permiso de ubicación para transmitir GPS real.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    DisposableEffect(isSharingGps, order.id) {
+        if (!isSharingGps) {
+            onDispose { }
+        } else {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_FINE_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                isSharingGps = false
+                onDispose { }
+            } else {
+                val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                val listener = object : LocationListener {
+                    override fun onLocationChanged(location: Location) {
+                        val computedProgress = if (deliveryProgress < 65) 75 else deliveryProgress
+                        deliveryProgress = computedProgress
+                        onUpdateDriverTracking(
+                            driverName.trim().ifBlank { "Repartidor OnePizza" },
+                            location.latitude,
+                            location.longitude,
+                            etaMinutes,
+                            computedProgress,
+                            trackingNote.trim().ifBlank { "Moto en movimiento hacia tu domicilio" },
+                            fulfillment == FulfillmentType.DELIVERY && order.statusEnum() == OrderStatus.PREPARING
+                        )
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+                }
+
+                try {
+                    val lastGps = lm?.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                        ?: lm?.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+                    if (lastGps != null) {
+                        onUpdateDriverTracking(
+                            driverName.trim().ifBlank { "Repartidor OnePizza" },
+                            lastGps.latitude,
+                            lastGps.longitude,
+                            etaMinutes,
+                            deliveryProgress.coerceAtLeast(65),
+                            trackingNote.trim().ifBlank { "Moto transmitiendo ubicación en vivo" },
+                            fulfillment == FulfillmentType.DELIVERY && order.statusEnum() == OrderStatus.PREPARING
+                        )
+                    }
+                    if (lm?.isProviderEnabled(LocationManager.GPS_PROVIDER) == true) {
+                        lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 8_000L, 15f, listener, Looper.getMainLooper())
+                    }
+                    if (lm?.isProviderEnabled(LocationManager.NETWORK_PROVIDER) == true) {
+                        lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 8_000L, 15f, listener, Looper.getMainLooper())
+                    }
+                } catch (_: SecurityException) {
+                    isSharingGps = false
+                } catch (_: Exception) {
+                    isSharingGps = false
+                }
+
+                onDispose {
+                    try {
+                        lm?.removeUpdates(listener)
+                    } catch (_: Exception) { }
+                }
+            }
+        }
+    }
+
+    Surface(
+        color = CheeseContainer.copy(alpha = 0.55f),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { expanded = !expanded }
+                    .padding(vertical = 4.dp)
+                    .testTag("admin_toggle_tracking_${order.id}"),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Rounded.TwoWheeler, contentDescription = null, tint = OnCheeseContainer, modifier = Modifier.size(18.dp))
+                    Text(
+                        text = "Tracking Moto GPS y Chat (${messages.size} msj)",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                        color = OnCheeseContainer
+                    )
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = if (expanded) "Ocultar tracking" else "Abrir tracking",
+                    tint = OnCheeseContainer
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = driverName,
+                        onValueChange = { driverName = it.take(50) },
+                        label = { Text("Nombre del repartidor") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = trackingNote,
+                        onValueChange = { trackingNote = it.take(120) },
+                        label = { Text("Nota en vivo (ej: Saliendo por Av. San Blas)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Text("Avance de ruta ($deliveryProgress%)", style = MaterialTheme.typography.labelMedium)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            25 to "25% Horno",
+                            55 to "55% Saliendo",
+                            85 to "85% Cerca",
+                            100 to "100% Portón"
+                        ).forEach { (pct, label) ->
+                            FilterChip(
+                                selected = deliveryProgress == pct,
+                                onClick = { deliveryProgress = pct },
+                                label = { Text(label, style = MaterialTheme.typography.labelSmall) }
+                            )
+                        }
+                    }
+
+                    Text("Demora estimada ($etaMinutes min)", style = MaterialTheme.typography.labelMedium)
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(15, 25, 35, 45).forEach { mins ->
+                            FilterChip(
+                                selected = etaMinutes == mins,
+                                onClick = { etaMinutes = mins },
+                                label = { Text("$mins min", style = MaterialTheme.typography.labelSmall) }
+                            )
+                        }
+                    }
+
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                if (isSharingGps) {
+                                    isSharingGps = false
+                                } else {
+                                    val granted = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.ACCESS_FINE_LOCATION
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (granted) {
+                                        isSharingGps = true
+                                    } else {
+                                        locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                                    }
+                                }
+                            },
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = if (isSharingGps) WhatsAppGreen else MaterialTheme.colorScheme.primary
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("admin_gps_toggle_${order.id}")
+                        ) {
+                            Icon(Icons.Rounded.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (isSharingGps) "GPS Activo" else "Enviar GPS", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+
+                        Button(
+                            onClick = {
+                                onUpdateDriverTracking(
+                                    driverName.trim().ifBlank { "Repartidor OnePizza" },
+                                    order.driverLat,
+                                    order.driverLng,
+                                    etaMinutes,
+                                    deliveryProgress,
+                                    trackingNote.trim().ifBlank { null },
+                                    false
+                                )
+                            },
+                            enabled = !isBusy,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("admin_save_tracking_${order.id}")
+                        ) {
+                            Text("Guardar ruta", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+
+                    DeliveryChatCard(
+                        orderNumber = order.orderNumber,
+                        messages = messages,
+                        viewerRole = "DRIVER",
+                        quickReplies = listOf(
+                            "¡Salimos con tu pizza! 🛵",
+                            "Estoy a 5 minutos",
+                            "Llegué afuera"
+                        ),
+                        onSendMessage = { msg ->
+                            onSendDriverMessage(msg, driverName.trim().ifBlank { "Repartidor OnePizza" })
+                        },
+                        testTagPrefix = "admin_driver_${order.id}"
+                    )
                 }
             }
         }

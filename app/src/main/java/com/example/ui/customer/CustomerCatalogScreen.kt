@@ -216,6 +216,7 @@ fun CustomerCatalogScreen(
                         item(span = { GridItemSpan(columns) }) {
                             FulfillmentModeSelector(
                                 selected = selectedFulfillmentType,
+                                deliveryFeePyg = uiState.settings.deliveryFeePyg,
                                 onSelect = onSelectFulfillmentType
                             )
                         }
@@ -274,6 +275,9 @@ fun CustomerCatalogScreen(
                         FloatingCartBar(
                             totalPizzas = uiState.totalPizzas,
                             subtotalPyg = uiState.subtotalPyg,
+                            deliveryFeePyg = uiState.deliveryFeePyg,
+                            totalWithDeliveryPyg = uiState.totalWithDeliveryPyg,
+                            fulfillmentType = uiState.fulfillmentType,
                             onProceedToCheckout = onProceedToCheckout
                         )
                     }
@@ -438,6 +442,7 @@ private fun PreparationModeSelector(
 @Composable
 private fun FulfillmentModeSelector(
     selected: FulfillmentType,
+    deliveryFeePyg: Long,
     onSelect: (FulfillmentType) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -486,9 +491,9 @@ private fun FulfillmentModeSelector(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = if (isPickup) {
-                                "Retiro en local · Ahorrás Gs. 10.000"
+                                "Retiro en local · Delivery Gs. 0"
                             } else {
-                                "Delivery incluido (sin recargo extra)"
+                                "Delivery costo aparte (${formatPyg(deliveryFeePyg)})"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = if (isPickup) WhatsAppGreen else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -607,7 +612,7 @@ private fun PizzaProductCard(
                             text = if (fulfillmentType == FulfillmentType.PICKUP) {
                                 "Retiro en local · Para llevar ${formatPyg(product.pricePyg)}"
                             } else {
-                                "Para llevar (sin delivery) · Retiro ${formatPyg(pickupUnitPrice)}"
+                                "Para llevar (+ envío aparte) · Retiro ${formatPyg(pickupUnitPrice)}"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -678,6 +683,9 @@ private fun PizzaProductCard(
 private fun FloatingCartBar(
     totalPizzas: Int,
     subtotalPyg: Long,
+    deliveryFeePyg: Long,
+    totalWithDeliveryPyg: Long,
+    fulfillmentType: FulfillmentType,
     onProceedToCheckout: () -> Unit
 ) {
     Surface(
@@ -695,7 +703,8 @@ private fun FloatingCartBar(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
             ) {
                 Surface(
                     color = CheeseSecondary,
@@ -712,12 +721,18 @@ private fun FloatingCartBar(
                 }
                 Column {
                     Text(
-                        text = "$totalPizzas ${if (totalPizzas == 1) "pizza" else "pizzas"}",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color.White
+                        text = if (fulfillmentType == FulfillmentType.DELIVERY && deliveryFeePyg > 0L) {
+                            "$totalPizzas ${if (totalPizzas == 1) "pizza" else "pizzas"} + ${formatPyg(deliveryFeePyg)} delivery"
+                        } else {
+                            "$totalPizzas ${if (totalPizzas == 1) "pizza" else "pizzas"} · Retiro en local"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White.copy(alpha = 0.9f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = formatPyg(subtotalPyg),
+                        text = formatPyg(totalWithDeliveryPyg),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = CheeseSecondary
                     )

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.BusinessSettingsModel
 import com.example.data.DefaultCatalogDefaults
+import com.example.data.DeliveryMessageModel
 import com.example.data.FulfillmentType
 import com.example.data.GoogleReviewCouponResult
 import com.example.data.InventoryModel
@@ -83,7 +84,9 @@ sealed interface CatalogUiState {
         val settings: BusinessSettingsModel,
         val totalPizzas: Int,
         val subtotalPyg: Long,
-        val fulfillmentType: FulfillmentType = FulfillmentType.DELIVERY
+        val fulfillmentType: FulfillmentType = FulfillmentType.DELIVERY,
+        val deliveryFeePyg: Long = DefaultCatalogDefaults.deliveryFeeFor(fulfillmentType, settings),
+        val totalWithDeliveryPyg: Long = subtotalPyg + deliveryFeePyg
     ) : CatalogUiState
     data class Error(val message: String) : CatalogUiState
 }
@@ -166,6 +169,25 @@ class CustomerViewModel(
             initialValue = null
         )
 
+    val deliveryMessages: StateFlow<List<DeliveryMessageModel>> = _selectedOrderId
+        .flatMapLatest { orderId ->
+            if (orderId.isNullOrBlank()) {
+                flowOf(emptyList())
+            } else {
+                repository.observeDeliveryMessages(orderId)
+                    .catch { error ->
+                        if (error is CancellationException) throw error
+                        Log.w("CustomerVM", "Error observing delivery chat $orderId", error)
+                        emit(emptyList())
+                    }
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000L),
+            initialValue = emptyList()
+        )
+
     private val productsFlow = repository.observeProducts()
         .catch { error ->
             if (error is CancellationException) throw error
@@ -204,13 +226,16 @@ class CustomerViewModel(
         val uiItems = CartStateCalculator.buildCatalogItems(products, invMap, cart)
         val totalPizzas = CartStateCalculator.computeTotalCount(uiItems)
         val subtotal = CartStateCalculator.computeSubtotalPyg(uiItems, fulfillmentType)
+        val deliveryFee = DefaultCatalogDefaults.deliveryFeeFor(fulfillmentType, settings)
 
         CatalogUiState.Ready(
             items = uiItems,
             settings = settings,
             totalPizzas = totalPizzas,
             subtotalPyg = subtotal,
-            fulfillmentType = fulfillmentType
+            fulfillmentType = fulfillmentType,
+            deliveryFeePyg = deliveryFee,
+            totalWithDeliveryPyg = subtotal + deliveryFee
         ) as CatalogUiState
     }.catch { error ->
         if (error is CancellationException) throw error
@@ -270,6 +295,25 @@ class CustomerViewModel(
 
     fun selectOrder(orderId: String) {
         _selectedOrderId.value = orderId
+    }
+
+    fun sendCustomerDeliveryMessage(
+        orderId: String,
+        orderNumber: String,
+        customerName: String,
+        message: String,
+        onDone: (Result<Unit>) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val res = repository.sendDeliveryMessage(
+                orderId = orderId,
+                orderNumber = orderNumber,
+                senderRole = "CUSTOMER",
+                senderName = customerName,
+                message = message
+            )
+            onDone(res)
+        }
     }
 
     fun redeemLoyaltyReward(onRedeemed: (RedeemedLoyaltyCoupon) -> Unit) {

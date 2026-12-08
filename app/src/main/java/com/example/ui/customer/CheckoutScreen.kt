@@ -246,9 +246,44 @@ fun CheckoutScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Total a transferir", style = MaterialTheme.typography.titleMedium)
+                        Text("Subtotal pizzas", style = MaterialTheme.typography.bodyMedium)
                         Text(
                             text = formatPyg(catalogState.subtotalPyg),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = if (form.fulfillmentType == FulfillmentType.DELIVERY) {
+                                "Delivery (costo aparte)"
+                            } else {
+                                "Retiro en local (sin delivery)"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (form.fulfillmentType == FulfillmentType.DELIVERY) MaterialTheme.colorScheme.onSurface else WhatsAppGreen
+                        )
+                        Text(
+                            text = if (form.fulfillmentType == FulfillmentType.DELIVERY) {
+                                formatPyg(catalogState.deliveryFeePyg)
+                            } else {
+                                "Gs. 0"
+                            },
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (form.fulfillmentType == FulfillmentType.DELIVERY) MaterialTheme.colorScheme.onSurface else WhatsAppGreen
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Total a transferir / pagar", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = formatPyg(catalogState.totalWithDeliveryPyg),
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -376,7 +411,11 @@ fun CheckoutScreen(
                                         color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = if (isDelivery) "Gs. 50.000 · Sin delivery" else "Gs. 40.000 c/u",
+                                        text = if (isDelivery) {
+                                            "Gs. 50.000 + ${formatPyg(catalogState.settings.deliveryFeePyg)} envío"
+                                        } else {
+                                            "Gs. 40.000 c/u · Sin delivery"
+                                        },
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                                     )

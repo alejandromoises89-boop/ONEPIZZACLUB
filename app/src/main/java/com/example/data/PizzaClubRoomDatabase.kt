@@ -59,6 +59,7 @@ data class OrderEntity(
     val pickupTime: String?,
     val itemsJson: String,
     val subtotalPyg: Long,
+    val deliveryFeePyg: Long = 0L,
     val totalAmountPyg: Long,
     val status: String,
     val whatsappUnlocked: Boolean,
@@ -70,6 +71,15 @@ data class OrderEntity(
     val confirmedByAdminId: String?,
     val confirmedByAdminEmail: String?,
     val cancellationReason: String?,
+    val driverName: String? = null,
+    val driverLat: Double? = null,
+    val driverLng: Double? = null,
+    val customerLat: Double? = null,
+    val customerLng: Double? = null,
+    val etaMinutes: Int = 45,
+    val deliveryProgress: Int = 0,
+    val trackingNote: String? = null,
+    val driverUpdatedAtMillis: Long? = null,
     val createdAtMillis: Long,
     val updatedAtMillis: Long
 )
@@ -98,6 +108,7 @@ data class BusinessSettingsEntity(
     val bankName: String,
     val paymentAlias: String,
     val deliveryCity: String,
+    val deliveryFeePyg: Long = 10_000L,
     val currency: String,
     val acceptingOrders: Boolean,
     val treasureCode: String,
@@ -105,6 +116,17 @@ data class BusinessSettingsEntity(
     val googleReviewUrl: String,
     val pwaInstallUrl: String,
     val updatedAtMillis: Long
+)
+
+@Entity(tableName = "delivery_messages")
+data class DeliveryMessageEntity(
+    @PrimaryKey val id: String,
+    val orderId: String,
+    val orderNumber: String,
+    val senderRole: String,
+    val senderName: String,
+    val message: String,
+    val createdAtMillis: Long
 )
 
 @Dao
@@ -156,6 +178,15 @@ interface PizzaClubDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertOrder(order: OrderEntity)
+
+    @Query("SELECT * FROM delivery_messages WHERE orderId = :orderId ORDER BY createdAtMillis ASC")
+    fun observeMessagesForOrder(orderId: String): Flow<List<DeliveryMessageEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertMessages(messages: List<DeliveryMessageEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertMessage(message: DeliveryMessageEntity)
 
     @Query("SELECT * FROM payment_audit_logs ORDER BY createdAtMillis DESC LIMIT 60")
     fun observeAuditLogs(): Flow<List<AuditLogEntity>>
@@ -286,9 +317,10 @@ interface PizzaClubDao {
         InventoryEntity::class,
         OrderEntity::class,
         AuditLogEntity::class,
-        BusinessSettingsEntity::class
+        BusinessSettingsEntity::class,
+        DeliveryMessageEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class PizzaClubDatabase : RoomDatabase() {
@@ -304,13 +336,42 @@ abstract class PizzaClubDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE orders ADD COLUMN deliveryFeePyg INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE orders ADD COLUMN driverName TEXT")
+                db.execSQL("ALTER TABLE orders ADD COLUMN driverLat REAL")
+                db.execSQL("ALTER TABLE orders ADD COLUMN driverLng REAL")
+                db.execSQL("ALTER TABLE orders ADD COLUMN customerLat REAL")
+                db.execSQL("ALTER TABLE orders ADD COLUMN customerLng REAL")
+                db.execSQL("ALTER TABLE orders ADD COLUMN etaMinutes INTEGER NOT NULL DEFAULT 45")
+                db.execSQL("ALTER TABLE orders ADD COLUMN deliveryProgress INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE orders ADD COLUMN trackingNote TEXT")
+                db.execSQL("ALTER TABLE orders ADD COLUMN driverUpdatedAtMillis INTEGER")
+                db.execSQL("ALTER TABLE business_settings ADD COLUMN deliveryFeePyg INTEGER NOT NULL DEFAULT 10000")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS delivery_messages (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        orderId TEXT NOT NULL,
+                        orderNumber TEXT NOT NULL,
+                        senderRole TEXT NOT NULL,
+                        senderName TEXT NOT NULL,
+                        message TEXT NOT NULL,
+                        createdAtMillis INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): PizzaClubDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     PizzaClubDatabase::class.java,
                     "pizza_club_local.db"
-                ).addMigrations(MIGRATION_1_2)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }
@@ -395,6 +456,7 @@ fun OrderEntity.toModel() = OrderModel(
     pickupTime = pickupTime,
     items = decodeOrderItemsJson(itemsJson),
     subtotalPyg = subtotalPyg,
+    deliveryFeePyg = deliveryFeePyg,
     totalAmountPyg = totalAmountPyg,
     status = status,
     whatsappUnlocked = whatsappUnlocked,
@@ -406,6 +468,15 @@ fun OrderEntity.toModel() = OrderModel(
     confirmedByAdminId = confirmedByAdminId,
     confirmedByAdminEmail = confirmedByAdminEmail,
     cancellationReason = cancellationReason,
+    driverName = driverName,
+    driverLat = driverLat,
+    driverLng = driverLng,
+    customerLat = customerLat,
+    customerLng = customerLng,
+    etaMinutes = etaMinutes,
+    deliveryProgress = deliveryProgress,
+    trackingNote = trackingNote,
+    driverUpdatedAtMillis = driverUpdatedAtMillis,
     createdAt = EpochTimestamp(createdAtMillis),
     updatedAt = EpochTimestamp(updatedAtMillis)
 )
@@ -417,8 +488,27 @@ fun OrderEntity.toTrackerModel() = OrderStatusTrackerModel(
     whatsappUnlocked = whatsappUnlocked,
     totalAmountPyg = totalAmountPyg,
     fulfillmentType = fulfillmentType,
+    driverName = driverName,
+    driverLat = driverLat,
+    driverLng = driverLng,
+    customerLat = customerLat,
+    customerLng = customerLng,
+    etaMinutes = etaMinutes,
+    deliveryProgress = deliveryProgress,
+    trackingNote = trackingNote,
+    driverUpdatedAtMillis = driverUpdatedAtMillis,
     createdAt = EpochTimestamp(createdAtMillis),
     updatedAt = EpochTimestamp(updatedAtMillis)
+)
+
+fun DeliveryMessageEntity.toModel() = DeliveryMessageModel(
+    id = id,
+    orderId = orderId,
+    orderNumber = orderNumber,
+    senderRole = senderRole,
+    senderName = senderName,
+    message = message,
+    createdAtMillis = createdAtMillis
 )
 
 fun AuditLogEntity.toModel() = PaymentAuditLogModel(
@@ -443,6 +533,7 @@ fun BusinessSettingsEntity.toModel() = BusinessSettingsModel(
     bankName = bankName,
     paymentAlias = paymentAlias,
     deliveryCity = deliveryCity,
+    deliveryFeePyg = deliveryFeePyg,
     currency = currency,
     acceptingOrders = acceptingOrders,
     treasureCode = treasureCode,

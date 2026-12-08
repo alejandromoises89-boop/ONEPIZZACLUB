@@ -83,6 +83,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.data.BusinessSettingsModel
+import com.example.data.DeliveryMessageModel
 import com.example.data.FulfillmentType
 import com.example.data.LocalSavedOrder
 import com.example.data.LoyaltyProgramCalculator
@@ -95,8 +96,10 @@ import com.example.data.buildWhatsAppOrderMessage
 import com.example.data.formatOrderCountdownLabel
 import com.example.data.formatPyg
 import com.example.data.instagramProfileUrl
+import com.example.ui.components.DeliveryChatCard
 import com.example.ui.components.InstagramLogoIcon
 import com.example.ui.components.ItauTransferCard
+import com.example.ui.components.LiveDeliveryMotoTrackerCard
 import com.example.ui.components.OrderProgressStepper
 import com.example.ui.components.OrderStatusBadge
 import com.example.ui.theme.CheeseContainer
@@ -129,6 +132,8 @@ fun OrderTrackerScreen(
     onGoToMenu: () -> Unit,
     onOpenTreasureHunt: () -> Unit,
     onOpenSocialQr: () -> Unit,
+    deliveryMessages: List<DeliveryMessageModel> = emptyList(),
+    onSendDeliveryMessage: (orderId: String, orderNumber: String, customerName: String, message: String) -> Unit = { _, _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -208,9 +213,11 @@ fun OrderTrackerScreen(
     }
 
     val activeOrder = savedOrders.firstOrNull { it.orderId == selectedOrderId } ?: savedOrders.first()
-    val effectiveStatus = liveTracker?.takeIf { it.id == activeOrder.orderId }?.statusEnum()
+    val activeTracker = liveTracker?.takeIf { it.id == activeOrder.orderId }
+    val activeStageMillis = activeTracker?.updatedAt?.toDate()?.time ?: activeOrder.stageUpdatedAtMillis
+    val effectiveStatus = activeTracker?.statusEnum()
         ?: OrderStatus.fromRaw(activeOrder.status)
-    val effectiveWhatsappUnlocked = liveTracker?.takeIf { it.id == activeOrder.orderId }?.whatsappUnlocked
+    val effectiveWhatsappUnlocked = activeTracker?.whatsappUnlocked
         ?: activeOrder.whatsappUnlocked
     var zoomedReceiptData by remember { mutableStateOf<String?>(null) }
 
@@ -280,6 +287,25 @@ fun OrderTrackerScreen(
             )
         }
 
+        // PedidosYa-style Live Moto Tracker Card
+        if (effectiveStatus != OrderStatus.CANCELLED) {
+            item {
+                LiveDeliveryMotoTrackerCard(
+                    orderNumber = activeOrder.orderNumber,
+                    status = effectiveStatus,
+                    fulfillmentType = FulfillmentType.fromRaw(activeOrder.fulfillmentType),
+                    tracker = activeTracker,
+                    stageUpdatedAtMillis = activeStageMillis,
+                    onOpenDriverMaps = { lat, lng ->
+                        val url = "https://www.google.com/maps/search/?api=1&query=$lat,$lng"
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        } catch (_: Exception) { }
+                    }
+                )
+            }
+        }
+
         // Status Header + Stepper
         item {
             Card(
@@ -310,10 +336,36 @@ fun OrderTrackerScreen(
                     OrderProgressStepper(
                         status = effectiveStatus,
                         fulfillmentType = FulfillmentType.fromRaw(activeOrder.fulfillmentType),
-                        stageUpdatedAtMillis = liveTracker?.takeIf { it.id == activeOrder.orderId }?.updatedAt?.toDate()?.time
-                            ?: activeOrder.stageUpdatedAtMillis
+                        stageUpdatedAtMillis = activeStageMillis,
+                        etaMinutes = activeTracker?.etaMinutes ?: 45,
+                        trackingNote = activeTracker?.trackingNote
                     )
                 }
+            }
+        }
+
+        // Live Chat with Delivery Driver
+        if (effectiveStatus != OrderStatus.CANCELLED) {
+            item {
+                DeliveryChatCard(
+                    orderNumber = activeOrder.orderNumber,
+                    messages = deliveryMessages,
+                    viewerRole = "CUSTOMER",
+                    quickReplies = listOf(
+                        "¡Ya salí a esperar!",
+                        "Estoy en el portón",
+                        "¿Por dónde venís?"
+                    ),
+                    onSendMessage = { text ->
+                        onSendDeliveryMessage(
+                            activeOrder.orderId,
+                            activeOrder.orderNumber,
+                            activeOrder.customerName,
+                            text
+                        )
+                    },
+                    testTagPrefix = "customer_delivery"
+                )
             }
         }
 
@@ -415,7 +467,8 @@ fun OrderTrackerScreen(
                                 additionalInstructions = activeOrder.additionalInstructions,
                                 totalAmountPyg = activeOrder.totalAmountPyg,
                                 paymentStatusLabel = effectiveStatus.labelEs,
-                                paymentMethod = activeOrder.paymentMethod
+                                paymentMethod = activeOrder.paymentMethod,
+                                deliveryFeePyg = activeOrder.deliveryFeePyg
                             )
                             val encoded = URLEncoder.encode(message, "UTF-8")
                             val url = "https://wa.me/${activeOrder.whatsappNumber}?text=$encoded"
@@ -511,6 +564,24 @@ fun OrderTrackerScreen(
                         }
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    if (activeOrder.deliveryFeePyg > 0L) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("Subtotal pizzas", style = MaterialTheme.typography.bodyMedium)
+                            Text(formatPyg(activeOrder.subtotalPyg), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(
+                                text = "Delivery (costo aparte)",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = formatPyg(activeOrder.deliveryFeePyg),
+                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Total", style = MaterialTheme.typography.titleMedium)
                         Text(formatPyg(activeOrder.totalAmountPyg), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
@@ -888,7 +959,9 @@ private fun OrderHistorySection(
                             status = effectiveStatus,
                             fulfillmentType = FulfillmentType.fromRaw(order.fulfillmentType),
                             stageStartedAtMillis = stageMillis,
-                            nowMillis = nowMillis
+                            nowMillis = nowMillis,
+                            etaMinutes = trackerMatch?.etaMinutes ?: 45,
+                            trackingNote = trackerMatch?.trackingNote
                         )
                         if (countdownLabel.isNotBlank() && effectiveStatus != OrderStatus.CANCELLED) {
                             Surface(

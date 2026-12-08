@@ -8,22 +8,31 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Check
@@ -31,33 +40,43 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeliveryDining
 import androidx.compose.material.icons.rounded.Face
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.PhoneIphone
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.TwoWheeler
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -66,14 +85,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.DeliveryMessageModel
 import com.example.data.FulfillmentType
 import com.example.data.OrderStatus
+import com.example.data.OrderStatusTrackerModel
 import com.example.data.formatOrderCountdownLabel
 import com.example.data.formatPyg
 import kotlinx.coroutines.delay
 import com.example.ui.theme.CheeseContainer
+import com.example.ui.theme.CheeseSecondary
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.DangerRedContainer
+import com.example.ui.theme.EspressoDark
 import com.example.ui.theme.InfoBlue
 import com.example.ui.theme.InfoBlueContainer
 import com.example.ui.theme.OnCheeseContainer
@@ -82,6 +105,9 @@ import com.example.ui.theme.PendingAmberContainer
 import com.example.ui.theme.TomatoPrimary
 import com.example.ui.theme.WhatsAppGreen
 import com.example.ui.theme.WhatsAppGreenContainer
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @DrawableRes
 fun pizzaDrawableForKey(imageKey: String): Int = when (imageKey) {
@@ -139,7 +165,9 @@ fun OrderProgressStepper(
     status: OrderStatus,
     fulfillmentType: FulfillmentType,
     modifier: Modifier = Modifier,
-    stageUpdatedAtMillis: Long = System.currentTimeMillis()
+    stageUpdatedAtMillis: Long = System.currentTimeMillis(),
+    etaMinutes: Int = 45,
+    trackingNote: String? = null
 ) {
     if (status == OrderStatus.CANCELLED) {
         Surface(
@@ -207,7 +235,9 @@ fun OrderProgressStepper(
         status = status,
         fulfillmentType = fulfillmentType,
         stageStartedAtMillis = stageUpdatedAtMillis,
-        nowMillis = nowMillis
+        nowMillis = nowMillis,
+        etaMinutes = etaMinutes,
+        trackingNote = trackingNote
     )
 
     val accentColor = if (currentStep >= 1) WhatsAppGreen else TomatoPrimary
@@ -517,6 +547,503 @@ fun MetricPill(
         ) {
             Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(15.dp))
             Text(text = text, style = MaterialTheme.typography.labelMedium, color = contentColor)
+        }
+    }
+}
+
+@Composable
+fun LiveDeliveryMotoTrackerCard(
+    orderNumber: String,
+    status: OrderStatus,
+    fulfillmentType: FulfillmentType,
+    tracker: OrderStatusTrackerModel?,
+    stageUpdatedAtMillis: Long,
+    onOpenDriverMaps: (Double, Double) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (status == OrderStatus.CANCELLED) return
+
+    val defaultProgress = when (status) {
+        OrderStatus.PENDING_PAYMENT -> 8
+        OrderStatus.PAYMENT_CONFIRMED -> 22
+        OrderStatus.PREPARING -> 45
+        OrderStatus.READY_FOR_PICKUP -> 85
+        OrderStatus.OUT_FOR_DELIVERY -> 72
+        OrderStatus.COMPLETED -> 100
+        OrderStatus.CANCELLED -> 0
+    }
+    val effectiveProgress = (tracker?.deliveryProgress?.takeIf { it > 0 } ?: defaultProgress).coerceIn(0, 100)
+    val animatedMotoFraction by animateFloatAsState(
+        targetValue = effectiveProgress / 100f,
+        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        label = "motoProgress"
+    )
+
+    val infiniteTransition = rememberInfiniteTransition(label = "motoPulse")
+    val pulseRadius by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.45f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1100, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "motoPulseScale"
+    )
+
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(status, stageUpdatedAtMillis) {
+        nowMillis = System.currentTimeMillis()
+        while (status != OrderStatus.COMPLETED) {
+            delay(1_000L)
+            nowMillis = System.currentTimeMillis()
+        }
+    }
+
+    val etaMinutes = tracker?.etaMinutes ?: 45
+    val countdownCopy = formatOrderCountdownLabel(
+        status = status,
+        fulfillmentType = fulfillmentType,
+        stageStartedAtMillis = stageUpdatedAtMillis,
+        nowMillis = nowMillis,
+        etaMinutes = etaMinutes,
+        trackingNote = tracker?.trackingNote
+    )
+
+    val driverLat = tracker?.driverLat
+    val driverLng = tracker?.driverLng
+    val hasGps = driverLat != null && driverLng != null
+    val driverName = tracker?.driverName?.ifBlank { null } ?: "Repartidor OnePizza"
+
+    Card(
+        shape = MaterialTheme.shapes.extraLarge,
+        colors = CardDefaults.cardColors(containerColor = EspressoDark),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("live_moto_tracker_card")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(EspressoDark, Color(0xFF261913))
+                    )
+                )
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        color = if (status == OrderStatus.OUT_FOR_DELIVERY) WhatsAppGreen else TomatoPrimary,
+                        shape = CircleShape,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (fulfillmentType == FulfillmentType.DELIVERY) Icons.Rounded.TwoWheeler else Icons.Rounded.Storefront,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                    Column {
+                        Text(
+                            text = if (fulfillmentType == FulfillmentType.DELIVERY) {
+                                "Seguimiento en vivo · Moto"
+                            } else {
+                                "Seguimiento en vivo · Local"
+                            },
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White
+                        )
+                        Text(
+                            text = "$driverName · $orderNumber",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = CheeseSecondary
+                        )
+                    }
+                }
+
+                Surface(
+                    color = if (hasGps) WhatsAppGreen else Color.White.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Text(
+                        text = if (hasGps) "GPS EN VIVO · $effectiveProgress%" else "$effectiveProgress% ruta",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+
+            // Live Route Road Canvas + Moving Motorcycle
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(92.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF1F1612))
+                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 16.dp)
+            ) {
+                val trackWidthDp = maxWidth
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val yMid = size.height * 0.56f
+                    val startX = 24.dp.toPx()
+                    val endX = (size.width - 24.dp.toPx()).coerceAtLeast(startX + 10f)
+                    val currentX = startX + (endX - startX) * animatedMotoFraction
+
+                    // Subtle grid lines for map-like depth
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.05f),
+                        start = Offset(0f, yMid - 22.dp.toPx()),
+                        end = Offset(size.width, yMid - 22.dp.toPx()),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.05f),
+                        start = Offset(0f, yMid + 22.dp.toPx()),
+                        end = Offset(size.width, yMid + 22.dp.toPx()),
+                        strokeWidth = 1.dp.toPx()
+                    )
+
+                    // Base dashed road
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.25f),
+                        start = Offset(startX, yMid),
+                        end = Offset(endX, yMid),
+                        strokeWidth = 6.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(18f, 12f), 0f)
+                    )
+
+                    // Completed live route
+                    drawLine(
+                        color = if (status == OrderStatus.OUT_FOR_DELIVERY || status == OrderStatus.COMPLETED) WhatsAppGreen else TomatoPrimary,
+                        start = Offset(startX, yMid),
+                        end = Offset(currentX, yMid),
+                        strokeWidth = 7.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+
+                    // Origin & Destination dots
+                    drawCircle(
+                        color = CheeseSecondary,
+                        radius = 7.dp.toPx(),
+                        center = Offset(startX, yMid)
+                    )
+                    drawCircle(
+                        color = if (effectiveProgress >= 95) WhatsAppGreen else Color.White.copy(alpha = 0.65f),
+                        radius = 7.dp.toPx(),
+                        center = Offset(endX, yMid)
+                    )
+                }
+
+                // Store Marker
+                Column(
+                    modifier = Modifier.align(Alignment.BottomStart).padding(bottom = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Local",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CheeseSecondary
+                    )
+                }
+
+                // Destination Marker
+                Column(
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = if (fulfillmentType == FulfillmentType.DELIVERY) "Tu casa" else "Retiro",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.85f)
+                    )
+                }
+
+                // Animated Moto Marker
+                val usableWidth = (trackWidthDp - 48.dp).coerceAtLeast(24.dp)
+                val xOffset = usableWidth * animatedMotoFraction
+                Box(
+                    modifier = Modifier
+                        .offset(x = xOffset, y = 12.dp)
+                        .size(44.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .scale(pulseRadius)
+                            .clip(CircleShape)
+                            .background(
+                                (if (status == OrderStatus.OUT_FOR_DELIVERY) WhatsAppGreen else CheeseSecondary)
+                                    .copy(alpha = 0.30f)
+                            )
+                    )
+                    Surface(
+                        color = if (status == OrderStatus.OUT_FOR_DELIVERY) WhatsAppGreen else TomatoPrimary,
+                        shape = CircleShape,
+                        border = BorderStroke(2.dp, Color.White),
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (fulfillmentType == FulfillmentType.DELIVERY) Icons.Rounded.TwoWheeler else Icons.Rounded.LocalFireDepartment,
+                                contentDescription = "Posición actual del pedido",
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Surface(
+                color = Color.White.copy(alpha = 0.10f),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Schedule,
+                        contentDescription = null,
+                        tint = CheeseSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = countdownCopy,
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = Color.White
+                    )
+                }
+            }
+
+            if (hasGps && driverLat != null && driverLng != null) {
+                OutlinedButton(
+                    onClick = { onOpenDriverMaps(driverLat, driverLng) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("tracker_open_driver_maps_button"),
+                    border = BorderStroke(1.dp, CheeseSecondary),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = CheeseSecondary)
+                ) {
+                    Icon(Icons.Rounded.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Ver moto en Google Maps (${String.format(Locale.US, "%.4f, %.4f", driverLat, driverLng)})",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun DeliveryChatCard(
+    orderNumber: String,
+    messages: List<DeliveryMessageModel>,
+    viewerRole: String,
+    quickReplies: List<String>,
+    onSendMessage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    testTagPrefix: String = "delivery"
+) {
+    var draftText by remember(orderNumber) { mutableStateOf("") }
+    val timeFormatter = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("${testTagPrefix}_chat_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.TwoWheeler,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Column {
+                        Text(
+                            text = if (viewerRole == "DRIVER") {
+                                "Chat en vivo con el cliente ($orderNumber)"
+                            } else {
+                                "Chat en vivo con tu Delivery"
+                            },
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Text(
+                            text = "Coordiná portón, timbre o ubicación en tiempo real",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Surface(
+                    color = WhatsAppGreenContainer,
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Text(
+                        text = "${messages.size} msj",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = WhatsAppGreen,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    if (messages.isEmpty()) {
+                        Text(
+                            text = if (viewerRole == "DRIVER") {
+                                "Todavía no hay mensajes. Avisale al cliente cuando salgas con la pizza."
+                            } else {
+                                "Escribile al repartidor cualquier indicación (portón, timbre, piso o referencia)."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        messages.takeLast(12).forEach { msg ->
+                            val isSelf = msg.senderRole == viewerRole
+                            val bubbleBg = when {
+                                msg.senderRole == "DRIVER" && isSelf -> EspressoDark
+                                msg.senderRole == "DRIVER" -> CheeseContainer
+                                isSelf -> TomatoPrimary
+                                else -> MaterialTheme.colorScheme.surface
+                            }
+                            val bubbleFg = when {
+                                msg.senderRole == "DRIVER" && isSelf -> Color.White
+                                msg.senderRole == "DRIVER" -> OnCheeseContainer
+                                isSelf -> Color.White
+                                else -> MaterialTheme.colorScheme.onSurface
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = if (isSelf) Arrangement.End else Arrangement.Start
+                            ) {
+                                Surface(
+                                    color = bubbleBg,
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = if (!isSelf && msg.senderRole != "DRIVER") {
+                                        BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                                    } else {
+                                        null
+                                    },
+                                    modifier = Modifier.widthIn(max = 280.dp)
+                                ) {
+                                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                                        Text(
+                                            text = "${msg.senderName.ifBlank { if (msg.senderRole == "DRIVER") "Repartidor" else "Cliente" }} · ${timeFormatter.format(Date(msg.createdAtMillis))}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = bubbleFg.copy(alpha = 0.78f)
+                                        )
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = msg.message,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = bubbleFg
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (quickReplies.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    quickReplies.forEach { reply ->
+                        AssistChip(
+                            onClick = { onSendMessage(reply) },
+                            label = { Text(reply, style = MaterialTheme.typography.labelSmall) },
+                            modifier = Modifier.height(38.dp)
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = draftText,
+                    onValueChange = { draftText = it.take(400) },
+                    placeholder = { Text("Escribí un mensaje...") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("${testTagPrefix}_chat_input")
+                )
+                Button(
+                    onClick = {
+                        val toSend = draftText.trim()
+                        if (toSend.isNotBlank()) {
+                            onSendMessage(toSend)
+                            draftText = ""
+                        }
+                    },
+                    enabled = draftText.trim().isNotEmpty(),
+                    modifier = Modifier
+                        .height(52.dp)
+                        .testTag("${testTagPrefix}_chat_send_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.Send,
+                        contentDescription = "Enviar mensaje",
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
         }
     }
 }

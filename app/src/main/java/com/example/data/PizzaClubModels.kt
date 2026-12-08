@@ -19,7 +19,7 @@ enum class PreparationMode(val label: String, val shortDesc: String) {
 }
 
 enum class FulfillmentType(val rawValue: String, val label: String) {
-    DELIVERY("DELIVERY", "Para llevar / Delivery"),
+    DELIVERY("DELIVERY", "Para llevar / Delivery (+ envío)"),
     PICKUP("PICKUP", "Retiro en local");
 
     companion object {
@@ -120,6 +120,7 @@ data class OrderModel(
     val pickupTime: String? = null,
     val items: List<OrderLineItem> = emptyList(),
     val subtotalPyg: Long = 0L,
+    val deliveryFeePyg: Long = 0L,
     val totalAmountPyg: Long = 0L,
     val status: String = OrderStatus.PENDING_PAYMENT.rawValue,
     val whatsappUnlocked: Boolean = false,
@@ -131,6 +132,15 @@ data class OrderModel(
     val confirmedByAdminId: String? = null,
     val confirmedByAdminEmail: String? = null,
     val cancellationReason: String? = null,
+    val driverName: String? = null,
+    val driverLat: Double? = null,
+    val driverLng: Double? = null,
+    val customerLat: Double? = null,
+    val customerLng: Double? = null,
+    val etaMinutes: Int = 45,
+    val deliveryProgress: Int = 0,
+    val trackingNote: String? = null,
+    val driverUpdatedAtMillis: Long? = null,
     val createdAt: EpochTimestamp? = null,
     val updatedAt: EpochTimestamp? = null
 ) {
@@ -145,11 +155,30 @@ data class OrderStatusTrackerModel(
     val whatsappUnlocked: Boolean = false,
     val totalAmountPyg: Long = 0L,
     val fulfillmentType: String = FulfillmentType.DELIVERY.rawValue,
+    val driverName: String? = null,
+    val driverLat: Double? = null,
+    val driverLng: Double? = null,
+    val customerLat: Double? = null,
+    val customerLng: Double? = null,
+    val etaMinutes: Int = 45,
+    val deliveryProgress: Int = 0,
+    val trackingNote: String? = null,
+    val driverUpdatedAtMillis: Long? = null,
     val createdAt: EpochTimestamp? = null,
     val updatedAt: EpochTimestamp? = null
 ) {
     fun statusEnum(): OrderStatus = OrderStatus.fromRaw(status)
 }
+
+data class DeliveryMessageModel(
+    val id: String = "",
+    val orderId: String = "",
+    val orderNumber: String = "",
+    val senderRole: String = "CUSTOMER",
+    val senderName: String = "",
+    val message: String = "",
+    val createdAtMillis: Long = System.currentTimeMillis()
+)
 
 data class BusinessSettingsModel(
     val id: String = "default",
@@ -159,6 +188,7 @@ data class BusinessSettingsModel(
     val bankName: String = "Itaú Paraguay",
     val paymentAlias: String = "alejandromoises89@gmail.com",
     val deliveryCity: String = "Ciudad del Este",
+    val deliveryFeePyg: Long = 10_000L,
     val currency: String = "PYG",
     val acceptingOrders: Boolean = true,
     val treasureCode: String = "PIZZACLUB-ORO",
@@ -207,18 +237,32 @@ data class LocalSavedOrder(
     val whatsappUnlocked: Boolean,
     val createdAtMillis: Long,
     val stageUpdatedAtMillis: Long = createdAtMillis,
-    val transferReceiptImage: String? = null
+    val transferReceiptImage: String? = null,
+    val subtotalPyg: Long = totalAmountPyg,
+    val deliveryFeePyg: Long = 0L
 )
 
 object DefaultCatalogDefaults {
     const val BOOTSTRAP_ADMIN_EMAIL = "alejandromoises89@gmail.com"
     const val INITIAL_STOCK = 20L
     const val PICKUP_DISCOUNT_PYG = 10_000L
+    const val DEFAULT_DELIVERY_FEE_PYG = 10_000L
 
     fun unitPriceForFulfillment(basePricePyg: Long, fulfillmentType: FulfillmentType): Long {
         return when (fulfillmentType) {
             FulfillmentType.DELIVERY -> basePricePyg.coerceAtLeast(0L)
             FulfillmentType.PICKUP -> (basePricePyg - PICKUP_DISCOUNT_PYG).coerceAtLeast(0L)
+        }
+    }
+
+    fun deliveryFeeFor(
+        fulfillmentType: FulfillmentType,
+        settings: BusinessSettingsModel = defaultSettings
+    ): Long {
+        return if (fulfillmentType == FulfillmentType.DELIVERY) {
+            settings.deliveryFeePyg.coerceAtLeast(0L)
+        } else {
+            0L
         }
     }
 
@@ -230,6 +274,7 @@ object DefaultCatalogDefaults {
         bankName = "Itaú Paraguay",
         paymentAlias = "alejandromoises89@gmail.com",
         deliveryCity = "Ciudad del Este",
+        deliveryFeePyg = DEFAULT_DELIVERY_FEE_PYG,
         currency = "PYG",
         acceptingOrders = true,
         treasureCode = "PIZZACLUB-ORO",
@@ -310,14 +355,18 @@ fun buildWhatsAppOrderMessage(
     additionalInstructions: String,
     totalAmountPyg: Long,
     paymentStatusLabel: String,
-    paymentMethod: String = PaymentMethod.BANK_TRANSFER.rawValue
+    paymentMethod: String = PaymentMethod.BANK_TRANSFER.rawValue,
+    deliveryFeePyg: Long = 0L
 ): String {
     val itemsBlock = items.joinToString("\n") {
         "• ${it.quantity}x ${it.productName} (${formatPyg(it.lineTotalPyg)})"
     }
     val fulfillmentBlock = if (fulfillmentType == FulfillmentType.DELIVERY.rawValue) {
         buildString {
-            appendLine("Modalidad: Para llevar / Delivery sin costo extra (Ciudad del Este)")
+            appendLine("Modalidad: Para llevar / Delivery (Ciudad del Este)")
+            if (deliveryFeePyg > 0L) {
+                appendLine("Costo de delivery (aparte): ${formatPyg(deliveryFeePyg)}")
+            }
             appendLine("Barrio: $neighborhood")
             appendLine("Dirección: $streetAndNumber")
             if (deliveryReference.isNotBlank()) appendLine("Referencia: $deliveryReference")
@@ -331,6 +380,7 @@ fun buildWhatsAppOrderMessage(
         }
     }
     val methodLabel = PaymentMethod.fromRaw(paymentMethod).label
+    val subtotalPyg = (totalAmountPyg - deliveryFeePyg).coerceAtLeast(0L)
 
     return buildString {
         appendLine("*ONEPIZZA CLUB - PEDIDO CONFIRMADO*")
@@ -351,6 +401,10 @@ fun buildWhatsAppOrderMessage(
             appendLine("*Instrucciones:* $additionalInstructions")
         }
         appendLine()
+        if (deliveryFeePyg > 0L) {
+            appendLine("Subtotal pizzas: ${formatPyg(subtotalPyg)}")
+            appendLine("Delivery (costo aparte): ${formatPyg(deliveryFeePyg)}")
+        }
         appendLine("*Total:* ${formatPyg(totalAmountPyg)}")
         appendLine()
         appendLine("✨ *¡Muchas gracias por tu preferencia!*")
@@ -391,19 +445,22 @@ fun formatOrderCountdownLabel(
     status: OrderStatus,
     fulfillmentType: FulfillmentType,
     stageStartedAtMillis: Long,
-    nowMillis: Long
+    nowMillis: Long,
+    etaMinutes: Int = 45,
+    trackingNote: String? = null
 ): String {
     val isDelivery = fulfillmentType == FulfillmentType.DELIVERY
+    val safeEtaMins = etaMinutes.coerceIn(1, 180).toLong()
     val durationMinutes = when (status) {
         OrderStatus.PAYMENT_CONFIRMED,
         OrderStatus.PREPARING,
-        OrderStatus.OUT_FOR_DELIVERY -> 45L
+        OrderStatus.OUT_FOR_DELIVERY -> safeEtaMins
         else -> 0L
     }
 
     if (durationMinutes == 0L) {
         return when (status) {
-            OrderStatus.PENDING_PAYMENT -> "Estimado en vivo: 45 min"
+            OrderStatus.PENDING_PAYMENT -> "Estimado en vivo: $safeEtaMins min"
             OrderStatus.READY_FOR_PICKUP -> "¡Listo para retirar ahora en el local!"
             OrderStatus.COMPLETED -> "Pedido entregado · ¡Buen provecho!"
             OrderStatus.CANCELLED -> "Pedido cancelado"
@@ -415,22 +472,24 @@ fun formatOrderCountdownLabel(
     val targetMillis = safeStart + durationMinutes * 60_000L
     val remainingSeconds = ((targetMillis - nowMillis) / 1_000L).coerceAtLeast(0L)
     if (remainingSeconds == 0L) {
-        return when (status) {
-            OrderStatus.OUT_FOR_DELIVERY -> "Llegando en instantes"
+        val base = when (status) {
+            OrderStatus.OUT_FOR_DELIVERY -> "🛵 Moto llegando en instantes"
             OrderStatus.PREPARING -> "Saliendo del horno en instantes"
             else -> if (isDelivery) "Entrega en instantes" else "Listo de un momento a otro"
         }
+        return if (!trackingNote.isNullOrBlank()) "$base · $trackingNote" else base
     }
 
     val mins = remainingSeconds / 60L
     val secs = remainingSeconds % 60L
     val mmss = String.format(Locale.US, "%02d:%02d", mins, secs)
-    return when (status) {
+    val label = when (status) {
         OrderStatus.PAYMENT_CONFIRMED -> if (isDelivery) "Demora en vivo · Entrega en $mmss" else "Demora en vivo · Retiro en $mmss"
         OrderStatus.PREPARING -> "Demora en vivo · Horno $mmss"
-        OrderStatus.OUT_FOR_DELIVERY -> "Demora en vivo · Llega en $mmss"
+        OrderStatus.OUT_FOR_DELIVERY -> "🛵 Moto en camino · Llega en $mmss"
         else -> mmss
     }
+    return if (!trackingNote.isNullOrBlank()) "$label · $trackingNote" else label
 }
 
 fun unwrapBackendMessage(error: Throwable, fallback: String): String {
