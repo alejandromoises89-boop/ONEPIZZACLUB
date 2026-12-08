@@ -246,7 +246,7 @@ fun CheckoutScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Subtotal pizzas", style = MaterialTheme.typography.bodyMedium)
+                        Text("Subtotal (pizzas)", style = MaterialTheme.typography.bodyMedium)
                         Text(
                             text = formatPyg(catalogState.subtotalPyg),
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
@@ -259,9 +259,9 @@ fun CheckoutScreen(
                     ) {
                         Text(
                             text = if (form.fulfillmentType == FulfillmentType.DELIVERY) {
-                                "Delivery (costo aparte)"
+                                "Costo de delivery"
                             } else {
-                                "Retiro en local (sin delivery)"
+                                "Envío (retiro en local)"
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (form.fulfillmentType == FulfillmentType.DELIVERY) MaterialTheme.colorScheme.onSurface else WhatsAppGreen
@@ -406,15 +406,15 @@ fun CheckoutScreen(
                                 Spacer(Modifier.width(8.dp))
                                 Column {
                                     Text(
-                                        text = if (isDelivery) "Para llevar" else "Retiro en local",
+                                        text = if (isDelivery) "Con Delivery" else "Retirar en el local",
                                         style = MaterialTheme.typography.titleSmall,
                                         color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
                                         text = if (isDelivery) {
-                                            "Gs. 50.000 + ${formatPyg(catalogState.settings.deliveryFeePyg)} envío"
+                                            "Pizza Gs. 50.000 (+ ${formatPyg(catalogState.settings.deliveryFeePyg)} envío)"
                                         } else {
-                                            "Gs. 40.000 c/u · Sin delivery"
+                                            "Pizza Gs. 40.000 · Sin envío"
                                         },
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant

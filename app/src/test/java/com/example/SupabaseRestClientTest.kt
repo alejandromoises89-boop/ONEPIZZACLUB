@@ -194,9 +194,9 @@ class SupabaseRestClientTest {
             paymentMethod = PaymentMethod.BANK_TRANSFER.rawValue,
             deliveryFeePyg = 10_000L
         )
-        assertTrue(msg.contains("Subtotal pizzas: Gs. 100.000"))
-        assertTrue(msg.contains("Costo de delivery (aparte): Gs. 10.000"))
-        assertTrue(msg.contains("Delivery (costo aparte): Gs. 10.000"))
+        assertTrue(msg.contains("Modalidad: Con Delivery (Ciudad del Este)"))
+        assertTrue(msg.contains("Subtotal (pizzas): Gs. 100.000"))
+        assertTrue(msg.contains("Costo de delivery: Gs. 10.000"))
         assertTrue(msg.contains("*Total:* Gs. 110.000"))
     }
 

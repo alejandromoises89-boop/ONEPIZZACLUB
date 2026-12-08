@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>OnePizza Club | Pizzas Artesanales en Ciudad del Este — Pedido Online Sin Registro</title>
-  <meta name="description" content="OnePizza Club en Ciudad del Este, Alto Paraná, Paraguay. Pedí Pepperoni, Mozzarella, Cuatro Quesos o Pollo Catupiri: Gs. 50.000 para llevar (+ delivery aparte) o Gs. 40.000 retirando en el local." />
+  <meta name="description" content="OnePizza Club en Ciudad del Este, Alto Paraná, Paraguay. Pedí Pepperoni, Mozzarella, Cuatro Quesos o Pollo Catupiri: cada pizza a Gs. 50.000 con delivery (+ costo de envío) o Gs. 40.000 retirando en el local." />
   <meta name="keywords" content="OnePizza Club, Pizza Club Ciudad del Este, pizza artesanal Alto Paraná, delivery pizza Ciudad del Este, masa madre, promo pizza gratis" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://gen-lang-client-0684931110.web.app/" />
@@ -15,13 +15,13 @@
   <meta property="og:site_name" content="OnePizza Club Ciudad del Este" />
   <meta property="og:url" content="https://gen-lang-client-0684931110.web.app/" />
   <meta property="og:title" content="OnePizza Club — Pizzas Artesanales en Ciudad del Este" />
-  <meta property="og:description" content="Pedí online sin registrarte: Gs. 50.000 para llevar (+ delivery aparte) o Gs. 40.000 retirando en local. Seguimiento en vivo de la moto y chat directo." />
+  <meta property="og:description" content="Pedí online sin registrarte: pizzas a Gs. 50.000 con delivery (+ costo de envío) o Gs. 40.000 retirando en el local. Seguimiento en vivo de la moto y chat directo." />
   <meta property="og:image" content="https://gen-lang-client-0684931110.web.app/img_hero_pizzeria.jpg" />
 
   <!-- Twitter / WhatsApp Link Preview -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="OnePizza Club — Ciudad del Este" />
-  <meta name="twitter:description" content="Pizzas artesanales de masa madre: Gs. 50.000 para llevar (+ delivery aparte) o Gs. 40.000 retirando en local." />
+  <meta name="twitter:description" content="Pizzas artesanales de masa madre: Gs. 50.000 c/u con delivery (+ costo de envío) o Gs. 40.000 retirando en el local." />
   <meta name="twitter:image" content="https://gen-lang-client-0684931110.web.app/img_hero_pizzeria.jpg" />
 
   <!-- iPhone / iOS Home Screen Web App + Android PWA -->
@@ -619,16 +619,21 @@
 
       <div class="mode-grid" style="margin-top:-4px">
         <button class="mode-card active" id="fulfill-delivery" onclick="setFulfillmentMode('DELIVERY')">
-          <strong>🛵 Delivery · Gs. 50.000</strong>
-          <div id="fulfill-delivery-sub" style="font-size:12px;color:var(--primary);font-weight:700;margin-top:4px">Costo de delivery aparte: Gs. 10.000</div>
+          <strong>🛵 Con Delivery</strong>
+          <div style="font-size:13px;color:var(--dark);font-weight:800;margin-top:4px">Pizza: Gs. 50.000 c/u</div>
+          <div id="fulfill-delivery-sub" style="font-size:11.5px;color:var(--primary);font-weight:700;margin-top:2px">+ Gs. 10.000 de envío</div>
         </button>
         <button class="mode-card" id="fulfill-pickup" onclick="setFulfillmentMode('PICKUP')">
-          <strong>🏪 Retirar en local · Gs. 40.000</strong>
-          <div style="font-size:12px;color:var(--wa);font-weight:700;margin-top:4px">Delivery Gs. 0 · Ahorrás Gs. 10.000 c/u.</div>
+          <strong>🏪 Retirar en el local</strong>
+          <div style="font-size:13px;color:var(--dark);font-weight:800;margin-top:4px">Pizza: Gs. 40.000 c/u</div>
+          <div style="font-size:11.5px;color:var(--wa);font-weight:700;margin-top:2px">Sin costo de envío</div>
         </button>
       </div>
 
-      <h2 id="catalog-heading" style="margin:0 0 12px;font-size:20px">Nuestros Sabores · Delivery Gs. 50.000 (+ envío) · Retiro Gs. 40.000</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px">
+        <h2 id="catalog-heading" style="margin:0;font-size:20px">Nuestros Sabores</h2>
+        <span id="catalog-unit-pill" style="background:var(--gold-soft);color:#473004;border:1px solid var(--gold);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800">Pizza: Gs. 50.000 c/u</span>
+      </div>
       <div id="catalog-list" class="catalog-grid"></div>
     </main>
 
@@ -679,11 +684,11 @@
       <div id="checkout-summary-box" class="card" style="background:#FFF8EE;border:1.5px solid var(--gold);margin-bottom:12px;padding:12px">
         <div id="checkout-items-preview" style="font-size:12px;color:var(--muted);margin-bottom:8px"></div>
         <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--dark);margin-bottom:4px">
-          <span>Subtotal pizzas</span>
+          <span>Subtotal (pizzas)</span>
           <strong id="checkout-subtotal-preview">Gs. 0</strong>
         </div>
         <div id="checkout-delivery-row" style="display:flex;justify-content:space-between;font-size:13px;color:var(--primary);margin-bottom:6px">
-          <span>🛵 Delivery (costo aparte)</span>
+          <span>🛵 Costo de delivery</span>
           <strong id="checkout-delivery-preview">Gs. 10.000</strong>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid rgba(231,173,72,0.45);padding-top:6px">
@@ -715,8 +720,8 @@
       <input class="field" id="cust-name" placeholder="Nombre completo *" />
       <input class="field" id="cust-phone" placeholder="Teléfono de contacto (Ej: 0981...) *" />
       <select class="field" id="cust-fulfillment" onchange="toggleFulfillment()">
-        <option id="opt-fulfill-delivery" value="DELIVERY">Para llevar / Delivery — Gs. 50.000 c/u (+ Gs. 10.000 envío)</option>
-        <option value="PICKUP">Retiro en local — Gs. 40.000 c/u (Delivery Gs. 0)</option>
+        <option id="opt-fulfill-delivery" value="DELIVERY">Con Delivery — Pizza Gs. 50.000 c/u (+ Gs. 10.000 de envío)</option>
+        <option value="PICKUP">Retirar en el local — Pizza Gs. 40.000 c/u (Sin envío)</option>
       </select>
       <div id="delivery-fields">
         <input class="field" id="cust-neighborhood" placeholder="Barrio *" />
@@ -1011,9 +1016,9 @@
         waLink.href = `https://wa.me/${waNum}?text=${encodeURIComponent(`¡Hola ${brand}! Te escribo desde la app 🍕`)}`;
       }
       const delSub = document.getElementById("fulfill-delivery-sub");
-      if (delSub) delSub.textContent = `Costo de delivery aparte: ${deliveryFeeLabel}`;
+      if (delSub) delSub.textContent = `+ ${deliveryFeeLabel} de envío`;
       const delOpt = document.getElementById("opt-fulfill-delivery");
-      if (delOpt) delOpt.textContent = `Para llevar / Delivery — Gs. 50.000 c/u (+ ${deliveryFeeLabel} envío)`;
+      if (delOpt) delOpt.textContent = `Con Delivery — Pizza Gs. 50.000 c/u (+ ${deliveryFeeLabel} de envío)`;
     }
     let prepMode = "Lista para comer";
     let fulfillmentMode = "DELIVERY";
@@ -1900,8 +1905,8 @@
       const deliveryFee = Number(order.deliveryFeePyg || 0);
       const subtotalPyg = Number(order.subtotalPyg ?? Math.max(0, Number(order.totalAmountPyg || 0) - deliveryFee));
       const fulfillmentLine = order.fulfillmentType === "DELIVERY"
-        ? `Modalidad: Para llevar / Delivery (${order.neighborhood || ""}, ${order.streetAndNumber || ""})${deliveryFee > 0 ? `\nCosto de delivery (aparte): ${fmt(deliveryFee)}` : ""}`
-        : `Modalidad: Retiro en local (${order.pickupTime || "a coordinar"})`;
+        ? `Modalidad: Con Delivery (${order.neighborhood || ""}, ${order.streetAndNumber || ""})${deliveryFee > 0 ? `\nCosto de delivery: ${fmt(deliveryFee)}` : ""}`
+        : `Modalidad: Retiro en el local (${order.pickupTime || "a coordinar"})`;
       const paymentParts = [
         `Pago: ${formatPaymentMethodLabel(order.paymentMethod)} (${order.paymentBank || BUSINESS_SETTINGS.bankName})`
       ];
@@ -1910,7 +1915,7 @@
       const notesLine = order.additionalInstructions
         ? `\nInstrucciones / Alérgenos: ${order.additionalInstructions}`
         : "";
-      const feeSummaryLine = deliveryFee > 0 ? `\nSubtotal pizzas: ${fmt(subtotalPyg)}\nDelivery (costo aparte): ${fmt(deliveryFee)}` : "";
+      const feeSummaryLine = deliveryFee > 0 ? `\nSubtotal (pizzas): ${fmt(subtotalPyg)}\nCosto de delivery: ${fmt(deliveryFee)}` : "";
       const meta = STATUS_META[order.status] || STATUS_META.PENDING_PAYMENT;
       const brandUpper = (BUSINESS_SETTINGS.brandName || "OnePizza Club").trim().toUpperCase();
       return `*${brandUpper} - ${order.orderNumber}*\nEstado: ${meta.label}\nCliente: ${order.customerName} (${order.customerPhone})\n${paymentParts.join(" · ")}\nPreparación: ${order.preparationMode}\n${fulfillmentLine}${notesLine}\n${lines.join("\n")}${feeSummaryLine}\nTotal: ${fmt(order.totalAmountPyg)}\n\n✨ ¡Muchas gracias por tu preferencia!\n🎁 *P.D.:* Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).`;
@@ -1965,10 +1970,10 @@
             </div>
             <div class="product-row">
               <div>
-                <div style="font-weight:800;font-size:17px;color:var(--primary)">${fmt(getEffectiveUnitPrice(p.price, fulfillmentMode))}</div>
+                <div style="font-weight:800;font-size:18px;color:var(--primary)">${fmt(getEffectiveUnitPrice(p.price, fulfillmentMode))}</div>
                 <small style="color:var(--muted)">${fulfillmentMode === "PICKUP"
-                  ? `Retiro en local · Para llevar ${fmt(p.price)}`
-                  : `Delivery aparte (+${fmt(getDeliveryFee("DELIVERY"))}) · Retiro ${fmt(getEffectiveUnitPrice(p.price, "PICKUP"))}`}</small>
+                  ? `Por pizza (retiro) · Con delivery: ${fmt(p.price)}`
+                  : `Por pizza · Retirando en local: ${fmt(getEffectiveUnitPrice(p.price, "PICKUP"))}`}</small>
               </div>
               <div class="qty-controls">
                 <button class="qty-btn" aria-label="Quitar ${escapeHtml(p.name)}" onclick="updateQty('${escapeHtml(p.id)}', -1)" ${q === 0 ? "disabled" : ""}>−</button>
@@ -1979,11 +1984,15 @@
           </div>
         </article>`;
       }).join("");
+      const unitPill = document.getElementById("catalog-unit-pill");
+      if (unitPill) {
+        unitPill.textContent = fulfillmentMode === "PICKUP" ? "Pizza: Gs. 40.000 c/u" : "Pizza: Gs. 50.000 c/u";
+      }
       const totalQty = Object.values(cart).reduce((a, b) => a + b, 0);
       const subtotalPyg = PRODUCTS.reduce((s, p) => s + (cart[p.id] || 0) * getEffectiveUnitPrice(p.price, fulfillmentMode), 0);
       const delFeePyg = totalQty > 0 ? getDeliveryFee(fulfillmentMode) : 0;
       const totalPyg = subtotalPyg + delFeePyg;
-      document.getElementById("cart-count").textContent = `${totalQty} ${totalQty === 1 ? "pizza" : "pizzas"} · ${fulfillmentMode === "PICKUP" ? "Retiro en local" : `Delivery (+${fmt(delFeePyg)} aparte)`}`;
+      document.getElementById("cart-count").textContent = `${totalQty} ${totalQty === 1 ? "pizza" : "pizzas"} · ${fulfillmentMode === "PICKUP" ? "Retiro sin envío" : `Envío: ${fmt(delFeePyg)}`}`;
       document.getElementById("cart-total").textContent = fmt(totalPyg);
       const onMenu = document.getElementById("view-menu").style.display !== "none";
       document.getElementById("cart-bar").classList.toggle("show", onMenu && totalQty > 0);
@@ -2925,10 +2934,10 @@
           ${activeOrder.additionalInstructions ? `<div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12);font-size:12px;color:#F8E7C9">📝 <strong>Instrucciones / Alérgenos:</strong> ${escapeHtml(activeOrder.additionalInstructions)}</div>` : ""}
           ${activeDelFee > 0 ? `
             <div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.12);display:flex;justify-content:space-between;font-size:13px;opacity:.9">
-              <span>Subtotal pizzas</span><span>${fmt(activeSubtotal)}</span>
+              <span>Subtotal (pizzas)</span><span>${fmt(activeSubtotal)}</span>
             </div>
             <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--gold);margin-top:2px">
-              <span>🛵 Delivery (costo aparte)</span><span>${fmt(activeDelFee)}</span>
+              <span>🛵 Costo de delivery</span><span>${fmt(activeDelFee)}</span>
             </div>
           ` : ""}
           <div style="margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,0.14);display:flex;justify-content:space-between;font-size:15px;font-weight:800">

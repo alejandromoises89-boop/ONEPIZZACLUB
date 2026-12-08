@@ -19,8 +19,8 @@ enum class PreparationMode(val label: String, val shortDesc: String) {
 }
 
 enum class FulfillmentType(val rawValue: String, val label: String) {
-    DELIVERY("DELIVERY", "Para llevar / Delivery (+ envío)"),
-    PICKUP("PICKUP", "Retiro en local");
+    DELIVERY("DELIVERY", "Con Delivery"),
+    PICKUP("PICKUP", "Retirar en el local");
 
     companion object {
         fun fromRaw(raw: String?): FulfillmentType =
@@ -363,9 +363,9 @@ fun buildWhatsAppOrderMessage(
     }
     val fulfillmentBlock = if (fulfillmentType == FulfillmentType.DELIVERY.rawValue) {
         buildString {
-            appendLine("Modalidad: Para llevar / Delivery (Ciudad del Este)")
+            appendLine("Modalidad: Con Delivery (Ciudad del Este)")
             if (deliveryFeePyg > 0L) {
-                appendLine("Costo de delivery (aparte): ${formatPyg(deliveryFeePyg)}")
+                appendLine("Costo de delivery: ${formatPyg(deliveryFeePyg)}")
             }
             appendLine("Barrio: $neighborhood")
             appendLine("Dirección: $streetAndNumber")
@@ -402,8 +402,8 @@ fun buildWhatsAppOrderMessage(
         }
         appendLine()
         if (deliveryFeePyg > 0L) {
-            appendLine("Subtotal pizzas: ${formatPyg(subtotalPyg)}")
-            appendLine("Delivery (costo aparte): ${formatPyg(deliveryFeePyg)}")
+            appendLine("Subtotal (pizzas): ${formatPyg(subtotalPyg)}")
+            appendLine("Costo de delivery: ${formatPyg(deliveryFeePyg)}")
         }
         appendLine("*Total:* ${formatPyg(totalAmountPyg)}")
         appendLine()

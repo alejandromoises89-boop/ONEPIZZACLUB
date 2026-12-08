@@ -240,9 +240,9 @@ fun CustomerCatalogScreen(
                                 ) {
                                     Text(
                                         text = if (selectedFulfillmentType == FulfillmentType.PICKUP) {
-                                            "Retiro Gs. 40.000"
+                                            "Pizza: Gs. 40.000 c/u"
                                         } else {
-                                            "Para llevar Gs. 50.000"
+                                            "Pizza: Gs. 50.000 c/u"
                                         },
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -483,20 +483,26 @@ private fun FulfillmentModeSelector(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = if (isPickup) "Retirar · Gs. 40.000" else "Para llevar · Gs. 50.000",
+                                text = if (isPickup) "Retirar en el local" else "Con Delivery",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
                             )
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
+                            text = if (isPickup) "Pizza: Gs. 40.000 c/u" else "Pizza: Gs. 50.000 c/u",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
                             text = if (isPickup) {
-                                "Retiro en local · Delivery Gs. 0"
+                                "Sin costo de envío"
                             } else {
-                                "Delivery costo aparte (${formatPyg(deliveryFeePyg)})"
+                                "+ ${formatPyg(deliveryFeePyg)} de envío"
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (isPickup) WhatsAppGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (isPickup) WhatsAppGreen else MaterialTheme.colorScheme.primary,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -610,9 +616,9 @@ private fun PizzaProductCard(
                         )
                         Text(
                             text = if (fulfillmentType == FulfillmentType.PICKUP) {
-                                "Retiro en local · Para llevar ${formatPyg(product.pricePyg)}"
+                                "Por pizza (retiro) · Con delivery: ${formatPyg(product.pricePyg)}"
                             } else {
-                                "Para llevar (+ envío aparte) · Retiro ${formatPyg(pickupUnitPrice)}"
+                                "Por pizza · Retirando en local: ${formatPyg(pickupUnitPrice)}"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -722,9 +728,9 @@ private fun FloatingCartBar(
                 Column {
                     Text(
                         text = if (fulfillmentType == FulfillmentType.DELIVERY && deliveryFeePyg > 0L) {
-                            "$totalPizzas ${if (totalPizzas == 1) "pizza" else "pizzas"} + ${formatPyg(deliveryFeePyg)} delivery"
+                            "$totalPizzas ${if (totalPizzas == 1) "pizza" else "pizzas"} · Envío: ${formatPyg(deliveryFeePyg)}"
                         } else {
-                            "$totalPizzas ${if (totalPizzas == 1) "pizza" else "pizzas"} · Retiro en local"
+                            "$totalPizzas ${if (totalPizzas == 1) "pizza" else "pizzas"} · Retiro sin envío"
                         },
                         style = MaterialTheme.typography.labelMedium,
                         color = Color.White.copy(alpha = 0.9f),

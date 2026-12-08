@@ -566,12 +566,12 @@ fun OrderTrackerScreen(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                     if (activeOrder.deliveryFeePyg > 0L) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Subtotal pizzas", style = MaterialTheme.typography.bodyMedium)
+                            Text("Subtotal (pizzas)", style = MaterialTheme.typography.bodyMedium)
                             Text(formatPyg(activeOrder.subtotalPyg), style = MaterialTheme.typography.bodyMedium)
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(
-                                text = "Delivery (costo aparte)",
+                                text = "Costo de delivery",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
