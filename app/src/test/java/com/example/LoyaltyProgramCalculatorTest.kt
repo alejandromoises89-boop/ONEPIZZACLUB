@@ -77,7 +77,7 @@ class LoyaltyProgramCalculatorTest {
         val fourStar = GoogleReviewRewardHelper.generateCouponCode(4)
         assertTrue(fiveStar.startsWith("PC-G5STAR-") && fiveStar.length == 14)
         assertTrue(fourStar.startsWith("PC-GREV-") && fourStar.length == 12)
-        assertTrue(GoogleReviewRewardHelper.rewardDescriptionForStars(5).contains("15%"))
-        assertTrue(GoogleReviewRewardHelper.rewardDescriptionForStars(4).contains("10%"))
+        assertTrue(GoogleReviewRewardHelper.rewardDescriptionForStars(5).contains("10 pizzas = 1 GRATIS"))
+        assertTrue(GoogleReviewRewardHelper.rewardDescriptionForStars(4).contains("+1"))
     }
 }

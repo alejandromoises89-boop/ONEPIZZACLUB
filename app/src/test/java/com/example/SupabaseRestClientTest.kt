@@ -2,11 +2,14 @@ package com.example
 
 import com.example.data.BusinessSettingsModel
 import com.example.data.CloudDbConfig
+import com.example.data.FulfillmentType
 import com.example.data.OrderModel
 import com.example.data.OrderStatus
 import com.example.data.PaymentMethod
 import com.example.data.SupabaseRestClient
+import com.example.data.buildAdminCustomerThankYouMessage
 import com.example.data.buildBoxWebQrUrl
+import com.example.data.formatOrderCountdownLabel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -89,13 +92,55 @@ class SupabaseRestClientTest {
     }
 
     @Test
-    fun boxWebQrUrlIncludesTreasureCodeAndCajaSource() {
+    fun boxWebQrUrlReturnsDirectGoogleReviewUrl() {
+        val reviewUrl = "https://g.page/r/CfPizzaClubCDE/review"
         val url = buildBoxWebQrUrl(
             BusinessSettingsModel(
                 pwaInstallUrl = "https://gen-lang-client-0684931110.web.app/",
-                treasureCode = "pizzaclub-oro"
+                googleReviewUrl = reviewUrl
             )
         )
-        assertEquals("https://gen-lang-client-0684931110.web.app/?qr=PIZZACLUB-ORO&source=caja#premio", url)
+        assertEquals(reviewUrl, url)
+    }
+
+    @Test
+    fun adminThankYouMessageIncludesOnePizzaClubDynamicPaymentMethodAndGoogle10Plus1Pd() {
+        val cashOrder = OrderModel(
+            orderNumber = "PC-261208-7827",
+            customerName = "Isaias González",
+            totalAmountPyg = 50_000L,
+            paymentMethod = PaymentMethod.CASH.rawValue
+        )
+        val cashMsg = buildAdminCustomerThankYouMessage(cashOrder, BusinessSettingsModel())
+        assertTrue(cashMsg.contains("OnePizza Club — ¡Pago Confirmado!"))
+        assertTrue(cashMsg.contains("Isaias González"))
+        assertTrue(cashMsg.contains("PC-261208-7827"))
+        assertTrue(cashMsg.contains("en Efectivo contra entrega"))
+        assertTrue(cashMsg.contains("valorarnos en Google"))
+        assertTrue(cashMsg.contains("10 pizzas llevás 1 GRATIS"))
+
+        val transferOrder = cashOrder.copy(paymentMethod = PaymentMethod.BANK_TRANSFER.rawValue)
+        val transferMsg = buildAdminCustomerThankYouMessage(transferOrder, BusinessSettingsModel())
+        assertTrue(transferMsg.contains("por Transferencia Bancaria"))
+    }
+
+    @Test
+    fun liveCountdownUses45MinutesEta() {
+        val nowMs = 1_700_000_000_000L
+        val pendingText = formatOrderCountdownLabel(
+            status = OrderStatus.PENDING_PAYMENT,
+            fulfillmentType = FulfillmentType.DELIVERY,
+            stageStartedAtMillis = nowMs,
+            nowMillis = nowMs
+        )
+        assertTrue(pendingText.contains("45 min"))
+
+        val confirmedText = formatOrderCountdownLabel(
+            status = OrderStatus.PAYMENT_CONFIRMED,
+            fulfillmentType = FulfillmentType.DELIVERY,
+            stageStartedAtMillis = nowMs,
+            nowMillis = nowMs
+        )
+        assertTrue(confirmedText.contains("45:00"))
     }
 }

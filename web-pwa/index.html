@@ -709,70 +709,57 @@
     </div>
   </div>
 
-  <!-- Clean Surprise Box QR Scanner + Google Review Coupon Modal -->
+  <!-- Single QR Direct to Google Reviews + 10+1 Coupon Modal -->
   <div id="surprise-modal" class="modal-backdrop">
     <div class="modal-sheet">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-        <h3 style="margin:0">🎁 QR de Caja y Cupón Google</h3>
+        <h3 style="margin:0">⭐ Valoración en Google y Cupón 10+1</h3>
         <button class="qty-btn" onclick="closeSurpriseModal()">✕</button>
       </div>
-      <p style="font-size:14px;color:var(--muted);margin-top:0">
-        Escaneá el QR de tu caja para desbloquear tu premio y sumá <strong>+1 Punto Pizza Club</strong> valorándonos en Google (10 pizzas = 1 GRATIS comprando +1).
+      <p style="font-size:14px;color:var(--muted);margin-top:0;line-height:1.45">
+        Dentro de cada pizza hay un <strong>único QR</strong> que abre directo en Google para valorarnos y acumular cupones: cada 10 pizzas llevás <strong>1 GRATIS</strong> (sujeta a la compra de una pizza más).
       </p>
 
-      <div id="qr-scanner-panel">
-        <div id="qr-reader" style="width:100%;border-radius:16px;overflow:hidden;background:#171411;margin-bottom:10px"></div>
-        <div id="qr-scan-status" style="font-size:13px;color:var(--muted);margin-bottom:10px">
-          Tocá "Activar cámara" para escanear el código QR de tu caja.
+      <!-- Direct Google Review + 10+1 Coupon Card -->
+      <div style="background:#FFF8EA;border:1.5px solid var(--gold);border-radius:16px;padding:14px;margin-bottom:12px">
+        <a id="google-review-go-btn" class="btn" style="width:100%;margin-bottom:12px"
+           href="https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay"
+           target="_blank" rel="noopener">
+          ⭐ 1. Ir directo a Valoración en Google ↗
+        </a>
+        <div style="font-size:12.5px;font-weight:700;color:var(--dark);margin-bottom:6px">2. ¿Con cuántas estrellas nos valoraste en Google?</div>
+        <div id="google-review-stars" style="display:flex;gap:6px;justify-content:center;margin-bottom:10px">
+          <button type="button" class="star-btn" data-star="1" onclick="setReviewStars(1)">1★</button>
+          <button type="button" class="star-btn" data-star="2" onclick="setReviewStars(2)">2★</button>
+          <button type="button" class="star-btn" data-star="3" onclick="setReviewStars(3)">3★</button>
+          <button type="button" class="star-btn" data-star="4" onclick="setReviewStars(4)">4★</button>
+          <button type="button" class="star-btn active" data-star="5" onclick="setReviewStars(5)">5★</button>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-          <button id="qr-start-btn" class="btn" style="flex:1" onclick="startQrScanner()">📷 Activar cámara y escanear</button>
+        <button id="google-review-claim-btn" type="button" class="btn gold" onclick="confirmGoogleReviewReward()">
+          3. Confirmar valoración y acumular Cupón + 1 Punto
+        </button>
+        <div id="google-review-result" style="display:none;margin-top:10px;background:var(--wa-soft);border:1px solid #9FD8B4;border-radius:12px;padding:10px;text-align:center">
+          <div style="font-size:12px;font-weight:800;color:var(--wa)">✅ ¡Cupón de Valoración en Google activado!</div>
+          <div id="google-review-coupon-out" style="font-size:17px;font-weight:900;color:var(--dark);margin:4px 0"></div>
+          <div id="google-review-pts-msg" style="font-size:12px;color:#124D2B;margin-bottom:8px"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn outline sm" style="flex:1" onclick="copyGoogleReviewCoupon()">📋 Copiar</button>
+            <a id="google-review-wa-btn" class="btn wa sm" style="flex:1" target="_blank" rel="noopener">💬 Enviar por WA</a>
+          </div>
         </div>
-        <label class="btn outline" style="cursor:pointer;margin-bottom:0">
-          🖼️ Escanear QR desde foto
-          <input id="qr-file-input" type="file" accept="image/*" style="display:none" onchange="scanQrFromFile(event)" />
-        </label>
       </div>
 
-      <div id="surprise-unlocked" class="card" style="display:none;background:var(--gold-soft);border:1.5px solid var(--gold);margin-top:12px;text-align:center">
-        <strong>🎉 ¡PREMIO SORPRESA DESBLOQUEADO!</strong>
-        <p id="surprise-reward-desc" style="margin:6px 0;color:var(--primary);font-weight:700">Dip Artesanal + 10% OFF en tu próxima pizza</p>
-        <div id="surprise-coupon" style="font-weight:800;margin-bottom:10px"></div>
-        <a id="surprise-claim-wa" class="btn wa" style="margin-bottom:12px" target="_blank" rel="noopener">
-          Canjear por WhatsApp
-        </a>
-
-        <!-- 2-Step Cupón por Valoración en Google -->
-        <div style="background:#fff;border:1.5px solid var(--gold);border-radius:16px;padding:14px;text-align:left">
-          <strong style="display:block;font-size:14px;color:var(--dark)">⭐ Cupón Extra por Valoración en Google (+1 Punto)</strong>
-          <p style="font-size:12.5px;color:var(--muted);margin:4px 0 10px;line-height:1.45">
-            Dejá tu reseña en Google y ganá un cupón extra + <strong>+1 Punto Pizza Club</strong> hacia tu pizza GRATIS (cada 10 pizzas, comprando +1).
-          </p>
-          <a id="google-review-go-btn" class="btn outline sm" style="width:100%;margin-bottom:10px"
-             href="https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay"
-             target="_blank" rel="noopener">
-            1. Ir a Google y valorarnos ↗
-          </a>
-          <div style="font-size:12px;font-weight:700;color:var(--dark);margin-bottom:6px">¿Con cuántas estrellas nos valoraste?</div>
-          <div id="google-review-stars" style="display:flex;gap:6px;justify-content:center;margin-bottom:10px">
-            <button type="button" class="star-btn" data-star="1" onclick="setReviewStars(1)">1★</button>
-            <button type="button" class="star-btn" data-star="2" onclick="setReviewStars(2)">2★</button>
-            <button type="button" class="star-btn" data-star="3" onclick="setReviewStars(3)">3★</button>
-            <button type="button" class="star-btn" data-star="4" onclick="setReviewStars(4)">4★</button>
-            <button type="button" class="star-btn active" data-star="5" onclick="setReviewStars(5)">5★</button>
-          </div>
-          <button id="google-review-claim-btn" type="button" class="btn gold" onclick="confirmGoogleReviewReward()">
-            2. Confirmar valoración y ganar Cupón + 1 Punto
-          </button>
-          <div id="google-review-result" style="display:none;margin-top:10px;background:var(--wa-soft);border:1px solid #9FD8B4;border-radius:12px;padding:10px;text-align:center">
-            <div style="font-size:12px;font-weight:800;color:var(--wa)">✅ ¡Cupón de Valoración en Google activado!</div>
-            <div id="google-review-coupon-out" style="font-size:17px;font-weight:900;color:var(--dark);margin:4px 0"></div>
-            <div id="google-review-pts-msg" style="font-size:12px;color:#124D2B;margin-bottom:8px"></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button type="button" class="btn outline sm" style="flex:1" onclick="copyGoogleReviewCoupon()">📋 Copiar</button>
-              <a id="google-review-wa-btn" class="btn wa sm" style="flex:1" target="_blank" rel="noopener">💬 Enviar por WA</a>
-            </div>
-          </div>
+      <div id="qr-scanner-panel" style="border-top:1px solid #ECE5DA;padding-top:12px">
+        <div id="qr-reader" style="width:100%;border-radius:16px;overflow:hidden;background:#171411;margin-bottom:10px"></div>
+        <div id="qr-scan-status" style="font-size:12.5px;color:var(--muted);margin-bottom:10px">
+          ¿Tenés la caja a mano? Escaneá el QR y se abrirá directo en Valoración de Google.
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="qr-start-btn" class="btn outline sm" style="flex:1" onclick="startQrScanner()">📷 Escanear QR con cámara</button>
+          <label class="btn outline sm" style="cursor:pointer;flex:1;margin-bottom:0">
+            🖼️ Subir foto del QR
+            <input id="qr-file-input" type="file" accept="image/*" style="display:none" onchange="scanQrFromFile(event)" />
+          </label>
         </div>
       </div>
     </div>
@@ -1095,9 +1082,9 @@
     }
 
     const STATUS_META = {
-      PENDING_PAYMENT: { step: 0, headline: "¡Gracias por tu preferencia!", eta: "⏱️ 30 – 45 min tras confirmar depósito", label: "⏳ Pendiente de pago", css: "status-pending", confirmed: false, note: "Tu preorden ingresó al sistema. Realizá la transferencia en Itaú y apenas el admin la verifique se habilita WhatsApp." },
-      PAYMENT_CONFIRMED: { step: 1, headline: "¡Pago confirmado!", eta: "👨‍🍳 Pasa a cocina ahora", label: "✅ Pago confirmado por Admin", css: "status-confirmed", confirmed: true, note: "Tu depósito fue verificado. ¡Ya podés coordinar tu pedido directo por WhatsApp!" },
-      PREPARING: { step: 2, headline: "¡Tu pizza está en el horno!", eta: "🔥 Listo en ~15 min", label: "🔥 En preparación", css: "status-confirmed", confirmed: true, note: "Masa madre artesanal horneándose al momento." },
+      PENDING_PAYMENT: { step: 0, headline: "¡Gracias por tu preferencia!", eta: "⏱️ Demora estimada en vivo: 45 min", label: "⏳ Pendiente de pago", css: "status-pending", confirmed: false, note: "Tu preorden ingresó al sistema. Apenas el admin confirme tu pedido se habilita WhatsApp (demora estimada: 45 min)." },
+      PAYMENT_CONFIRMED: { step: 1, headline: "¡Pago confirmado!", eta: "⏱️ Demora estimada en vivo: 45 min", label: "✅ Pago confirmado por Admin", css: "status-confirmed", confirmed: true, note: "Tu pago fue verificado. ¡Ya podés coordinar tu pedido directo por WhatsApp!" },
+      PREPARING: { step: 2, headline: "¡Tu pizza está en el horno!", eta: "🔥 Horneando · Demora estimada: 45 min", label: "🔥 En preparación", css: "status-confirmed", confirmed: true, note: "Masa madre artesanal horneándose al momento." },
       READY_FOR_PICKUP: { step: 3, headline: "¡Listo para retirar!", eta: "🏪 Te esperamos en el local", label: "📦 Lista para retirar", css: "status-confirmed", confirmed: true, note: "Tu pedido está empaquetado y listo para entrega en mostrador." },
       OUT_FOR_DELIVERY: { step: 3, headline: "¡Tu pedido va en camino!", eta: "🛵 Llegando a tu dirección", label: "🛵 En camino", css: "status-confirmed", confirmed: true, note: "Nuestro repartidor ya salió hacia tu domicilio en Ciudad del Este." },
       COMPLETED: { step: 4, headline: "¡Pedido entregado!", eta: "🍕 ¡Buen provecho!", label: "🎉 Completado", css: "status-confirmed", confirmed: true, note: "¡Gracias por elegir Pizza Club!" },
@@ -1569,15 +1556,13 @@
       const status = order?.status || "PENDING_PAYMENT";
       const isDelivery = order?.fulfillmentType === "DELIVERY";
       const durationMins =
-        status === "PAYMENT_CONFIRMED" ? (isDelivery ? 35 : 25) :
-        status === "PREPARING" ? 15 :
-        status === "OUT_FOR_DELIVERY" ? 15 : 0;
+        (status === "PAYMENT_CONFIRMED" || status === "PREPARING" || status === "OUT_FOR_DELIVERY")
+          ? 45
+          : 0;
 
       if (durationMins === 0) {
         if (status === "PENDING_PAYMENT") {
-          return isDelivery
-            ? "⏱️ Estimado tras confirmar: 35–45 min"
-            : "⏱️ Estimado tras confirmar: 20–25 min";
+          return "⏱️ Demora estimada en vivo: 45 min";
         }
         if (status === "READY_FOR_PICKUP") return "🏪 ¡Listo para retirar ahora en el local!";
         if (status === "COMPLETED") return "🍕 Pedido entregado · ¡Buen provecho!";
@@ -1598,10 +1583,10 @@
       const ss = String(remSec % 60).padStart(2, "0");
       const mmss = `${mm}:${ss}`;
       if (status === "PAYMENT_CONFIRMED") {
-        return isDelivery ? `⏱️ Entrega aprox. en ${mmss}` : `⏱️ Retiro aprox. en ${mmss}`;
+        return isDelivery ? `⏱️ Demora en vivo · Entrega ${mmss}` : `⏱️ Demora en vivo · Retiro ${mmss}`;
       }
-      if (status === "PREPARING") return `🔥 Horneando · Listo en ${mmss}`;
-      if (status === "OUT_FOR_DELIVERY") return `🛵 En camino · Llega en ${mmss}`;
+      if (status === "PREPARING") return `🔥 Demora en vivo · Listo en ${mmss}`;
+      if (status === "OUT_FOR_DELIVERY") return `🛵 Demora en vivo · Llega en ${mmss}`;
       return `⏱️ ${mmss}`;
     }
 
@@ -1645,7 +1630,7 @@
         ? `\nInstrucciones / Alérgenos: ${order.additionalInstructions}`
         : "";
       const meta = STATUS_META[order.status] || STATUS_META.PENDING_PAYMENT;
-      return `*PIZZA CLUB - ${order.orderNumber}*\nEstado: ${meta.label}\nCliente: ${order.customerName} (${order.customerPhone})\n${paymentParts.join(" · ")}\nPreparación: ${order.preparationMode}\n${fulfillmentLine}${notesLine}\n${lines.join("\n")}\nTotal: ${fmt(order.totalAmountPyg)}\n\n✨ ¡Muchas gracias por tu preferencia!\nP.D.: Dentro de cada pizza hay un premio sorpresa 🎁`;
+      return `*PIZZA CLUB - ${order.orderNumber}*\nEstado: ${meta.label}\nCliente: ${order.customerName} (${order.customerPhone})\n${paymentParts.join(" · ")}\nPreparación: ${order.preparationMode}\n${fulfillmentLine}${notesLine}\n${lines.join("\n")}\nTotal: ${fmt(order.totalAmountPyg)}\n\n✨ ¡Muchas gracias por tu preferencia!\n🎁 *P.D.:* Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).`;
     }
 
     window.switchView = function (view) {
@@ -1741,7 +1726,7 @@
               : "Cada 10 pizzas = 1 GRATIS comprando +1 · Escaneá el QR de tu caja y sumá +1 pt en Google."}
           </div>
         </div>
-        <button type="button" class="btn gold sm" onclick="openSurpriseModal()">🎁 QR y Cupón</button>
+        <button type="button" class="btn gold sm" onclick="openSurpriseModal()">⭐ Valorar Google</button>
       </div>`;
     }
 
@@ -1918,9 +1903,6 @@
         revBtn.href = BUSINESS_SETTINGS.googleReviewUrl;
       }
       renderExistingGoogleReviewResult();
-      if (document.getElementById("surprise-unlocked").style.display !== "block") {
-        window.startQrScanner();
-      }
     };
     window.closeSurpriseModal = () => {
       stopQrScanner();
@@ -2420,25 +2402,29 @@
           </div>
         </div>
 
-        ${!activeUnlocked && activeOrder.status !== "CANCELLED" ? `
-          <div style="background:#FFF8EE;color:var(--dark);border-radius:14px;padding:12px;margin-top:12px;font-size:13px">
-            <strong>🏦 ${escapeHtml(activeOrder.paymentBank || BUSINESS_SETTINGS.bankName)}:</strong> Alias <code>${escapeHtml(activeOrder.paymentAlias || BUSINESS_SETTINGS.paymentAlias)}</code>
-            <div style="margin-top:8px"><button class="btn outline sm" onclick="copyAlias()">Copiar Alias</button></div>
-          </div>
-        ` : ""}
+        ${!activeUnlocked && activeOrder.status !== "CANCELLED" ? (
+          activeOrder.paymentMethod === "CASH" || activeOrder.paymentMethod === "CARD_POS"
+            ? `<div style="background:#FFF8EE;color:var(--dark);border-radius:14px;padding:12px;margin-top:12px;font-size:13px">
+                <strong>💵 Método elegido:</strong> ${escapeHtml(formatPaymentMethodLabel(activeOrder.paymentMethod))} · WhatsApp se habilita cuando el administrador confirma tu pedido.
+              </div>`
+            : `<div style="background:#FFF8EE;color:var(--dark);border-radius:14px;padding:12px;margin-top:12px;font-size:13px">
+                <strong>🏦 ${escapeHtml(activeOrder.paymentBank || BUSINESS_SETTINGS.bankName)}:</strong> Alias <code>${escapeHtml(activeOrder.paymentAlias || BUSINESS_SETTINGS.paymentAlias)}</code>
+                <div style="margin-top:8px"><button class="btn outline sm" onclick="copyAlias()">Copiar Alias</button></div>
+              </div>`
+        ) : ""}
 
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
           ${activeUnlocked
             ? `<a class="btn wa" style="flex:1" href="${activeWaUrl}" target="_blank" rel="noopener">Continuar por WhatsApp</a>`
             : (!activeOrder.cloudSynced && !supabaseCfg
-                ? `<a class="btn wa" style="flex:1" href="${activeWaUrl}" target="_blank" rel="noopener" onclick="markLocalTransferSent('${escapeHtml(activeOrder.orderId)}')">💬 Ya transferí — Enviar por WhatsApp</a>`
+                ? `<a class="btn wa" style="flex:1" href="${activeWaUrl}" target="_blank" rel="noopener" onclick="markLocalTransferSent('${escapeHtml(activeOrder.orderId)}')">💬 Confirmar y Enviar por WhatsApp</a>`
                 : `<button class="btn" style="flex:1;background:rgba(255,255,255,0.15)" disabled>🔒 WhatsApp se habilita al confirmar pago</button>`)}
           ${(activeOrder.cloudSynced || supabaseCfg) ? `<button class="btn gold sm" onclick="checkSingleOrderStatus('${escapeHtml(activeOrder.orderId)}')">↻ Verificar</button>` : ""}
         </div>
 
         <div style="background:var(--gold-soft);color:#473004;border:1.5px solid var(--gold);border-radius:14px;padding:12px;margin-top:12px;font-size:13px">
-          <strong>🎁 P.D.:</strong> Dentro de cada pizza hay un premio sorpresa + cupón extra si nos valorás en Google.
-          <div style="margin-top:8px"><button class="btn sm" onclick="openSurpriseModal()">Tengo el QR de mi caja</button></div>
+          <strong>🎁 P.D.:</strong> Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).
+          <div style="margin-top:8px"><button class="btn sm" onclick="openSurpriseModal()">Valorar en Google y Cupón</button></div>
         </div>
       </section>`;
 
@@ -2543,36 +2529,33 @@
       showToast(`📋 Cupón Google copiado: ${code}`);
     };
 
-    function unlockSurpriseReward(qrCodeText) {
-      const normalized = String(qrCodeText || BUSINESS_SETTINGS.treasureCode || "PIZZACLUB-ORO").trim().toUpperCase();
+    function openDirectGoogleReviewFromQr(scannedUrl) {
       stopQrScanner();
       navigator.vibrate?.(120);
-      const coupon = "PC-PREMIO-" + Math.floor(1000 + Math.random() * 9000);
-      document.getElementById("surprise-coupon").textContent = "Cupón caja: " + coupon;
-      const descEl = document.getElementById("surprise-reward-desc");
-      if (descEl && BUSINESS_SETTINGS.treasureReward) {
-        descEl.textContent = BUSINESS_SETTINGS.treasureReward;
-      }
-      const claim = `🎁 ¡Descubrí el premio sorpresa de Pizza Club!\nQR escaneado: ${normalized}\nCupón: ${coupon}`;
-      document.getElementById("surprise-claim-wa").href = `https://wa.me/${encodeURIComponent(BUSINESS_SETTINGS.whatsappNumber || "59593551936")}?text=` + encodeURIComponent(claim);
+      const fallbackUrl = BUSINESS_SETTINGS.googleReviewUrl || "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay";
+      const targetUrl = /^https?:\/\/.+/i.test(String(scannedUrl || "").trim())
+        ? String(scannedUrl).trim()
+        : fallbackUrl;
       const revBtn = document.getElementById("google-review-go-btn");
-      if (revBtn && BUSINESS_SETTINGS.googleReviewUrl) {
-        revBtn.href = BUSINESS_SETTINGS.googleReviewUrl;
-      }
-      document.getElementById("qr-scanner-panel").style.display = "none";
-      document.getElementById("surprise-unlocked").style.display = "block";
+      if (revBtn) revBtn.href = targetUrl;
+      const statusEl = document.getElementById("qr-scan-status");
+      if (statusEl) statusEl.textContent = "✅ QR verificado. Abriendo Valoración en Google...";
       renderExistingGoogleReviewResult();
+      window.open(targetUrl, "_blank", "noopener");
+      showToast("⭐ Abriendo Valoración en Google... Luego confirmá tus estrellas abajo.");
     }
 
     function handleScannedQrCode(decodedText) {
-      const normalized = String(decodedText || "").trim().toUpperCase();
-      const statusEl = document.getElementById("qr-scan-status");
-      if (!normalized.includes("PIZZACLUB")) {
-        if (statusEl) statusEl.textContent = "Este QR no corresponde a una caja oficial de Pizza Club.";
-        showToast("Escaneá el QR que vino dentro de tu caja");
+      const raw = String(decodedText || "").trim();
+      const upper = raw.toUpperCase();
+      const isHttpUrl = /^https?:\/\/.+/i.test(raw);
+      if (!isHttpUrl && !upper.includes("PIZZACLUB")) {
+        const statusEl = document.getElementById("qr-scan-status");
+        if (statusEl) statusEl.textContent = "Este QR no corresponde a Pizza Club ni a Google Reviews.";
+        showToast("Escaneá el QR de Google que vino en tu caja");
         return;
       }
-      unlockSurpriseReward(normalized);
+      openDirectGoogleReviewFromQr(isHttpUrl ? raw : BUSINESS_SETTINGS.googleReviewUrl);
     }
 
     async function stopQrScanner() {
@@ -2858,8 +2841,7 @@
       window.switchView("history");
     }
     if ((qrParam && qrParam.toUpperCase().includes("PIZZACLUB")) || sourceParam === "caja" || window.location.hash === "#premio") {
-      document.getElementById("surprise-modal").classList.add("open");
-      unlockSurpriseReward(qrParam || BUSINESS_SETTINGS.treasureCode || "PIZZACLUB-ORO");
+      window.openSurpriseModal();
     }
     initOnlineDatabase();
   </script>

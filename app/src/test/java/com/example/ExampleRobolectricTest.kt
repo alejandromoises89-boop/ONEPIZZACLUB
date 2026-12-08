@@ -47,15 +47,15 @@ class ExampleRobolectricTest {
       paymentStatusLabel = "Pago confirmado"
     )
     assertTrue(msg.contains("gracias por tu preferencia", ignoreCase = true))
-    assertTrue(msg.contains("premio sorpresa", ignoreCase = true))
+    assertTrue(msg.contains("valorarnos en Google", ignoreCase = true))
     assertTrue(msg.contains("QR"))
 
     val adminMsg = buildAdminCustomerThankYouMessage(
       order = OrderModel(orderNumber = "PC-261124-1234", customerName = "Lucía Gómez", totalAmountPyg = 50_000L),
       settings = BusinessSettingsModel()
     )
-    assertTrue(adminMsg.contains("Pago Confirmado"))
-    assertTrue(adminMsg.contains("@Pizza.Club1"))
+    assertTrue(adminMsg.contains("OnePizza Club — ¡Pago Confirmado!"))
+    assertTrue(adminMsg.contains("10 pizzas llevás 1 GRATIS"))
     assertEquals("https://www.instagram.com/Pizza.Club1/", instagramProfileUrl("@Pizza.Club1"))
   }
 }

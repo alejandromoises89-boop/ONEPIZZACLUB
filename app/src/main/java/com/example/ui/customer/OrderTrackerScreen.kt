@@ -89,6 +89,7 @@ import com.example.data.LoyaltyProgramCalculator
 import com.example.data.LoyaltyProgramState
 import com.example.data.OrderStatus
 import com.example.data.OrderStatusTrackerModel
+import com.example.data.PaymentMethod
 import com.example.data.ReceiptImageHelper
 import com.example.data.buildWhatsAppOrderMessage
 import com.example.data.formatOrderCountdownLabel
@@ -197,9 +198,9 @@ fun OrderTrackerScreen(
                     onClick = onOpenTreasureHunt,
                     modifier = Modifier.height(48.dp)
                 ) {
-                    Icon(Icons.Rounded.CardGiftcard, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.QrCode2, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Premio Sorpresa y Redes")
+                    Text("Valorar en Google y Cupón")
                 }
             }
         }
@@ -316,23 +317,45 @@ fun OrderTrackerScreen(
             }
         }
 
-        // Bank Transfer Card (shown prominently while pending payment, or accessible as reference)
+        // Payment card (Bank Transfer for transfer/QR, or Cash/POS summary)
         item {
-            ItauTransferCard(
-                bankName = activeOrder.paymentBank,
-                paymentAlias = activeOrder.paymentAlias,
-                totalAmountPyg = activeOrder.totalAmountPyg,
-                orderNumber = activeOrder.orderNumber,
-                onCopyAlias = {
-                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Alias Itaú", activeOrder.paymentAlias))
-                    Toast.makeText(context, "Alias copiado: ${activeOrder.paymentAlias}", Toast.LENGTH_SHORT).show()
+            val methodEnum = PaymentMethod.fromRaw(activeOrder.paymentMethod)
+            if (methodEnum == PaymentMethod.BANK_TRANSFER || methodEnum == PaymentMethod.QR_TRANSFER) {
+                ItauTransferCard(
+                    bankName = activeOrder.paymentBank,
+                    paymentAlias = activeOrder.paymentAlias,
+                    totalAmountPyg = activeOrder.totalAmountPyg,
+                    orderNumber = activeOrder.orderNumber,
+                    onCopyAlias = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Alias Itaú", activeOrder.paymentAlias))
+                        Toast.makeText(context, "Alias copiado: ${activeOrder.paymentAlias}", Toast.LENGTH_SHORT).show()
+                    }
+                )
+            } else {
+                Card(
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Método de pago seleccionado",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "${methodEnum.label} · ${formatPyg(activeOrder.totalAmountPyg)}",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
-            )
+            }
         }
 
         // WhatsApp Gate Card (Unlocked ONLY after admin confirms payment)
         item {
+            val methodEnum = PaymentMethod.fromRaw(activeOrder.paymentMethod)
+            val isCashOrPos = methodEnum == PaymentMethod.CASH || methodEnum == PaymentMethod.CARD_POS
             Card(
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(
@@ -353,7 +376,7 @@ fun OrderTrackerScreen(
                             text = if (effectiveWhatsappUnlocked) {
                                 "¡Pago confirmado! Coordiná tu entrega por WhatsApp"
                             } else {
-                                "Esperando confirmación del pago"
+                                "Esperando confirmación del pedido"
                             },
                             style = MaterialTheme.typography.titleMedium,
                             color = if (effectiveWhatsappUnlocked) WhatsAppGreen else PendingAmber
@@ -362,9 +385,11 @@ fun OrderTrackerScreen(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = if (effectiveWhatsappUnlocked) {
-                            "Nuestro equipo verificó tu transferencia en ${activeOrder.paymentBank}. Presioná el botón para abrir WhatsApp con todo el detalle de tu pedido."
+                            "Nuestro equipo confirmó tu pedido (${methodEnum.label}). Presioná el botón para abrir WhatsApp con todo el detalle."
+                        } else if (isCashOrPos) {
+                            "Elegiste ${methodEnum.label}. Por seguridad, el botón de WhatsApp se desbloquea cuando el administrador confirma tu pedido."
                         } else {
-                            "Realizá la transferencia al alias indicado arriba. Por seguridad, el botón de WhatsApp se desbloquea únicamente cuando nuestro administrador verifica el depósito en ${activeOrder.paymentBank}."
+                            "Realizá la transferencia al alias indicado arriba. Por seguridad, el botón de WhatsApp se desbloquea únicamente cuando nuestro administrador verifica el pago en ${activeOrder.paymentBank}."
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
@@ -389,7 +414,8 @@ fun OrderTrackerScreen(
                                 desiredDate = activeOrder.desiredDate,
                                 additionalInstructions = activeOrder.additionalInstructions,
                                 totalAmountPyg = activeOrder.totalAmountPyg,
-                                paymentStatusLabel = effectiveStatus.labelEs
+                                paymentStatusLabel = effectiveStatus.labelEs,
+                                paymentMethod = activeOrder.paymentMethod
                             )
                             val encoded = URLEncoder.encode(message, "UTF-8")
                             val url = "https://wa.me/${activeOrder.whatsappNumber}?text=$encoded"
@@ -426,6 +452,7 @@ fun OrderTrackerScreen(
 
         // Complete Pre-order Summary
         item {
+            val methodLabel = PaymentMethod.fromRaw(activeOrder.paymentMethod).label
             Card(
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -433,6 +460,7 @@ fun OrderTrackerScreen(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Detalle de la preorden", style = MaterialTheme.typography.titleMedium)
                     Text("Cliente: ${activeOrder.customerName} (${activeOrder.customerPhone})", style = MaterialTheme.typography.bodyMedium)
+                    Text("Pago: $methodLabel · ${activeOrder.paymentBank}", style = MaterialTheme.typography.bodyMedium)
                     if (activeOrder.fulfillmentType == FulfillmentType.DELIVERY.rawValue) {
                         Text(
                             "Delivery: ${activeOrder.neighborhood}, ${activeOrder.streetAndNumber}",
@@ -641,7 +669,7 @@ private fun OrderCelebrationBanner(
                 )
             }
 
-            // Clean Surprise Box Callout ("Dentro de cada pizza hay un premio")
+            // Clean Single Google Review QR Callout
             Surface(
                 color = CheeseContainer,
                 shape = MaterialTheme.shapes.large,
@@ -657,13 +685,13 @@ private fun OrderCelebrationBanner(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.CardGiftcard,
+                            imageVector = Icons.Rounded.QrCode2,
                             contentDescription = null,
                             tint = TomatoPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = "P.D.: Dentro de cada pizza hay un premio sorpresa. Escaneá el QR que viene en tu caja para descubrirlo.",
+                            text = "P.D.: Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).",
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = OnCheeseContainer
                         )
@@ -680,9 +708,9 @@ private fun OrderCelebrationBanner(
                             contentColor = Color.White
                         )
                     ) {
-                        Icon(Icons.Rounded.CardGiftcard, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.QrCode2, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Tengo el QR de mi caja")
+                        Text("Valorar en Google y Cupón")
                     }
                 }
             }
@@ -720,7 +748,7 @@ private fun OrderCelebrationBanner(
                 ) {
                     Icon(Icons.Rounded.QrCode2, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("QR y iPhone", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Redes y Google", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

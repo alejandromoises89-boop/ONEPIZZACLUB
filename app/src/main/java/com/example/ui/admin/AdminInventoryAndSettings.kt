@@ -31,12 +31,10 @@ import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.PhoneIphone
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Share
@@ -470,21 +468,16 @@ fun AdminSettingsAndAuditTab(
             }
         }
 
-        // Box Surprise QR Preview for Printing (Directs to Web App + Google Review Coupon + 10+1)
+        // Single Printable Box QR Card (Opens Directly in Google Reviews + 10+1 Coupon Program)
         item {
-            val activeCode = treasureCode.trim().uppercase()
-                .ifBlank { DefaultCatalogDefaults.defaultSettings.treasureCode }
-            val activeReward = treasureReward.trim()
-                .ifBlank { DefaultCatalogDefaults.defaultSettings.treasureReward }
-            val activePwa = pwaInstallUrl.trim()
+            val activeBrand = brandName.trim().ifBlank { settings.brandName }
+            val activeIg = instagram.trim().ifBlank { settings.instagramHandle }
+            val activeReviewUrl = googleReviewUrl.trim()
+                .ifBlank { DefaultCatalogDefaults.defaultSettings.googleReviewUrl }
+            val activePwaUrl = pwaInstallUrl.trim()
                 .ifBlank { DefaultCatalogDefaults.defaultSettings.pwaInstallUrl }
-            val boxQrUrl = remember(activePwa, activeCode) {
-                buildBoxWebQrUrl(
-                    settings.copy(
-                        pwaInstallUrl = activePwa,
-                        treasureCode = activeCode
-                    )
-                )
+            val boxQrUrl = remember(activeReviewUrl) {
+                buildBoxWebQrUrl(settings.copy(googleReviewUrl = activeReviewUrl))
             }
 
             Card(
@@ -501,12 +494,12 @@ fun AdminSettingsAndAuditTab(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.EmojiEvents,
+                            imageVector = Icons.Rounded.Star,
                             contentDescription = null,
                             tint = OnCheeseContainer
                         )
                         Text(
-                            text = "QR Caja → Web + Cupón Google (10+1)",
+                            text = "QR Único Caja → Valoración en Google",
                             style = MaterialTheme.typography.titleMedium,
                             color = OnCheeseContainer
                         )
@@ -519,7 +512,7 @@ fun AdminSettingsAndAuditTab(
                     ) {
                         QrCodeCard(
                             content = boxQrUrl,
-                            contentDescription = "QR Sorpresa para imprimir en la caja con código $activeCode",
+                            contentDescription = "QR único para imprimir en la caja que abre directo en Google Reseñas",
                             size = 132.dp,
                             darkColor = EspressoDark
                         )
@@ -528,17 +521,7 @@ fun AdminSettingsAndAuditTab(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "Imprimí este QR en cada caja: lleva a la Web App, desbloquea el premio y da Cupón + 1 Punto por valoración en Google.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = OnCheeseContainer
-                            )
-                            Text(
-                                text = "Código: $activeCode",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = EspressoDark
-                            )
-                            Text(
-                                text = "Premio: $activeReward",
+                                text = "Imprimí este único QR en cada caja: abre directo en Google para que nos valoren y acumulen cupones (cada 10 pizzas = 1 GRATIS sujeta a comprar +1).",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = OnCheeseContainer
                             )
@@ -555,7 +538,7 @@ fun AdminSettingsAndAuditTab(
                             ) {
                                 Icon(Icons.Rounded.QrCode2, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Probar link QR")
+                                Text("Abrir Google Reseñas")
                             }
                         }
                     }
@@ -563,20 +546,17 @@ fun AdminSettingsAndAuditTab(
             }
         }
 
-        // Multiplatform Launch & Marketing Kit Card
+        // Launch & Marketing Copy Card (No extra duplicate QRs)
         item {
             val activeBrand = brandName.trim().ifBlank { settings.brandName }
             val activeIg = instagram.trim().ifBlank { settings.instagramHandle }
-            val activeReviewUrl = googleReviewUrl.trim()
-                .ifBlank { DefaultCatalogDefaults.defaultSettings.googleReviewUrl }
             val activePwaUrl = pwaInstallUrl.trim()
                 .ifBlank { DefaultCatalogDefaults.defaultSettings.pwaInstallUrl }
-            val promoCopy = remember(activeBrand, activeIg, activePwaUrl, treasureReward) {
+            val promoCopy = remember(activeBrand, activeIg, activePwaUrl) {
                 buildString {
-                    appendLine("🍕 ¡Llegó la App Oficial de $activeBrand!")
-                    appendLine("Pedí tus pizzas artesanales en Ciudad del Este en 30 segundos, sin registrarte ni bajar nada pesado.")
-                    appendLine("📲 Abrí e instalá en iPhone o Android: $activePwaUrl")
-                    appendLine("🎁 P.D.: Dentro de cada pizza hay un premio sorpresa ($treasureReward). ¡Escaneá el QR de tu caja!")
+                    appendLine("🍕 ¡Pedí en $activeBrand!")
+                    appendLine("Pizzas artesanales en Ciudad del Este en 30 segundos: $activePwaUrl")
+                    appendLine("🎁 P.D.: Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).")
                     append("Seguinos en Instagram: $activeIg")
                 }
             }
@@ -587,55 +567,20 @@ fun AdminSettingsAndAuditTab(
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(Icons.Rounded.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Text("Kit de Publicidad y Lanzamiento", style = MaterialTheme.typography.titleMedium)
+                        Text("Kit de Difusión y Link Web", style = MaterialTheme.typography.titleMedium)
                     }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            QrCodeCard(
-                                content = activePwaUrl,
-                                contentDescription = "QR para iPhone y Android",
-                                size = 116.dp,
-                                darkColor = EspressoDark
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Icon(Icons.Rounded.PhoneIphone, contentDescription = null, modifier = Modifier.size(14.dp))
-                                Text("QR iPhone / Web", style = MaterialTheme.typography.labelMedium)
-                            }
-                        }
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            QrCodeCard(
-                                content = activeReviewUrl,
-                                contentDescription = "QR para Reseñas en Google",
-                                size = 116.dp,
-                                darkColor = EspressoDark
-                            )
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Icon(Icons.Rounded.Star, contentDescription = null, tint = CheeseSecondary, modifier = Modifier.size(14.dp))
-                                Text("QR Reseñas Google", style = MaterialTheme.typography.labelMedium)
-                            }
-                        }
-                    }
-
+                    Text(
+                        text = "Compartí el enlace directo de la tienda ($activePwaUrl) con el texto promocional del club 10+1.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)

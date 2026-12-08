@@ -6,12 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,10 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.PhoneIphone
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
@@ -43,7 +34,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +52,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -88,7 +77,6 @@ import com.example.ui.theme.OnCheeseContainer
 import com.example.ui.theme.TomatoPrimary
 import com.example.ui.theme.WhatsAppGreen
 import java.net.URLEncoder
-import kotlin.random.Random
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -132,19 +120,19 @@ fun SocialAndTreasureBottomSheet(
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text("Premio de tu Caja") },
-                    icon = { Icon(Icons.Rounded.CardGiftcard, contentDescription = null) }
+                    text = { Text("QR Valoración Google") },
+                    icon = { Icon(Icons.Rounded.QrCode2, contentDescription = null) }
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    text = { Text("Redes, iPhone y QR") },
-                    icon = { Icon(Icons.Rounded.QrCode2, contentDescription = null) }
+                    text = { Text("Redes y Google") },
+                    icon = { Icon(Icons.Rounded.Share, contentDescription = null) }
                 )
             }
 
             if (selectedTab == 0) {
-                SurpriseBoxRewardExperience(
+                GoogleReviewQrExperience(
                     settings = settings,
                     onClaimGoogleReview = onClaimGoogleReview
                 )
@@ -156,23 +144,25 @@ fun SocialAndTreasureBottomSheet(
 }
 
 @Composable
-private fun SurpriseBoxRewardExperience(
+private fun GoogleReviewQrExperience(
     settings: BusinessSettingsModel,
     onClaimGoogleReview: ((Int, (GoogleReviewCouponResult) -> Unit) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    var unlockedPrizeCode by remember { mutableStateOf<String?>(null) }
-    var codeError by remember { mutableStateOf<String?>(null) }
     var selectedStars by remember { mutableIntStateOf(5) }
     var openedGooglePage by remember { mutableStateOf(false) }
     var reviewCouponResult by remember { mutableStateOf<GoogleReviewCouponResult?>(null) }
+    var scanError by remember { mutableStateOf<String?>(null) }
+    val reviewUrl = remember(settings) { buildBoxWebQrUrl(settings) }
 
-    val expectedCode = settings.treasureCode.trim().uppercase().ifBlank { "PIZZACLUB-ORO" }
-    val giftScale by animateFloatAsState(
-        targetValue = if (unlockedPrizeCode != null) 1.06f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "giftScale"
-    )
+    fun openGoogleReviews() {
+        openedGooglePage = true
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(reviewUrl)))
+        } catch (_: Exception) {
+            Toast.makeText(context, "Buscá ${settings.brandName} en Google", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     Card(
         shape = MaterialTheme.shapes.extraLarge,
@@ -196,24 +186,20 @@ private fun SurpriseBoxRewardExperience(
                 Surface(
                     color = CheeseSecondary,
                     shape = CircleShape,
-                    modifier = Modifier.size(44.dp).scale(giftScale)
+                    modifier = Modifier.size(44.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (unlockedPrizeCode != null) Icons.Rounded.AutoAwesome else Icons.Rounded.CardGiftcard,
-                            contentDescription = null,
-                            tint = EspressoDark
-                        )
+                        GoogleLogoIcon(size = 22.dp)
                     }
                 }
                 Column {
                     Text(
-                        text = "Dentro de cada pizza hay un premio",
+                        text = "Valoranos en Google y sumá cupones",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = CheeseSecondary
                     )
                     Text(
-                        text = "Sorpresa exclusiva en tu caja",
+                        text = "QR único directo a Google Reseñas",
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.85f)
                     )
@@ -221,259 +207,197 @@ private fun SurpriseBoxRewardExperience(
             }
 
             Text(
-                text = "Escaneá directamente el QR impreso dentro de tu caja de ${settings.brandName} para descubrir tu regalo.",
+                text = "Dentro de cada pizza hay un QR que abre directo en Google para valorarnos y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).",
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.92f)
             )
         }
     }
 
-    if (unlockedPrizeCode == null) {
-        Card(
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = CheeseContainer),
+        border = BorderStroke(1.5.dp, CheeseSecondary)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                QrBoxScannerView(
-                    onQrScanned = { rawQr ->
-                        val normalized = rawQr.trim().uppercase()
-                        if (normalized.contains(expectedCode) || normalized.contains("PIZZACLUB")) {
-                            codeError = null
-                            unlockedPrizeCode = "PC-PREMIO-${Random.nextInt(1000, 9999)}"
+                GoogleLogoIcon(size = 20.dp)
+                Text(
+                    text = "1. Abrí Google y dejá tu valoración",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = EspressoDark
+                )
+            }
+
+            Button(
+                onClick = { openGoogleReviews() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("open_google_review_button"),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = TomatoPrimary,
+                    contentColor = Color.White
+                )
+            ) {
+                GoogleLogoIcon(size = 18.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(if (openedGooglePage) "Google abierto ✓ (Volver a abrir)" else "Ir directo a Valorar en Google")
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                (1..5).forEach { star ->
+                    IconButton(
+                        onClick = { selectedStars = star },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (star <= selectedStars) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                            contentDescription = "$star estrellas",
+                            tint = if (star <= selectedStars) TomatoPrimary else OnCheeseContainer.copy(alpha = 0.5f),
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                }
+            }
+
+            if (reviewCouponResult == null) {
+                Button(
+                    onClick = {
+                        if (onClaimGoogleReview != null) {
+                            onClaimGoogleReview(selectedStars) { res ->
+                                reviewCouponResult = res
+                            }
                         } else {
-                            codeError = "Este QR no pertenece a una caja de ${settings.brandName}. Intentá con el QR de tu caja."
+                            reviewCouponResult = GoogleReviewCouponResult(
+                                couponCode = GoogleReviewRewardHelper.generateCouponCode(selectedStars),
+                                stars = selectedStars,
+                                rewardDescription = GoogleReviewRewardHelper.rewardDescriptionForStars(selectedStars),
+                                bonusPointsAwarded = 1
+                            )
                         }
                     },
-                    onScanError = { msg -> codeError = msg }
-                )
-
-                if (!codeError.isNullOrBlank()) {
-                    Text(
-                        text = codeError!!,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("claim_google_review_coupon_button"),
+                    colors = ButtonDefaults.buttonColors(containerColor = EspressoDark, contentColor = CheeseSecondary)
+                ) {
+                    Text("2. Confirmar $selectedStars★ y Acumular (+1 pt 10+1)")
+                }
+            } else {
+                val gRes = reviewCouponResult!!
+                Surface(
+                    color = EspressoDark,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "⭐ CUPÓN GOOGLE ${gRes.stars}★: ${gRes.couponCode}",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = CheeseSecondary
+                        )
+                        Text(
+                            text = gRes.rewardDescription,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White,
+                            textAlign = TextAlign.Center
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    clipboard.setPrimaryClip(ClipData.newPlainText("Cupón Google", gRes.couponCode))
+                                    Toast.makeText(context, "Cupón ${gRes.couponCode} copiado", Toast.LENGTH_SHORT).show()
+                                },
+                                modifier = Modifier.weight(1f).height(48.dp),
+                                border = BorderStroke(1.dp, CheeseSecondary)
+                            ) {
+                                Text("Copiar", color = CheeseSecondary)
+                            }
+                            Button(
+                                onClick = {
+                                    val waMsg = "⭐ *VALORACIÓN EN GOOGLE (${gRes.stars}★) — OnePizza Club*\n" +
+                                        "🎟️ Cupón: *${gRes.couponCode}*\n" +
+                                        "🎁 Acumulando para cada 10 pizzas = 1 GRATIS (sujeta a la compra de una pizza más)."
+                                    val url = "https://wa.me/${settings.whatsappNumber}?text=${URLEncoder.encode(waMsg, "UTF-8")}"
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                },
+                                modifier = Modifier.weight(1f).height(48.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = WhatsAppGreen, contentColor = Color.White)
+                            ) {
+                                WhatsAppLogoIcon(size = 16.dp)
+                                Spacer(Modifier.width(6.dp))
+                                Text("Usar en WA")
+                            }
+                        }
+                    }
                 }
             }
         }
-    } else {
-        AnimatedVisibility(
-            visible = true,
-            enter = scaleIn() + fadeIn()
+    }
+
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Card(
-                shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = CheeseContainer),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(2.dp, CheeseSecondary, MaterialTheme.shapes.extraLarge)
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CardGiftcard,
-                        contentDescription = null,
-                        tint = OnCheeseContainer,
-                        modifier = Modifier.size(44.dp)
-                    )
-                    Text(
-                        text = "¡PREMIO SORPRESA DESBLOQUEADO!",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = OnCheeseContainer,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = settings.treasureReward,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = TomatoPrimary,
-                        textAlign = TextAlign.Center
-                    )
-                    Surface(
-                        color = Color.White,
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text(
-                            text = "Cupón: $unlockedPrizeCode",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = EspressoDark,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                        )
+            Text(
+                text = "¿Tenés el QR de tu caja?",
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+            )
+            Text(
+                text = "Escanealo acá y se abre directo en la valoración de Google.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            QrBoxScannerView(
+                onQrScanned = { rawQr ->
+                    val scanned = rawQr.trim()
+                    if (scanned.startsWith("http://", ignoreCase = true) || scanned.startsWith("https://", ignoreCase = true)) {
+                        scanError = null
+                        openedGooglePage = true
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(scanned)))
+                        } catch (_: Exception) {
+                            openGoogleReviews()
+                        }
+                    } else if (scanned.uppercase().contains("PIZZACLUB") || scanned.uppercase().contains("GOOGLE")) {
+                        scanError = null
+                        openGoogleReviews()
+                    } else {
+                        scanError = "Escaneá el QR de Google que vino en tu caja de ${settings.brandName}."
                     }
-                    Button(
-                        onClick = {
-                            val claimMsg = buildString {
-                                appendLine("🎁 *¡Descubrí el premio sorpresa de ${settings.brandName}!*")
-                                appendLine("Código de caja: $expectedCode")
-                                appendLine("Cupón: *$unlockedPrizeCode*")
-                                appendLine("Premio: ${settings.treasureReward}")
-                                append("¡Quiero canjearlo en mi próximo pedido!")
-                            }
-                            val url = "https://wa.me/${settings.whatsappNumber}?text=${URLEncoder.encode(claimMsg, "UTF-8")}"
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = WhatsAppGreen, contentColor = Color.White),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                    ) {
-                        WhatsAppLogoIcon(size = 20.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Canjear por WhatsApp")
-                    }
-
-                    HorizontalDivider(color = OnCheeseContainer.copy(alpha = 0.2f))
-
-                    // 2-step Cupón por Valoración en Google (+1 Punto Pizza Club)
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            GoogleLogoIcon(size = 20.dp)
-                            Text(
-                                text = "Cupón Extra por Valoración en Google",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = EspressoDark
-                            )
-                        }
-                        Text(
-                            text = "Dejanos tu reseña en Google y sumá un cupón extra + 1 Punto Pizza Club (10 pizzas = 1 GRATIS al comprar +1).",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = OnCheeseContainer
-                        )
-                        OutlinedButton(
-                            onClick = {
-                                openedGooglePage = true
-                                try {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(settings.googleReviewUrl)))
-                                } catch (_: Exception) {
-                                    Toast.makeText(context, "Buscá ${settings.brandName} en Google", Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("open_google_review_button"),
-                            border = BorderStroke(1.dp, OnCheeseContainer.copy(alpha = 0.35f))
-                        ) {
-                            GoogleLogoIcon(size = 18.dp)
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = if (openedGooglePage) "1. Google abierto ✓" else "1. Valorar en Google",
-                                color = EspressoDark
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            (1..5).forEach { star ->
-                                IconButton(
-                                    onClick = { selectedStars = star },
-                                    modifier = Modifier.size(48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (star <= selectedStars) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                                        contentDescription = "$star estrellas",
-                                        tint = if (star <= selectedStars) TomatoPrimary else OnCheeseContainer.copy(alpha = 0.5f),
-                                        modifier = Modifier.size(28.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        if (reviewCouponResult == null) {
-                            Button(
-                                onClick = {
-                                    if (onClaimGoogleReview != null) {
-                                        onClaimGoogleReview(selectedStars) { res ->
-                                            reviewCouponResult = res
-                                        }
-                                    } else {
-                                        reviewCouponResult = GoogleReviewCouponResult(
-                                            couponCode = GoogleReviewRewardHelper.generateCouponCode(selectedStars),
-                                            stars = selectedStars,
-                                            rewardDescription = GoogleReviewRewardHelper.rewardDescriptionForStars(selectedStars),
-                                            bonusPointsAwarded = 1
-                                        )
-                                    }
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                                    .testTag("claim_google_review_coupon_button"),
-                                colors = ButtonDefaults.buttonColors(containerColor = EspressoDark, contentColor = CheeseSecondary)
-                            ) {
-                                Text("2. Confirmar $selectedStars★ y Generar Cupón (+1 pt)")
-                            }
-                        } else {
-                            val gRes = reviewCouponResult!!
-                            Surface(
-                                color = EspressoDark,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        text = "⭐ CUPÓN GOOGLE ${gRes.stars}★: ${gRes.couponCode}",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = CheeseSecondary
-                                    )
-                                    Text(
-                                        text = gRes.rewardDescription,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.White,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        OutlinedButton(
-                                            onClick = {
-                                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                                clipboard.setPrimaryClip(ClipData.newPlainText("Cupón Google", gRes.couponCode))
-                                                Toast.makeText(context, "Cupón ${gRes.couponCode} copiado", Toast.LENGTH_SHORT).show()
-                                            },
-                                            modifier = Modifier.weight(1f).height(48.dp),
-                                            border = BorderStroke(1.dp, CheeseSecondary)
-                                        ) {
-                                            Text("Copiar", color = CheeseSecondary)
-                                        }
-                                        Button(
-                                            onClick = {
-                                                val waMsg = "⭐ *VALORACIÓN EN GOOGLE (${gRes.stars}★) — ${settings.brandName}*\n" +
-                                                    "🎟️ Cupón: *${gRes.couponCode}*\n" +
-                                                    "🎁 Beneficio: ${gRes.rewardDescription}"
-                                                val url = "https://wa.me/${settings.whatsappNumber}?text=${URLEncoder.encode(waMsg, "UTF-8")}"
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                            },
-                                            modifier = Modifier.weight(1f).height(48.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = WhatsAppGreen, contentColor = Color.White)
-                                        ) {
-                                            Text("Usar en WA")
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                },
+                onScanError = { msg -> scanError = msg }
+            )
+            if (!scanError.isNullOrBlank()) {
+                Text(
+                    text = scanError!!,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
         }
     }
@@ -484,7 +408,8 @@ private fun SocialAndQrHub(settings: BusinessSettingsModel) {
     val context = LocalContext.current
     val waUrl = "https://wa.me/${settings.whatsappNumber}"
     val igUrl = instagramProfileUrl(settings.instagramHandle)
-    val installUrl = buildBoxWebQrUrl(settings).substringBefore("/?qr=").ifBlank { "https://gen-lang-client-0684931110.web.app" }
+    val reviewUrl = remember(settings) { buildBoxWebQrUrl(settings) }
+    val shareUrl = settings.pwaInstallUrl.trim().ifBlank { "https://gen-lang-client-0684931110.web.app" }
 
     SocialSection(
         instagramHandle = settings.instagramHandle,
@@ -492,81 +417,12 @@ private fun SocialAndQrHub(settings: BusinessSettingsModel) {
         brandName = settings.brandName
     )
 
-    // iPhone (iOS Safari) + Cross-platform PWA Install QR Card
+    // Single Scannable QR Card → Direct Google Review
     Card(
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = EspressoDark),
+        colors = CardDefaults.cardColors(containerColor = CheeseContainer),
         border = BorderStroke(1.5.dp, CheeseSecondary)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(Icons.Rounded.PhoneIphone, contentDescription = null, tint = CheeseSecondary)
-                Text(
-                    text = "Instalar en iPhone (iOS) y Web",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = CheeseSecondary
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                QrCodeCard(
-                    content = installUrl,
-                    contentDescription = "QR para instalar ${settings.brandName} en iPhone y Android",
-                    size = 112.dp
-                )
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "1. Escaneá con la cámara de tu iPhone (Safari).\n2. Tocá Compartir (⬆️).\n3. Elegí \"Agregar a pantalla de inicio\".",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.9f)
-                    )
-                    Button(
-                        onClick = {
-                            val shareText = "🍕 ¡Pedí en ${settings.brandName} (${settings.deliveryCity}) sin registrarte! Abrí o instalá en iPhone / Android: $installUrl · IG: ${settings.instagramHandle}"
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_SUBJECT, "${settings.brandName} App")
-                                putExtra(Intent.EXTRA_TEXT, shareText)
-                            }
-                            context.startActivity(Intent.createChooser(shareIntent, "Compartir app de ${settings.brandName}"))
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("share_cross_platform_button"),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = CheeseSecondary,
-                            contentColor = EspressoDark
-                        )
-                    ) {
-                        Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Compartir Link")
-                    }
-                }
-            }
-        }
-    }
-
-    // Instagram Card with Scannable QR & Official Logo
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -575,94 +431,9 @@ private fun SocialAndQrHub(settings: BusinessSettingsModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             QrCodeCard(
-                content = igUrl,
-                contentDescription = "QR de Instagram ${settings.instagramHandle}",
-                size = 112.dp
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    InstagramLogoIcon(size = 22.dp)
-                    Text("Instagram Oficial", style = MaterialTheme.typography.titleMedium)
-                }
-                Text(
-                    text = "${settings.instagramHandle} · Novedades, sabores artesanales y sorpresas.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Button(
-                    onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(igUrl)))
-                    },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = TomatoPrimary, contentColor = Color.White)
-                ) {
-                    Text("Seguir en Instagram")
-                }
-            }
-        }
-    }
-
-    // WhatsApp Direct QR & Link Card with Official Logo
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            QrCodeCard(
-                content = waUrl,
-                contentDescription = "QR de WhatsApp Pizza Club",
-                size = 112.dp
-            )
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    WhatsAppLogoIcon(size = 22.dp)
-                    Text("WhatsApp Directo", style = MaterialTheme.typography.titleMedium)
-                }
-                Text(
-                    text = "Escaneá o tocá para consultas rápidas y pedidos en ${settings.deliveryCity}.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedButton(
-                    onClick = {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(waUrl)))
-                    },
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
-                ) {
-                    Text("Abrir Chat", color = WhatsAppGreen)
-                }
-            }
-        }
-    }
-
-    // Google Reviews Scannable QR Card with Official Google Logo
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = CheeseContainer)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            QrCodeCard(
-                content = settings.googleReviewUrl,
-                contentDescription = "QR de Google para ${settings.brandName}",
-                size = 112.dp
+                content = reviewUrl,
+                contentDescription = "QR único directo a valoración en Google de ${settings.brandName}",
+                size = 118.dp
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -670,24 +441,79 @@ private fun SocialAndQrHub(settings: BusinessSettingsModel) {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GoogleLogoIcon(size = 20.dp)
-                    Text("Pizza Club en Google", style = MaterialTheme.typography.titleMedium, color = OnCheeseContainer)
+                    Text("QR Valoración Google", style = MaterialTheme.typography.titleMedium, color = OnCheeseContainer)
                 }
                 Text(
-                    text = "Encontranos en Google Maps y compartí tu opinión sobre nuestras pizzas.",
+                    text = "Abre directo en Google para valorarnos y acumular cupones (cada 10 pizzas = 1 GRATIS sujeta a comprar +1).",
                     style = MaterialTheme.typography.bodySmall,
                     color = OnCheeseContainer
                 )
                 Button(
                     onClick = {
                         try {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(settings.googleReviewUrl)))
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(reviewUrl)))
                         } catch (_: Exception) { }
                     },
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = EspressoDark, contentColor = Color.White)
                 ) {
-                    Text("Ver en Google")
+                    Text("Valorar en Google")
                 }
+            }
+        }
+    }
+
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("Accesos directos", style = MaterialTheme.typography.titleMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(igUrl))) },
+                    modifier = Modifier.weight(1f).height(48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = TomatoPrimary, contentColor = Color.White)
+                ) {
+                    InstagramLogoIcon(size = 18.dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Instagram")
+                }
+                OutlinedButton(
+                    onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(waUrl))) },
+                    modifier = Modifier.weight(1f).height(48.dp)
+                ) {
+                    WhatsAppLogoIcon(size = 18.dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text("WhatsApp", color = WhatsAppGreen)
+                }
+            }
+            OutlinedButton(
+                onClick = {
+                    val shareText = "🍕 ¡Pedí en ${settings.brandName} (${settings.deliveryCity})! $shareUrl · Cada 10 pizzas = 1 GRATIS (comprando +1)."
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, "${settings.brandName} App")
+                        putExtra(Intent.EXTRA_TEXT, shareText)
+                    }
+                    context.startActivity(Intent.createChooser(shareIntent, "Compartir ${settings.brandName}"))
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("share_cross_platform_button")
+            ) {
+                Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Compartir Link Web")
             }
         }
     }

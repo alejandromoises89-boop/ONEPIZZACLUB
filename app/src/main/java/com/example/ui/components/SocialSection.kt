@@ -105,11 +105,11 @@ fun SocialSection(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.QrCode2,
-                        contentDescription = "Ver QR e instalar en iPhone",
+                        contentDescription = "Ver QR de Google y redes",
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(Modifier.width(4.dp))
-                    Text("QR y iPhone")
+                    Text("Redes y Google")
                 }
             }
         }

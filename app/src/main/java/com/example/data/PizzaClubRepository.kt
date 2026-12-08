@@ -382,6 +382,7 @@ class PizzaClubRepository(
                     pickupTime = pickupTime.trim(),
                     items = finalItems,
                     totalAmountPyg = subtotal,
+                    paymentMethod = paymentMethod.rawValue,
                     paymentBank = resolvedBank,
                     paymentAlias = settings.paymentAlias,
                     whatsappNumber = settings.whatsappNumber,

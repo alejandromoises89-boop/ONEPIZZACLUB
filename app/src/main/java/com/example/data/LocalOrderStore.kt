@@ -356,6 +356,7 @@ class LocalOrderStore(private val context: Context) {
                     put("pickupTime", o.pickupTime)
                     put("items", itemsArray)
                     put("totalAmountPyg", o.totalAmountPyg)
+                    put("paymentMethod", o.paymentMethod)
                     put("paymentBank", o.paymentBank)
                     put("paymentAlias", o.paymentAlias)
                     put("whatsappNumber", o.whatsappNumber)
@@ -410,6 +411,7 @@ class LocalOrderStore(private val context: Context) {
                         pickupTime = obj.optString("pickupTime"),
                         items = items,
                         totalAmountPyg = obj.optLong("totalAmountPyg"),
+                        paymentMethod = obj.optString("paymentMethod", PaymentMethod.BANK_TRANSFER.rawValue),
                         paymentBank = obj.optString("paymentBank", "Itaú Paraguay"),
                         paymentAlias = obj.optString("paymentAlias", DefaultCatalogDefaults.BOOTSTRAP_ADMIN_EMAIL),
                         whatsappNumber = obj.optString("whatsappNumber", "59593551936"),

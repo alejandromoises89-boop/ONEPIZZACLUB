@@ -34,6 +34,13 @@ enum class PaymentMethod(val rawValue: String, val label: String) {
     CASH("CASH", "Efectivo contra entrega"),
     CARD_POS("CARD_POS", "Tarjeta / POS en entrega");
 
+    fun confirmationPhraseEs(): String = when (this) {
+        BANK_TRANSFER -> "por Transferencia Bancaria"
+        QR_TRANSFER -> "por Pago QR / SIPAP"
+        CASH -> "en Efectivo contra entrega"
+        CARD_POS -> "con Tarjeta / POS en entrega"
+    }
+
     companion object {
         fun fromRaw(raw: String?): PaymentMethod =
             entries.firstOrNull { it.rawValue == raw } ?: BANK_TRANSFER
@@ -192,6 +199,7 @@ data class LocalSavedOrder(
     val pickupTime: String,
     val items: List<OrderLineItem>,
     val totalAmountPyg: Long,
+    val paymentMethod: String = PaymentMethod.BANK_TRANSFER.rawValue,
     val paymentBank: String,
     val paymentAlias: String,
     val whatsappNumber: String,
@@ -293,7 +301,8 @@ fun buildWhatsAppOrderMessage(
     desiredDate: String,
     additionalInstructions: String,
     totalAmountPyg: Long,
-    paymentStatusLabel: String
+    paymentStatusLabel: String,
+    paymentMethod: String = PaymentMethod.BANK_TRANSFER.rawValue
 ): String {
     val itemsBlock = items.joinToString("\n") {
         "• ${it.quantity}x ${it.productName} (${formatPyg(it.lineTotalPyg)})"
@@ -313,11 +322,13 @@ fun buildWhatsAppOrderMessage(
             append("Fecha y hora de retiro: ${pickupDate.ifBlank { desiredDate }} $pickupTime".trim())
         }
     }
+    val methodLabel = PaymentMethod.fromRaw(paymentMethod).label
 
     return buildString {
         appendLine("*PIZZA CLUB - PEDIDO CONFIRMADO*")
         appendLine("Pedido N°: $orderNumber")
         appendLine("Estado de pago: $paymentStatusLabel")
+        appendLine("Método de pago: $methodLabel")
         appendLine()
         appendLine("*Cliente:* $customerName")
         appendLine("*Teléfono:* $customerPhone")
@@ -336,7 +347,7 @@ fun buildWhatsAppOrderMessage(
         appendLine()
         appendLine("✨ *¡Muchas gracias por tu preferencia!*")
         appendLine("Seguinos en Instagram: @Pizza.Club1")
-        append("P.D.: Dentro de cada pizza hay un premio sorpresa 🎁 Escaneá el QR que viene en tu caja al recibir tu pedido.")
+        append("🎁 *P.D.:* Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).")
     }
 }
 
@@ -344,14 +355,13 @@ fun buildAdminCustomerThankYouMessage(
     order: OrderModel,
     settings: BusinessSettingsModel
 ): String {
+    val paymentPhrase = PaymentMethod.fromRaw(order.paymentMethod).confirmationPhraseEs()
     return buildString {
-        appendLine("🍕 *${settings.brandName} — ¡Pago Confirmado!*")
-        appendLine("Hola ${order.customerName}, confirmamos tu transferencia para el pedido *${order.orderNumber}* (${formatPyg(order.totalAmountPyg)}).")
+        appendLine("🍕 *OnePizza Club — ¡Pago Confirmado!*")
+        appendLine("Hola ${order.customerName}, confirmamos tu pago para el pedido *${order.orderNumber}* (${formatPyg(order.totalAmountPyg)}) $paymentPhrase.")
         appendLine()
-        appendLine("¡Muchas gracias por tu preferencia! Ya estamos preparando tus pizzas artesanales.")
-        appendLine()
-        appendLine("📲 Seguinos en Instagram: ${settings.instagramHandle}")
-        append("🎁 *P.D.:* Dentro de cada pizza hay un premio sorpresa. Escaneá el QR que viene en tu caja cuando la recibas.")
+        appendLine("¡Muchas gracias por tu preferencia!")
+        append("🎁 *P.D.:* Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).")
     }
 }
 
@@ -368,19 +378,15 @@ fun formatOrderCountdownLabel(
 ): String {
     val isDelivery = fulfillmentType == FulfillmentType.DELIVERY
     val durationMinutes = when (status) {
-        OrderStatus.PAYMENT_CONFIRMED -> if (isDelivery) 35L else 25L
-        OrderStatus.PREPARING -> 15L
-        OrderStatus.OUT_FOR_DELIVERY -> 15L
+        OrderStatus.PAYMENT_CONFIRMED,
+        OrderStatus.PREPARING,
+        OrderStatus.OUT_FOR_DELIVERY -> 45L
         else -> 0L
     }
 
     if (durationMinutes == 0L) {
         return when (status) {
-            OrderStatus.PENDING_PAYMENT -> if (isDelivery) {
-                "Estimado tras confirmar: 35–45 min"
-            } else {
-                "Estimado tras confirmar: 20–25 min"
-            }
+            OrderStatus.PENDING_PAYMENT -> "Estimado en vivo: 45 min"
             OrderStatus.READY_FOR_PICKUP -> "¡Listo para retirar ahora en el local!"
             OrderStatus.COMPLETED -> "Pedido entregado · ¡Buen provecho!"
             OrderStatus.CANCELLED -> "Pedido cancelado"
@@ -403,9 +409,9 @@ fun formatOrderCountdownLabel(
     val secs = remainingSeconds % 60L
     val mmss = String.format(Locale.US, "%02d:%02d", mins, secs)
     return when (status) {
-        OrderStatus.PAYMENT_CONFIRMED -> if (isDelivery) "Entrega aprox. en $mmss" else "Retiro aprox. en $mmss"
-        OrderStatus.PREPARING -> "Horneando · Listo en $mmss"
-        OrderStatus.OUT_FOR_DELIVERY -> "En camino · Llega en $mmss"
+        OrderStatus.PAYMENT_CONFIRMED -> if (isDelivery) "Demora en vivo · Entrega en $mmss" else "Demora en vivo · Retiro en $mmss"
+        OrderStatus.PREPARING -> "Demora en vivo · Horno $mmss"
+        OrderStatus.OUT_FOR_DELIVERY -> "Demora en vivo · Llega en $mmss"
         else -> mmss
     }
 }
@@ -440,17 +446,13 @@ object GoogleReviewRewardHelper {
     }
 
     fun rewardDescriptionForStars(stars: Int): String = if (stars >= 5) {
-        "Dip Artesanal + 15% OFF + +1 Punto Pizza Club"
+        "+1 Punto Pizza Club (cada 10 pizzas = 1 GRATIS comprando +1)"
     } else {
-        "Dip Artesanal + 10% OFF + +1 Punto Pizza Club"
+        "+1 Punto Pizza Club (cada 10 pizzas = 1 GRATIS comprando +1)"
     }
 }
 
 fun buildBoxWebQrUrl(settings: BusinessSettingsModel): String {
-    val base = settings.pwaInstallUrl.trim()
-        .ifBlank { "https://gen-lang-client-0684931110.web.app" }
-        .trimEnd('/')
-    val code = settings.treasureCode.trim().uppercase().ifBlank { "PIZZACLUB-ORO" }
-    val encCode = java.net.URLEncoder.encode(code, "UTF-8")
-    return "$base/?qr=$encCode&source=caja#premio"
+    return settings.googleReviewUrl.trim()
+        .ifBlank { DefaultCatalogDefaults.defaultSettings.googleReviewUrl }
 }

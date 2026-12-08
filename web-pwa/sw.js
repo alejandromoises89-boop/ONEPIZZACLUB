@@ -7,7 +7,7 @@
  * - Direct Supabase `order_status` polling & diff detection when app is closed
  * ============================================================================ */
 
-const CACHE_NAME = "pizza-club-pwa-v17";
+const CACHE_NAME = "pizza-club-pwa-v18";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -52,7 +52,7 @@ const STATUS_ALERT_COPY = {
   },
   COMPLETED: {
     titlePrefix: "🍕 ¡Pedido entregado!",
-    body: "¡Gracias por elegir Pizza Club! Recordá escanear el QR sorpresa de tu caja."
+    body: "¡Gracias por elegir Pizza Club! Escaneá el QR de tu caja para valorarnos en Google y acumular cupones (cada 10 pizzas, 1 GRATIS comprando +1)."
   },
   CANCELLED: {
     titlePrefix: "✕ Pedido cancelado",

@@ -510,18 +510,18 @@
           <button class="btn btn-primary" style="width:100%" onclick="saveBusinessSettings()">💾 Guardar Ajustes del Negocio</button>
         </section>
 
-        <!-- Printable Box-to-Web QR -->
+        <!-- Printable Box-to-Google Review QR -->
         <section class="card">
-          <strong style="display:block;font-size:16px;margin-bottom:4px">📦 QR Imprimible para Cajas (Lleva directo a Web + Cupón Google)</strong>
+          <strong style="display:block;font-size:16px;margin-bottom:4px">⭐ QR Único Imprimible para Cajas (Abre directo en Valoración de Google)</strong>
           <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px">
-            Al escanear este QR desde la caja, el cliente abre tu tienda web indexada en Google directamente en el desbloqueo del premio y la valoración de Google (+1 Punto hacia su pizza 10+1).
+            QR único para imprimir en cada caja: lleva directo a la ficha de Google para valorarnos y sumar cupones del programa <strong>10+1</strong> (cada 10 pizzas, 1 GRATIS sujeta a la compra de una pizza más).
           </div>
           <div class="qr-preview-box">
             <div id="box-qr-canvas-wrap" style="background:#fff;padding:12px;border-radius:14px;border:1px solid #E8E0D4"></div>
             <div id="box-qr-url-text" style="font-family:monospace;font-size:11.5px;word-break:break-all;color:var(--dark)"></div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-              <button class="btn btn-outline btn-sm" onclick="copyBoxQrUrl()">📋 Copiar URL del QR</button>
-              <button class="btn btn-gold btn-sm" onclick="downloadBoxQrPng()">⬇️ Descargar QR para Imprimir</button>
+              <button class="btn btn-outline btn-sm" onclick="copyBoxQrUrl()">📋 Copiar URL de Google</button>
+              <button class="btn btn-gold btn-sm" onclick="downloadBoxQrPng()">⬇️ Descargar QR Google</button>
             </div>
           </div>
         </section>
@@ -734,6 +734,13 @@
       QR_TRANSFER: "Pago QR / SIPAP",
       CASH: "Efectivo contra entrega",
       CARD_POS: "Tarjeta / POS"
+    };
+
+    const PAYMENT_METHOD_WA_PHRASE = {
+      BANK_TRANSFER: "por Transferencia Bancaria",
+      QR_TRANSFER: "por Pago QR / SIPAP",
+      CASH: "en Efectivo contra entrega",
+      CARD_POS: "con Tarjeta / POS en entrega"
     };
 
     const PIZZA_IMG_MAP = {
@@ -1178,11 +1185,10 @@
       }
     };
 
-    // --- Box QR Builder & Downloader ---
+    // --- Single Direct Google Review Box QR Builder & Downloader ---
     function getBoxQrUrl() {
-      const base = (businessSettings.pwaInstallUrl || "https://gen-lang-client-0684931110.web.app").trim().replace(/\/+$/, "");
-      const code = (businessSettings.treasureCode || "PIZZACLUB-ORO").trim().toUpperCase();
-      return `${base}/?qr=${encodeURIComponent(code)}&source=caja#premio`;
+      const reviewUrl = (businessSettings.googleReviewUrl || "").trim();
+      return reviewUrl || "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay";
     }
 
     function renderBoxQrCode() {
@@ -1252,15 +1258,15 @@
       ctx.fillStyle = "#C83D2D";
       ctx.font = "bold 20px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("🎁 Escaneá tu Premio + Cupón Google", size / 2, size + 24);
+      ctx.fillText("⭐ Valoranos en Google — Pizza Club", size / 2, size + 24);
       ctx.fillStyle = "#171411";
       ctx.font = "14px sans-serif";
-      ctx.fillText("Pizza Club · Cada 10 pizzas = 1 GRATIS (+1)", size / 2, size + 50);
+      ctx.fillText("Cada 10 pizzas = 1 GRATIS (comprando +1)", size / 2, size + 50);
       const a = document.createElement("a");
       a.href = canvas.toDataURL("image/png");
-      a.download = "pizza-club-caja-qr.png";
+      a.download = "pizza-club-google-qr.png";
       a.click();
-      showToast("⬇️ Sticker QR descargado");
+      showToast("⬇️ Sticker QR de Google descargado");
     };
 
     // --- Business Settings Sync ---
@@ -2218,7 +2224,8 @@
           </div>`
         ).join("");
 
-        const waMsg = `🍕 *${businessSettings.brandName} — ¡Pago Confirmado!*\nHola ${order.customerName}, confirmamos tu pago para el pedido *${order.orderNumber}* (${fmt(order.totalAmountPyg)}).\n\n🎁 *P.D.:* Dentro de cada pizza hay un premio sorpresa + cupón extra por valorarnos en Google.`;
+        const paymentPhrase = PAYMENT_METHOD_WA_PHRASE[order.paymentMethod] || "por Transferencia Bancaria";
+        const waMsg = `🍕 *OnePizza Club — ¡Pago Confirmado!*\nHola ${order.customerName}, confirmamos tu pago para el pedido *${order.orderNumber}* (${fmt(order.totalAmountPyg)}) ${paymentPhrase}.\n\n¡Muchas gracias por tu preferencia!\n🎁 *P.D.:* Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).`;
         const waUrl = `https://wa.me/${normalizePyPhone(order.customerPhone)}?text=${encodeURIComponent(waMsg)}`;
         const addressText = order.fulfillmentType === "DELIVERY"
           ? `🛵 ${esc(order.neighborhood || "")}, ${esc(order.streetAndNumber || "")}${order.deliveryReference ? " (" + esc(order.deliveryReference) + ")" : ""}`
