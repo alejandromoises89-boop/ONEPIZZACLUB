@@ -256,6 +256,21 @@
       box-shadow: 0 4px 14px rgba(23, 20, 17, 0.06);
       display: flex;
       flex-direction: column;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.24s ease;
+    }
+    .pizza-card.in-cart {
+      border-color: rgba(200, 61, 45, 0.42);
+      box-shadow: 0 8px 22px rgba(200, 61, 45, 0.12);
+    }
+    @keyframes pizzaCardEnter {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pizza-card.is-enter {
+      animation: pizzaCardEnter 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: calc(var(--card-idx, 0) * 38ms);
     }
     .pizza-media {
       position: relative;
@@ -269,6 +284,31 @@
       height: 100%;
       object-fit: cover;
       display: block;
+      transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pizza-media-sheen {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 50%, rgba(23, 20, 17, 0.38) 100%);
+      opacity: 0.45;
+      transition: opacity 0.28s ease;
+      pointer-events: none;
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .pizza-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 14px 30px rgba(23, 20, 17, 0.14);
+        border-color: rgba(200, 61, 45, 0.3);
+      }
+      .pizza-card:hover .pizza-media img {
+        transform: scale(1.055);
+      }
+      .pizza-card:hover .pizza-media-sheen {
+        opacity: 0.95;
+      }
+    }
+    .pizza-card:active {
+      transform: translateY(-1px) scale(0.994);
     }
     .pizza-stock-badge {
       position: absolute;
@@ -279,6 +319,10 @@
       font-size: 12px;
       font-weight: 800;
       box-shadow: 0 2px 8px rgba(0,0,0,0.16);
+    }
+    @keyframes badgePopIn {
+      from { transform: scale(0.76); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
     }
     .pizza-qty-badge {
       position: absolute;
@@ -291,6 +335,21 @@
       font-size: 12px;
       font-weight: 800;
       box-shadow: 0 2px 8px rgba(0,0,0,0.22);
+      animation: badgePopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .pizza-seasonal-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(23, 20, 17, 0.85);
+      color: var(--gold);
+      border: 1px solid rgba(231, 173, 72, 0.6);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      backdrop-filter: blur(4px);
     }
     .pizza-body {
       padding: 14px 16px 16px;
@@ -304,15 +363,27 @@
     .mode-card {
       background: var(--surface); border: 1.5px solid var(--outline); border-radius: 14px;
       padding: 12px; cursor: pointer; text-align: left;
+      transition: transform 0.16s ease, border-color 0.2s ease, background-color 0.2s ease;
     }
+    .mode-card:active { transform: scale(0.985); }
     .mode-card.active { border-color: var(--primary); background: #FCE8E5; }
     .product-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .qty-controls { display: flex; align-items: center; gap: 8px; }
     .qty-btn {
       width: 44px; height: 44px; border-radius: 999px; border: none; font-size: 20px; font-weight: 700;
       cursor: pointer; background: #ECE6DC; color: var(--dark);
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, box-shadow 0.18s ease;
     }
     .qty-btn.add { background: var(--primary); color: #fff; }
+    @media (hover: hover) and (pointer: fine) {
+      .qty-btn:hover:not(:disabled) { transform: scale(1.06); box-shadow: 0 4px 10px rgba(23,20,17,0.14); }
+      .qty-btn.add:hover:not(:disabled) { box-shadow: 0 4px 12px rgba(200,61,45,0.34); }
+    }
+    .qty-btn:active:not(:disabled) { transform: scale(0.92); }
+    @media (prefers-reduced-motion: reduce) {
+      .pizza-card, .pizza-card img, .pizza-media-sheen, .qty-btn, .mode-card { transition: none !important; animation: none !important; }
+      .pizza-card.is-enter, .pizza-qty-badge { animation: none !important; }
+    }
     .btn {
       width: 100%; min-height: 48px; border: none; border-radius: 14px; font-size: 15px; font-weight: 700;
       cursor: pointer; background: var(--primary); color: #fff; padding: 12px 16px;
@@ -940,8 +1011,16 @@
       calabresa: "./img_pizza_calabresa.jpg",
       napolitana: "./img_pizza_napolitana.jpg",
       fugazzeta: "./img_pizza_fugazzeta.jpg",
-      vegetariana: "./img_pizza_vegetariana.jpg"
+      vegetariana: "./img_pizza_vegetariana.jpg",
+      prosciutto_arugula: "./img_pizza_prosciutto_arugula.jpg",
+      truffle_mushroom: "./img_pizza_truffle_mushroom.jpg",
+      pesto_burrata: "./img_pizza_pesto_burrata.jpg"
     };
+
+    const SEASONAL_PRODUCT_IDS = new Set(["prosciutto_arugula", "truffle_mushroom", "pesto_burrata"]);
+    function isSeasonalProduct(product) {
+      return SEASONAL_PRODUCT_IDS.has(product?.id) || /temporada/i.test(String(product?.desc || product?.description || ""));
+    }
 
     function resolveProductImage(product) {
       const rawKey = String(product?.imageKey || product?.image_key || product?.id || "").trim();
@@ -957,6 +1036,9 @@
       if (name.includes("calabresa")) return PIZZA_IMAGE_BY_KEY.calabresa;
       if (name.includes("napolitana")) return PIZZA_IMAGE_BY_KEY.napolitana;
       if (name.includes("fugazzeta") || name.includes("cebolla")) return PIZZA_IMAGE_BY_KEY.fugazzeta;
+      if (name.includes("prosciutto") || name.includes("crudo")) return PIZZA_IMAGE_BY_KEY.prosciutto_arugula;
+      if (name.includes("trufa") || name.includes("hongo") || name.includes("portobello")) return PIZZA_IMAGE_BY_KEY.truffle_mushroom;
+      if (name.includes("pesto") || name.includes("burrata") || name.includes("confitado")) return PIZZA_IMAGE_BY_KEY.pesto_burrata;
       if (name.includes("vegetariana") || name.includes("rucula") || name.includes("rúcula")) return PIZZA_IMAGE_BY_KEY.vegetariana;
       return "./img_hero_pizzeria.jpg";
     }
@@ -970,7 +1052,10 @@
       { id: "calabresa", imageKey: "calabresa", name: "Calabresa", desc: "Longaniza calabresa ahumada, cebolla morada suave y mozzarella gratinada.", price: 50000, stock: 20, active: true },
       { id: "napolitana", imageKey: "napolitana", name: "Napolitana", desc: "Rodajas de tomate fresco, ajo asado, parmesano, albahaca y mozzarella.", price: 50000, stock: 20, active: true },
       { id: "fugazzeta", imageKey: "fugazzeta", name: "Fugazzeta", desc: "Cebolla blanca caramelizada al horno de piedra, abundante mozzarella y orégano.", price: 50000, stock: 20, active: true },
-      { id: "vegetariana", imageKey: "vegetariana", name: "Vegetariana Especial", desc: "Morrón asado, champiñones, tomates cherry, aceitunas negras y rúcula.", price: 50000, stock: 20, active: true }
+      { id: "vegetariana", imageKey: "vegetariana", name: "Vegetariana Especial", desc: "Morrón asado, champiñones, tomates cherry, aceitunas negras y rúcula.", price: 50000, stock: 20, active: true },
+      { id: "prosciutto_arugula", imageKey: "prosciutto_arugula", name: "Prosciutto & Rúcula", desc: "Edición de temporada: jamón crudo curado, rúcula salvaje, lascas de parmesano y mozzarella fior di latte.", price: 50000, stock: 20, active: true },
+      { id: "truffle_mushroom", imageKey: "truffle_mushroom", name: "Hongos & Trufa Negra", desc: "Edición de temporada: portobellos y champiñones asados al horno de leña, tomillo y aceite de trufa negra.", price: 50000, stock: 20, active: true },
+      { id: "pesto_burrata", imageKey: "pesto_burrata", name: "Pesto & Tomates Confitados", desc: "Edición de temporada: pesto genovés artesanal de albahaca, tomates cherry confitados y nueces tostadas.", price: 50000, stock: 20, active: true }
     ];
 
     let PRODUCTS = [...DEFAULT_PRODUCTS];
@@ -1954,19 +2039,25 @@
       }
     };
 
+    let lastCatalogSignature = "";
     window.renderCatalog = function () {
       const root = document.getElementById("catalog-list");
       const visibleProducts = PRODUCTS.filter((p) => p.active !== false);
+      const catalogSig = visibleProducts.map((p) => p.id).join("|");
+      const shouldAnimateEnter = catalogSig !== lastCatalogSignature;
+      lastCatalogSignature = catalogSig;
+
       root.innerHTML = visibleProducts.length === 0
         ? `<article class="card" style="grid-column:1 / -1;text-align:center;padding:24px">
             <strong style="display:block;font-size:17px;margin-bottom:6px">Menú actualizándose</strong>
             <span style="font-size:13.5px;color:var(--muted)">No hay sabores visibles en este momento. Volvé a intentar en unos minutos.</span>
           </article>`
-        : visibleProducts.map((p) => {
+        : visibleProducts.map((p, idx) => {
         const q = cart[p.id] || 0;
         const imgSrc = resolveProductImage(p);
         const outOfStock = Number(p.stock || 0) <= 0;
         const lowStock = !outOfStock && Number(p.stock || 0) <= 5;
+        const seasonal = isSeasonalProduct(p);
         const badgeStyle = outOfStock
           ? "background:var(--danger-soft);color:var(--danger)"
           : (lowStock
@@ -1975,8 +2066,13 @@
         const badgeLabel = outOfStock
           ? "Agotado"
           : (lowStock ? `¡Solo ${p.stock} disp.!` : `${p.stock} disponibles`);
+        const cardClasses = [
+          "pizza-card",
+          q > 0 ? "in-cart" : "",
+          shouldAnimateEnter ? "is-enter" : ""
+        ].filter(Boolean).join(" ");
 
-        return `<article class="pizza-card">
+        return `<article class="${cardClasses}" style="--card-idx:${idx}">
           <div class="pizza-media">
             <img
               src="${escapeHtml(imgSrc)}"
@@ -1985,8 +2081,10 @@
               decoding="async"
               onerror="this.onerror=null;this.src='./img_hero_pizzeria.jpg';"
             />
+            <div class="pizza-media-sheen"></div>
             ${q > 0 ? `<span class="pizza-qty-badge">${q}x</span>` : ""}
             <span class="pizza-stock-badge" style="${badgeStyle}">${badgeLabel}</span>
+            ${seasonal ? `<span class="pizza-seasonal-badge">✨ De Temporada</span>` : ""}
           </div>
           <div class="pizza-body">
             <div>

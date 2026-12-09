@@ -237,7 +237,10 @@ values
   ('calabresa', 'Calabresa', 'Longaniza calabresa ahumada en rodajas, cebolla morada suave y mozzarella gratinada.', 50000, true, 'calabresa', 6, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
   ('napolitana', 'Napolitana', 'Rodajas de tomate fresco, ajo asado, parmesano rallado, albahaca y mozzarella.', 50000, true, 'napolitana', 7, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
   ('fugazzeta', 'Fugazzeta', 'Cebolla blanca caramelizada al horno de piedra, abundante mozzarella y orégano.', 50000, true, 'fugazzeta', 8, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
-  ('vegetariana', 'Vegetariana Especial', 'Morrón asado, champiñones, tomates cherry, aceitunas negras y rúcula fresca.', 50000, true, 'vegetariana', 9, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000)
+  ('vegetariana', 'Vegetariana Especial', 'Morrón asado, champiñones, tomates cherry, aceitunas negras y rúcula fresca.', 50000, true, 'vegetariana', 9, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('prosciutto_arugula', 'Prosciutto & Rúcula', 'Edición de temporada: jamón crudo curado, rúcula salvaje, lascas de parmesano y mozzarella fior di latte.', 50000, true, 'prosciutto_arugula', 10, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('truffle_mushroom', 'Hongos & Trufa Negra', 'Edición de temporada: portobellos y champiñones asados al horno de leña, tomillo y aceite de trufa negra.', 50000, true, 'truffle_mushroom', 11, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('pesto_burrata', 'Pesto & Tomates Confitados', 'Edición de temporada: pesto genovés artesanal de albahaca, tomates cherry confitados y nueces tostadas.', 50000, true, 'pesto_burrata', 12, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000)
 on conflict (id) do nothing;
 
 insert into public.inventory (id, product_name, stock, low_stock_threshold, updated_by, updated_at_ms)
@@ -250,7 +253,10 @@ values
   ('calabresa', 'Calabresa', 20, 5, 'system', extract(epoch from now())::bigint * 1000),
   ('napolitana', 'Napolitana', 20, 5, 'system', extract(epoch from now())::bigint * 1000),
   ('fugazzeta', 'Fugazzeta', 20, 5, 'system', extract(epoch from now())::bigint * 1000),
-  ('vegetariana', 'Vegetariana Especial', 20, 5, 'system', extract(epoch from now())::bigint * 1000)
+  ('vegetariana', 'Vegetariana Especial', 20, 5, 'system', extract(epoch from now())::bigint * 1000),
+  ('prosciutto_arugula', 'Prosciutto & Rúcula', 20, 5, 'system', extract(epoch from now())::bigint * 1000),
+  ('truffle_mushroom', 'Hongos & Trufa Negra', 20, 5, 'system', extract(epoch from now())::bigint * 1000),
+  ('pesto_burrata', 'Pesto & Tomates Confitados', 20, 5, 'system', extract(epoch from now())::bigint * 1000)
 on conflict (id) do nothing;
 
 insert into public.business_settings (
@@ -331,6 +337,39 @@ end $$;
 do $$
 begin
   alter publication supabase_realtime add table public.delivery_messages;
+exception when others then
+  null;
+end $$;
+
+-- ============================================================================
+-- Finanzas y Balance (Ingresos Extras / Gastos / Reparto 50% Ale & Isa)
+-- ============================================================================
+create table if not exists public.finance_entries (
+  id text primary key,
+  type text not null check (type in ('INCOME', 'EXPENSE')),
+  category text not null default '',
+  description text not null default '',
+  amount_pyg bigint not null check (amount_pyg >= 0),
+  entry_date_ms bigint not null,
+  created_by text not null default 'admin',
+  created_at_ms bigint not null,
+  updated_at_ms bigint not null
+);
+
+create index if not exists idx_finance_entry_date_ms on public.finance_entries (entry_date_ms desc);
+
+alter table public.finance_entries enable row level security;
+
+do $$
+begin
+  if not exists (select 1 from pg_policies where tablename = 'finance_entries' and policyname = 'pizza_club_finance_all') then
+    create policy pizza_club_finance_all on public.finance_entries for all to anon, authenticated using (true) with check (true);
+  end if;
+end $$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.finance_entries;
 exception when others then
   null;
 end $$;

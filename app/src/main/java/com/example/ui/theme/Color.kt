@@ -33,3 +33,9 @@ val InfoBlueContainer = Color(0xFFE6F0FA)
 val DarkOvenBackground = Color(0xFF171411)
 val DarkOvenSurface = Color(0xFF211C18)
 val DarkOvenSurfaceVariant = Color(0xFF2E2722)
+
+// Chart & Finance Palette Tokens
+val ChartPurple = Color(0xFF6E44A8)
+val ChartTeal = Color(0xFF0E7C7B)
+val ChartOrange = Color(0xFFD97228)
+

@@ -10,9 +10,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +43,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
@@ -47,6 +55,7 @@ import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Visibility
@@ -56,6 +65,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -122,8 +132,33 @@ fun AdminInventoryAndProductsTab(
     val context = LocalContext.current
     var editingProduct by remember { mutableStateOf<ProductModel?>(null) }
     var isCreatingProduct by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var selectedFilter by remember { mutableStateOf("ALL") }
 
     val invMap = remember(inventory) { inventory.associateBy { it.id } }
+    val filteredProducts = remember(products, searchQuery, selectedFilter) {
+        val q = searchQuery.trim()
+        products.filter { p ->
+            val matchesFilter = when (selectedFilter) {
+                "VISIBLE" -> p.active
+                "HIDDEN" -> !p.active
+                "SEASONAL" -> DefaultCatalogDefaults.isSeasonalFlavor(p.id) ||
+                    p.description.contains("temporada", ignoreCase = true)
+                else -> true
+            }
+            val matchesQuery = q.isEmpty() ||
+                p.name.contains(q, ignoreCase = true) ||
+                p.description.contains(q, ignoreCase = true)
+            matchesFilter && matchesQuery
+        }
+    }
+    val visibleCount = remember(products) { products.count { it.active } }
+    val seasonalCount = remember(products) {
+        products.count {
+            DefaultCatalogDefaults.isSeasonalFlavor(it.id) ||
+                it.description.contains("temporada", ignoreCase = true)
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().widthIn(max = 840.dp),
@@ -137,7 +172,10 @@ fun AdminInventoryAndProductsTab(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Sabores y Stock (${products.size})", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Sabores y Stock (${products.size} · $visibleCount visibles)",
+                        style = MaterialTheme.typography.titleMedium
+                    )
                     Text(
                         text = "Mostrá u ocultá sabores en la tienda con un toque, editá precios o subí fotos",
                         style = MaterialTheme.typography.bodySmall,
@@ -156,15 +194,104 @@ fun AdminInventoryAndProductsTab(
             }
         }
 
-        items(products, key = { it.id }) { product ->
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Buscar sabor o ingrediente...") },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    trailingIcon = if (searchQuery.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Rounded.Clear, contentDescription = "Limpiar búsqueda")
+                            }
+                        }
+                    } else null,
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("admin_product_search_input")
+                )
+
+                val filters = listOf(
+                    "ALL" to "Todos (${products.size})",
+                    "VISIBLE" to "Visibles ($visibleCount)",
+                    "HIDDEN" to "Ocultos (${products.size - visibleCount})",
+                    "SEASONAL" to "Temporada ($seasonalCount)"
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(filters, key = { it.first }) { (key, label) ->
+                        FilterChip(
+                            selected = selectedFilter == key,
+                            onClick = { selectedFilter = key },
+                            label = { Text(label) },
+                            modifier = Modifier.testTag("admin_product_filter_${key.lowercase()}")
+                        )
+                    }
+                }
+            }
+        }
+
+        if (filteredProducts.isEmpty()) {
+            item {
+                Card(
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "No hay sabores que coincidan con el filtro",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        OutlinedButton(onClick = {
+                            searchQuery = ""
+                            selectedFilter = "ALL"
+                        }) {
+                            Text("Ver todos los sabores")
+                        }
+                    }
+                }
+            }
+        }
+
+        items(filteredProducts, key = { it.id }) { product ->
             val inv = invMap[product.id]
             val stock = inv?.stock ?: 0L
             val threshold = inv?.lowStockThreshold ?: 5L
             val isLow = stock <= threshold
+            val isSeasonal = DefaultCatalogDefaults.isSeasonalFlavor(product.id) ||
+                product.description.contains("temporada", ignoreCase = true)
+            val cardInteraction = remember { MutableInteractionSource() }
+            val isHovered by cardInteraction.collectIsHoveredAsState()
+            val cardElevation by animateDpAsState(
+                targetValue = if (isHovered) 6.dp else 1.dp,
+                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                label = "adminCardElevation"
+            )
 
             Card(
                 shape = MaterialTheme.shapes.large,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = cardElevation),
+                border = if (isHovered) {
+                    BorderStroke(1.dp, TomatoPrimary.copy(alpha = 0.35f))
+                } else {
+                    null
+                },
+                modifier = Modifier
+                    .hoverable(cardInteraction)
+                    .animateItem(
+                        fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        fadeOutSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                    )
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -225,6 +352,30 @@ fun AdminInventoryAndProductsTab(
                                             style = MaterialTheme.typography.labelSmall,
                                             color = if (product.active) WhatsAppGreen else DangerRed
                                         )
+                                    }
+                                }
+                                if (isSeasonal) {
+                                    Surface(
+                                        color = CheeseContainer,
+                                        shape = RoundedCornerShape(999.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.AutoAwesome,
+                                                contentDescription = null,
+                                                tint = OnCheeseContainer,
+                                                modifier = Modifier.size(11.dp)
+                                            )
+                                            Text(
+                                                text = "Temporada",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = OnCheeseContainer
+                                            )
+                                        }
                                     }
                                 }
                             }

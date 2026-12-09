@@ -1132,4 +1132,79 @@ class PizzaClubRepository(
             Result.failure(e)
         }
     }
+
+    fun observeFinanceEntries(): Flow<List<FinanceEntryModel>> {
+        val localFlow = dao.observeFinanceEntries().map { list -> list.map { it.toModel() } }
+        val syncFlow = periodicSyncTick(8_000L, source = "Sincronización Finanzas") {
+            val remote = cloudClient.fetchFinanceEntries()
+            if (remote.isNotEmpty()) {
+                dao.upsertFinanceEntries(remote)
+            }
+        }
+        return merge(localFlow, flow {
+            syncFlow.collect { }
+        })
+    }
+
+    suspend fun addFinanceEntry(
+        type: FinanceEntryType,
+        category: String,
+        description: String,
+        amountPyg: Long,
+        entryDateMillis: Long = System.currentTimeMillis()
+    ): Result<Unit> {
+        return try {
+            val cleanCategory = category.trim().ifBlank {
+                if (type == FinanceEntryType.INCOME) "Otro ingreso" else "Otro gasto"
+            }.take(80)
+            val cleanDesc = description.trim().take(240)
+            require(cleanDesc.isNotBlank()) { "Ingresá una descripción o concepto." }
+            require(amountPyg > 0L) { "El monto debe ser mayor a 0 Gs." }
+
+            val now = System.currentTimeMillis()
+            val entity = FinanceEntryEntity(
+                id = "fin_${UUID.randomUUID().toString().replace("-", "").take(20)}",
+                type = type.rawValue,
+                category = cleanCategory,
+                description = cleanDesc,
+                amountPyg = amountPyg,
+                entryDateMillis = entryDateMillis,
+                createdBy = DefaultCatalogDefaults.BOOTSTRAP_ADMIN_EMAIL,
+                createdAtMillis = now,
+                updatedAtMillis = now
+            )
+            dao.upsertFinanceEntry(entity)
+            if (cloudClient.isConfigured()) {
+                runCatching { cloudClient.upsertFinanceEntry(entity) }
+                    .onFailure { err ->
+                        systemLogStore.logWarn("Finanzas Supabase", err.message ?: "Guardado local; pendiente sync SQL.")
+                    }
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            systemLogStore.logError("Admin Finanzas", "Error al registrar movimiento financiero", e)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteFinanceEntry(id: String): Result<Unit> {
+        return try {
+            require(id.isNotBlank()) { "Movimiento inválido." }
+            dao.deleteFinanceEntryById(id)
+            if (cloudClient.isConfigured()) {
+                runCatching { cloudClient.deleteFinanceEntry(id) }
+                    .onFailure { err ->
+                        systemLogStore.logWarn("Finanzas Supabase", err.message ?: "Eliminado local.")
+                    }
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            systemLogStore.logError("Admin Finanzas", "Error al eliminar movimiento $id", e)
+            Result.failure(e)
+        }
+    }
 }

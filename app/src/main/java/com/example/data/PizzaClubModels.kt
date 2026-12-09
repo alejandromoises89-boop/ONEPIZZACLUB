@@ -212,6 +212,85 @@ data class PaymentAuditLogModel(
     val createdAt: EpochTimestamp? = null
 )
 
+enum class FinanceEntryType(val rawValue: String, val labelEs: String) {
+    INCOME("INCOME", "Ingreso extra"),
+    EXPENSE("EXPENSE", "Gasto / Egreso");
+
+    companion object {
+        fun fromRaw(raw: String?): FinanceEntryType =
+            entries.firstOrNull { it.rawValue.equals(raw, ignoreCase = true) } ?: EXPENSE
+    }
+}
+
+enum class FinancePeriodFilter(val labelEs: String) {
+    TODAY("Hoy"),
+    WEEK("7 días"),
+    MONTH("Este mes"),
+    ALL("Todo")
+}
+
+enum class FinancePieMode(val labelEs: String) {
+    DISTRIBUTION("Reparto 50/50 y Gastos"),
+    EXPENSE_CATEGORIES("Gastos por Categoría")
+}
+
+enum class FinanceSliceTone {
+    INCOME_GREEN,
+    EXPENSE_RED,
+    ALE_TOMATO,
+    ISA_GREEN,
+    GOLD,
+    BLUE,
+    PURPLE,
+    TEAL,
+    ORANGE
+}
+
+data class FinanceEntryModel(
+    val id: String = "",
+    val type: FinanceEntryType = FinanceEntryType.EXPENSE,
+    val category: String = "",
+    val description: String = "",
+    val amountPyg: Long = 0L,
+    val entryDateMillis: Long = System.currentTimeMillis(),
+    val createdBy: String = "admin_local",
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val updatedAtMillis: Long = System.currentTimeMillis()
+)
+
+data class FinancePieSlice(
+    val label: String,
+    val amountPyg: Long,
+    val percentage: Double,
+    val tone: FinanceSliceTone
+)
+
+data class FinanceDailyBucket(
+    val label: String,
+    val incomePyg: Long,
+    val expensePyg: Long,
+    val netProfitPyg: Long
+)
+
+data class FinanceBreakdownSummary(
+    val periodFilter: FinancePeriodFilter,
+    val confirmedOrdersCount: Int,
+    val autoOrderRevenuePyg: Long,
+    val pendingOrdersRevenuePyg: Long,
+    val manualIncomePyg: Long,
+    val totalIncomePyg: Long,
+    val totalExpensesPyg: Long,
+    val netProfitPyg: Long,
+    val aleSharePyg: Long,
+    val isaSharePyg: Long,
+    val profitMarginPercent: Double,
+    val distributionPieSlices: List<FinancePieSlice>,
+    val expenseCategoryPieSlices: List<FinancePieSlice>,
+    val dailyBuckets: List<FinanceDailyBucket>,
+    val filteredEntries: List<FinanceEntryModel>
+)
+
+
 data class LocalSavedOrder(
     val orderId: String,
     val orderNumber: String,
@@ -285,6 +364,14 @@ object DefaultCatalogDefaults {
 
     data class PizzaPhotoPreset(val key: String, val label: String)
 
+    val seasonalProductIds = setOf(
+        "prosciutto_arugula",
+        "truffle_mushroom",
+        "pesto_burrata"
+    )
+
+    fun isSeasonalFlavor(productId: String): Boolean = productId in seasonalProductIds
+
     val presetPizzaPhotos = listOf(
         PizzaPhotoPreset("pepperoni", "Pepperoni"),
         PizzaPhotoPreset("mozzarella", "Mozzarella"),
@@ -294,7 +381,10 @@ object DefaultCatalogDefaults {
         PizzaPhotoPreset("calabresa", "Calabresa"),
         PizzaPhotoPreset("napolitana", "Napolitana"),
         PizzaPhotoPreset("fugazzeta", "Fugazzeta"),
-        PizzaPhotoPreset("vegetariana", "Vegetariana")
+        PizzaPhotoPreset("vegetariana", "Vegetariana"),
+        PizzaPhotoPreset("prosciutto_arugula", "Prosciutto & Rúcula"),
+        PizzaPhotoPreset("truffle_mushroom", "Hongos & Trufa"),
+        PizzaPhotoPreset("pesto_burrata", "Pesto & Confitados")
     )
 
     val defaultProducts = listOf(
@@ -378,6 +468,33 @@ object DefaultCatalogDefaults {
             active = true,
             imageKey = "vegetariana",
             sortOrder = 9L
+        ),
+        ProductModel(
+            id = "prosciutto_arugula",
+            name = "Prosciutto & Rúcula",
+            description = "Edición de temporada: jamón crudo curado, rúcula salvaje, lascas de parmesano y mozzarella fior di latte.",
+            pricePyg = 50_000L,
+            active = true,
+            imageKey = "prosciutto_arugula",
+            sortOrder = 10L
+        ),
+        ProductModel(
+            id = "truffle_mushroom",
+            name = "Hongos & Trufa Negra",
+            description = "Edición de temporada: portobellos y champiñones asados al horno de leña, tomillo y aceite de trufa negra.",
+            pricePyg = 50_000L,
+            active = true,
+            imageKey = "truffle_mushroom",
+            sortOrder = 11L
+        ),
+        ProductModel(
+            id = "pesto_burrata",
+            name = "Pesto & Tomates Confitados",
+            description = "Edición de temporada: pesto genovés artesanal de albahaca, tomates cherry confitados y nueces tostadas.",
+            pricePyg = 50_000L,
+            active = true,
+            imageKey = "pesto_burrata",
+            sortOrder = 12L
         )
     )
 

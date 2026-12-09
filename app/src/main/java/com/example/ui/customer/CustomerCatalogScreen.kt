@@ -1,12 +1,26 @@
 package com.example.ui.customer
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -49,11 +63,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -63,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.rounded.DeliveryDining
 import androidx.compose.material.icons.rounded.Storefront
 import com.example.R
+import com.example.data.DefaultCatalogDefaults
 import com.example.data.FulfillmentType
 import com.example.data.PreparationMode
 import com.example.data.formatPyg
@@ -284,7 +302,12 @@ fun CustomerCatalogScreen(
                                     fulfillmentType = uiState.fulfillmentType,
                                     acceptingOrders = uiState.settings.acceptingOrders,
                                     onIncrement = { onIncrement(item.product.id, item.stock) },
-                                    onDecrement = { onDecrement(item.product.id) }
+                                    onDecrement = { onDecrement(item.product.id) },
+                                    modifier = Modifier.animateItem(
+                                        fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                        placementSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                                        fadeOutSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                                    )
                                 )
                             }
                         }
@@ -546,33 +569,100 @@ private fun PizzaProductCard(
     fulfillmentType: FulfillmentType,
     acceptingOrders: Boolean,
     onIncrement: () -> Unit,
-    onDecrement: () -> Unit
+    onDecrement: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val product = item.product
     val activeUnitPrice = CartStateCalculator.unitPriceFor(product, fulfillmentType)
     val pickupUnitPrice = CartStateCalculator.unitPriceFor(product, FulfillmentType.PICKUP)
     val outOfStock = item.stock <= 0L
     val lowStock = item.stock in 1L..item.lowStockThreshold
+    val isSeasonal = DefaultCatalogDefaults.isSeasonalFlavor(product.id) ||
+        product.description.contains("temporada", ignoreCase = true)
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val cardScale by animateFloatAsState(
+        targetValue = when {
+            isPressed -> 0.985f
+            isHovered -> 1.015f
+            else -> 1f
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "cardScale"
+    )
+    val imageZoom by animateFloatAsState(
+        targetValue = if (isHovered) 1.055f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessLow),
+        label = "imageZoom"
+    )
+    val cardElevation by animateDpAsState(
+        targetValue = when {
+            isHovered -> 9.dp
+            item.cartQuantity > 0 -> 5.dp
+            else -> 2.dp
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "cardElevation"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            item.cartQuantity > 0 -> TomatoPrimary.copy(alpha = 0.55f)
+            isHovered -> TomatoPrimary.copy(alpha = 0.36f)
+            isSeasonal -> CheeseSecondary.copy(alpha = 0.55f)
+            else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.22f)
+        },
+        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        label = "cardBorderColor"
+    )
 
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = cardScale
+                scaleY = cardScale
+            }
+            .hoverable(interactionSource = interactionSource)
+            .animateContentSize(animationSpec = spring(stiffness = Spring.StiffnessMediumLow))
             .testTag("product_card_${product.id}"),
         shape = MaterialTheme.shapes.large,
+        border = BorderStroke(if (item.cartQuantity > 0 || isHovered) 1.5.dp else 1.dp, borderColor),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = cardElevation)
     ) {
         Column {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(4f / 3f)
+                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             ) {
                 PizzaProductImage(
                     imageKey = product.imageKey,
                     contentDescription = "Pizza ${product.name}",
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = imageZoom
+                            scaleY = imageZoom
+                        }
+                )
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    EspressoDark.copy(alpha = if (isHovered) 0.34f else 0.16f)
+                                )
+                            )
+                        )
                 )
 
                 val (badgeBg, badgeFg, badgeText) = when {
@@ -596,13 +686,17 @@ private fun PizzaProductCard(
                     )
                 }
 
-                if (item.cartQuantity > 0) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = item.cartQuantity > 0,
+                    enter = scaleIn(animationSpec = spring(stiffness = Spring.StiffnessMedium)) + fadeIn(),
+                    exit = scaleOut() + fadeOut(),
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(12.dp)
+                ) {
                     Surface(
                         color = MaterialTheme.colorScheme.primary,
-                        shape = CircleShape,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(12.dp)
+                        shape = CircleShape
                     ) {
                         Text(
                             text = "${item.cartQuantity}x",
@@ -610,6 +704,35 @@ private fun PizzaProductCard(
                             color = Color.White,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
+                    }
+                }
+
+                if (isSeasonal) {
+                    Surface(
+                        color = EspressoDark.copy(alpha = 0.84f),
+                        shape = RoundedCornerShape(999.dp),
+                        border = BorderStroke(1.dp, CheeseSecondary.copy(alpha = 0.7f)),
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(12.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = CheeseSecondary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = "De Temporada",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = CheeseSecondary
+                            )
+                        }
                     }
                 }
             }

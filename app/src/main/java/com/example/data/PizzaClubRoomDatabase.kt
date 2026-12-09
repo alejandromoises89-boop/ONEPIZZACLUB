@@ -129,6 +129,19 @@ data class DeliveryMessageEntity(
     val createdAtMillis: Long
 )
 
+@Entity(tableName = "finance_entries")
+data class FinanceEntryEntity(
+    @PrimaryKey val id: String,
+    val type: String,
+    val category: String,
+    val description: String,
+    val amountPyg: Long,
+    val entryDateMillis: Long,
+    val createdBy: String,
+    val createdAtMillis: Long,
+    val updatedAtMillis: Long
+)
+
 @Dao
 interface PizzaClubDao {
     @Query("SELECT * FROM products ORDER BY sortOrder ASC")
@@ -196,6 +209,18 @@ interface PizzaClubDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAuditLog(log: AuditLogEntity)
+
+    @Query("SELECT * FROM finance_entries ORDER BY entryDateMillis DESC")
+    fun observeFinanceEntries(): Flow<List<FinanceEntryEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFinanceEntries(entries: List<FinanceEntryEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFinanceEntry(entry: FinanceEntryEntity)
+
+    @Query("DELETE FROM finance_entries WHERE id = :id")
+    suspend fun deleteFinanceEntryById(id: String)
 
     @Transaction
     suspend fun reserveStockLocally(
@@ -318,9 +343,10 @@ interface PizzaClubDao {
         OrderEntity::class,
         AuditLogEntity::class,
         BusinessSettingsEntity::class,
-        DeliveryMessageEntity::class
+        DeliveryMessageEntity::class,
+        FinanceEntryEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class PizzaClubDatabase : RoomDatabase() {
@@ -365,13 +391,33 @@ abstract class PizzaClubDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS finance_entries (
+                        id TEXT NOT NULL PRIMARY KEY,
+                        type TEXT NOT NULL,
+                        category TEXT NOT NULL,
+                        description TEXT NOT NULL,
+                        amountPyg INTEGER NOT NULL,
+                        entryDateMillis INTEGER NOT NULL,
+                        createdBy TEXT NOT NULL,
+                        createdAtMillis INTEGER NOT NULL,
+                        updatedAtMillis INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): PizzaClubDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     PizzaClubDatabase::class.java,
                     "pizza_club_local.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }
@@ -541,4 +587,16 @@ fun BusinessSettingsEntity.toModel() = BusinessSettingsModel(
     googleReviewUrl = googleReviewUrl,
     pwaInstallUrl = pwaInstallUrl,
     updatedAt = EpochTimestamp(updatedAtMillis)
+)
+
+fun FinanceEntryEntity.toModel() = FinanceEntryModel(
+    id = id,
+    type = FinanceEntryType.fromRaw(type),
+    category = category,
+    description = description,
+    amountPyg = amountPyg,
+    entryDateMillis = entryDateMillis,
+    createdBy = createdBy,
+    createdAtMillis = createdAtMillis,
+    updatedAtMillis = updatedAtMillis
 )

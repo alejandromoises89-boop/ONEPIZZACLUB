@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.BusinessSettingsModel
 import com.example.data.DefaultCatalogDefaults
 import com.example.data.DeliveryMessageModel
+import com.example.data.FinanceEntryModel
+import com.example.data.FinanceEntryType
+import com.example.data.FinancePeriodFilter
 import com.example.data.InventoryModel
 import com.example.data.OrderModel
 import com.example.data.OrderStatus
@@ -48,7 +51,8 @@ sealed interface AdminDashboardUiState {
         val inventory: List<InventoryModel>,
         val auditLogs: List<PaymentAuditLogModel>,
         val settings: BusinessSettingsModel,
-        val kpis: AdminSalesKpis
+        val kpis: AdminSalesKpis,
+        val financeEntries: List<FinanceEntryModel> = emptyList()
     ) : AdminDashboardUiState
     data class Error(val message: String) : AdminDashboardUiState
 }
@@ -81,13 +85,17 @@ class AdminViewModel(
 
     fun isCloudConnected(): Boolean = repository.isCloudConnected()
 
+    private val _selectedFinancePeriod = MutableStateFlow(FinancePeriodFilter.MONTH)
+    val selectedFinancePeriod: StateFlow<FinancePeriodFilter> = _selectedFinancePeriod.asStateFlow()
+
     private val ordersFlow = repository.observeAllOrders()
     private val productsFlow = repository.observeProducts()
     private val inventoryFlow = repository.observeInventory()
     private val auditFlow = repository.observeAuditLogs()
     private val settingsFlow = repository.observeBusinessSettings()
+    private val financeEntriesFlow = repository.observeFinanceEntries()
 
-    val dashboardState: StateFlow<AdminDashboardUiState> = combine(
+    private val baseDashboardFlow = combine(
         ordersFlow,
         productsFlow,
         inventoryFlow,
@@ -102,7 +110,14 @@ class AdminViewModel(
             auditLogs = logs,
             settings = settings,
             kpis = kpis
-        ) as AdminDashboardUiState
+        )
+    }
+
+    val dashboardState: StateFlow<AdminDashboardUiState> = combine(
+        baseDashboardFlow,
+        financeEntriesFlow
+    ) { base, financeEntries ->
+        base.copy(financeEntries = financeEntries) as AdminDashboardUiState
     }.catch { error ->
         if (error is CancellationException) throw error
         Log.w("AdminVM", "Error observing admin dashboard", error)
@@ -123,6 +138,45 @@ class AdminViewModel(
 
     fun setOrderFilter(filter: OrderFilterTab) {
         _selectedOrderFilter.value = filter
+    }
+
+    fun setFinancePeriod(period: FinancePeriodFilter) {
+        _selectedFinancePeriod.value = period
+    }
+
+    fun addFinanceEntry(
+        type: FinanceEntryType,
+        category: String,
+        description: String,
+        amountPyg: Long
+    ) {
+        viewModelScope.launch {
+            _isBusy.value = true
+            val res = repository.addFinanceEntry(type, category, description, amountPyg)
+            _isBusy.value = false
+            res.onSuccess {
+                _actionMessage.value = if (type == FinanceEntryType.INCOME) {
+                    "Ingreso registrado correctamente."
+                } else {
+                    "Gasto / Egreso registrado correctamente."
+                }
+            }.onFailure { err ->
+                _actionMessage.value = unwrapBackendMessage(err, "No se pudo guardar el movimiento.")
+            }
+        }
+    }
+
+    fun deleteFinanceEntry(id: String) {
+        viewModelScope.launch {
+            _isBusy.value = true
+            val res = repository.deleteFinanceEntry(id)
+            _isBusy.value = false
+            res.onSuccess {
+                _actionMessage.value = "Movimiento eliminado."
+            }.onFailure { err ->
+                _actionMessage.value = unwrapBackendMessage(err, "No se pudo eliminar el movimiento.")
+            }
+        }
     }
 
     fun clearMessage() {

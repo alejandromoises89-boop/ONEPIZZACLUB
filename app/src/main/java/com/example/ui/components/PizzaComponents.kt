@@ -125,6 +125,9 @@ fun pizzaDrawableForKey(imageKey: String): Int = when (imageKey.trim().lowercase
     "napolitana" -> R.drawable.img_pizza_napolitana
     "fugazzeta" -> R.drawable.img_pizza_fugazzeta
     "vegetariana" -> R.drawable.img_pizza_vegetariana
+    "prosciutto_arugula" -> R.drawable.img_pizza_prosciutto_arugula
+    "truffle_mushroom" -> R.drawable.img_pizza_truffle_mushroom
+    "pesto_burrata" -> R.drawable.img_pizza_pesto_burrata
     else -> R.drawable.img_hero_pizzeria
 }
 

@@ -815,4 +815,91 @@ class SupabaseRestClient(private val context: Context) {
                 .build()
         )
     }
+
+    suspend fun fetchFinanceEntries(): List<FinanceEntryEntity> {
+        val cfg = currentConfig()
+        if (!cfg.isConfigured) return emptyList()
+        val body = try {
+            execute(
+                baseRequest(cfg, "finance_entries?select=*&order=entry_date_ms.desc&limit=300")
+                    .get()
+                    .build()
+            )
+        } catch (e: Exception) {
+            val msg = e.message.orEmpty()
+            if (msg.contains("PGRST205") || msg.contains("404") || msg.contains("finance_entries")) {
+                return emptyList()
+            }
+            throw e
+        }
+        val arr = JSONArray(body)
+        val now = System.currentTimeMillis()
+        return buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                add(
+                    FinanceEntryEntity(
+                        id = o.optString("id"),
+                        type = o.optString("type", FinanceEntryType.EXPENSE.rawValue),
+                        category = o.optString("category"),
+                        description = o.optString("description"),
+                        amountPyg = o.optLong("amount_pyg", 0L),
+                        entryDateMillis = o.optLong("entry_date_ms", now),
+                        createdBy = o.optString("created_by", "admin"),
+                        createdAtMillis = o.optLong("created_at_ms", now),
+                        updatedAtMillis = o.optLong("updated_at_ms", now)
+                    )
+                )
+            }
+        }
+    }
+
+    suspend fun upsertFinanceEntry(entry: FinanceEntryEntity) {
+        val cfg = currentConfig()
+        if (!cfg.isConfigured) return
+        val obj = JSONObject().apply {
+            put("id", entry.id)
+            put("type", entry.type)
+            put("category", entry.category)
+            put("description", entry.description)
+            put("amount_pyg", entry.amountPyg)
+            put("entry_date_ms", entry.entryDateMillis)
+            put("created_by", entry.createdBy)
+            put("created_at_ms", entry.createdAtMillis)
+            put("updated_at_ms", entry.updatedAtMillis)
+        }
+        try {
+            execute(
+                baseRequest(cfg, "finance_entries?on_conflict=id")
+                    .header("Prefer", "resolution=merge-duplicates,return=minimal")
+                    .post(obj.toString().toRequestBody(jsonMediaType))
+                    .build()
+            )
+        } catch (e: Exception) {
+            val msg = e.message.orEmpty()
+            if (msg.contains("PGRST205") || msg.contains("404")) {
+                throw IllegalStateException("Falta crear la tabla finance_entries en Supabase (ejecutá supabase_schema.sql actualizado).")
+            }
+            throw e
+        }
+    }
+
+    suspend fun deleteFinanceEntry(id: String) {
+        val cfg = currentConfig()
+        if (!cfg.isConfigured) return
+        val enc = URLEncoder.encode(id, "UTF-8")
+        try {
+            execute(
+                baseRequest(cfg, "finance_entries?id=eq.$enc")
+                    .header("Prefer", "return=minimal")
+                    .delete()
+                    .build()
+            )
+        } catch (e: Exception) {
+            val msg = e.message.orEmpty()
+            if (!msg.contains("PGRST205") && !msg.contains("404")) {
+                throw e
+            }
+        }
+    }
 }

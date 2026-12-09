@@ -140,6 +140,7 @@ fun AdminDashboardScreen(
     val context = LocalContext.current
     val uiState by viewModel.dashboardState.collectAsStateWithLifecycle()
     val selectedFilter by viewModel.selectedOrderFilter.collectAsStateWithLifecycle()
+    val selectedFinancePeriod by viewModel.selectedFinancePeriod.collectAsStateWithLifecycle()
     val actionMessage by viewModel.actionMessage.collectAsStateWithLifecycle()
     val isBusy by viewModel.isBusy.collectAsStateWithLifecycle()
     val systemLogs by viewModel.systemLogs.collectAsStateWithLifecycle()
@@ -211,7 +212,8 @@ fun AdminDashboardScreen(
 
                     val tabs = listOf(
                         "Pedidos",
-                        "Stock y Menú",
+                        "Stock",
+                        "Finanzas",
                         if (errorLogCount > 0) "Ajustes ($errorLogCount)" else "Ajustes"
                     )
                     PrimaryTabRow(selectedTabIndex = selectedTab) {
@@ -225,7 +227,7 @@ fun AdminDashboardScreen(
                                         text = title,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
-                                        color = if (index == 2 && errorLogCount > 0) DangerRed else Color.Unspecified
+                                        color = if (index == 3 && errorLogCount > 0) DangerRed else Color.Unspecified
                                     )
                                 }
                             )
@@ -295,6 +297,15 @@ fun AdminDashboardScreen(
                             onAdjustStock = viewModel::adjustStock,
                             onToggleVisibility = viewModel::toggleProductVisibility,
                             onSaveProduct = viewModel::saveProduct
+                        )
+                        2 -> AdminFinanceTab(
+                            orders = state.orders,
+                            financeEntries = state.financeEntries,
+                            selectedPeriod = selectedFinancePeriod,
+                            isBusy = isBusy,
+                            onSelectPeriod = viewModel::setFinancePeriod,
+                            onAddEntry = viewModel::addFinanceEntry,
+                            onDeleteEntry = viewModel::deleteFinanceEntry
                         )
                         else -> AdminSettingsAndAuditTab(
                             settings = state.settings,

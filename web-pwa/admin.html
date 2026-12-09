@@ -60,7 +60,7 @@
     .container { max-width: 980px; margin: 0 auto; padding: 14px 16px 24px; }
     .desktop-tabs {
       display: none;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 8px;
       background: #EAE3D7;
       padding: 5px;
@@ -94,7 +94,7 @@
       background: var(--dark);
       border-top: 1px solid rgba(231, 173, 72, 0.35);
       display: none;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
       z-index: 30;
     }
@@ -277,6 +277,26 @@
     @media (min-width: 680px) {
       .inv-grid { grid-template-columns: 1fr 1fr; }
     }
+    .admin-prod-card {
+      margin-bottom: 0;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .admin-prod-card img {
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .admin-prod-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 22px rgba(23, 20, 17, 0.10);
+        border-color: rgba(200, 61, 45, 0.32);
+      }
+      .admin-prod-card:hover img {
+        transform: scale(1.05);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .admin-prod-card, .admin-prod-card img { transition: none !important; }
+    }
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -446,6 +466,90 @@
       color: var(--muted);
       margin-top: 2px;
     }
+    .finance-split-card {
+      background: linear-gradient(135deg, #171411 0%, #2A2018 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+      border: 1.5px solid rgba(231, 173, 72, 0.45);
+      box-shadow: 0 8px 22px rgba(23, 20, 17, 0.16);
+    }
+    .finance-split-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    @media (max-width: 480px) {
+      .finance-split-grid { grid-template-columns: 1fr; }
+    }
+    .finance-brother-box {
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+    .finance-brother-ale {
+      background: rgba(200, 61, 45, 0.22);
+      border: 1px solid rgba(200, 61, 45, 0.65);
+    }
+    .finance-brother-isa {
+      background: rgba(21, 122, 61, 0.22);
+      border: 1px solid rgba(31, 138, 76, 0.65);
+    }
+    .finance-charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .finance-pie-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .finance-legend {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .finance-legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .finance-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .finance-bar-track {
+      height: 10px;
+      background: #ECE5DA;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .finance-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+    .finance-entry-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 14px;
+      border: 1px solid #ECE5DA;
+      background: #fff;
+      margin-bottom: 8px;
+    }
   </style>
 </head>
 <body>
@@ -492,7 +596,7 @@
       </div>
     </section>
 
-    <!-- Authenticated 3-Tab Admin Dashboard -->
+    <!-- Authenticated 4-Tab Admin Dashboard -->
     <section id="dashboard-view" style="display:none">
       <!-- Desktop / Tablet Segmented Tabs -->
       <nav id="desktop-tabs" class="desktop-tabs visible" aria-label="Navegación Admin">
@@ -501,6 +605,9 @@
         </button>
         <button class="desktop-tab-btn" data-admin-tab="stock" onclick="switchAdminTab('stock')">
           🍕 Stock y Menú
+        </button>
+        <button class="desktop-tab-btn" data-admin-tab="finance" onclick="switchAdminTab('finance')">
+          💰 Finanzas 50/50
         </button>
         <button class="desktop-tab-btn" data-admin-tab="settings" onclick="switchAdminTab('settings')">
           ⚙️ Ajustes <span id="tab-badge-logs" class="badge badge-cancelled" style="display:none">0</span>
@@ -535,20 +642,77 @@
 
       <!-- TAB 1: STOCK Y MENÚ -->
       <div id="tab-panel-stock" style="display:none">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <div>
             <h2 style="margin:0;font-size:19px">Stock e Inventario en Vivo</h2>
-            <small style="color:var(--muted)">Ajustá stock con un toque o agregá/editá sabores del menú</small>
+            <small id="inventory-summary-sub" style="color:var(--muted)">Ajustá stock con un toque o agregá/editá sabores del menú</small>
           </div>
           <div style="display:flex;gap:8px">
             <button class="btn btn-primary btn-sm" onclick="openProductModal()">+ Nuevo Sabor</button>
             <button class="btn btn-outline btn-sm" onclick="refreshNow()">↻</button>
           </div>
         </div>
+        <input id="inv-search-input" class="field" placeholder="🔎 Buscar sabor o ingrediente..." oninput="onInventorySearchInput(this.value)" style="margin-bottom:8px" />
+        <div class="chips" id="inv-filter-chips" style="margin-bottom:12px">
+          <button class="chip active" data-inv-filter="ALL" onclick="setInventoryFilter('ALL')">Todos</button>
+          <button class="chip" data-inv-filter="VISIBLE" onclick="setInventoryFilter('VISIBLE')">👁️ Visibles</button>
+          <button class="chip" data-inv-filter="HIDDEN" onclick="setInventoryFilter('HIDDEN')">🙈 Ocultos</button>
+          <button class="chip" data-inv-filter="SEASONAL" onclick="setInventoryFilter('SEASONAL')">✨ De Temporada</button>
+        </div>
         <div id="inventory-cards" class="inv-grid"></div>
       </div>
 
-      <!-- TAB 2: AJUSTES, QR, SUPABASE, VAPID Y LOGS -->
+      <!-- TAB 2: FINANZAS, BALANCE Y REPARTO 50/50 ALE & ISA -->
+      <div id="tab-panel-finance" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <div>
+            <h2 style="margin:0;font-size:19px">Balance Financiero y Reparto 50/50</h2>
+            <small style="color:var(--muted)">Ingresos automáticos + extras, gastos y ganancia mitad para Ale e Isa</small>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-outline btn-sm" onclick="copyFinanceSummary()">📋 Copiar Balance</button>
+            <button class="btn btn-primary btn-sm" onclick="openFinanceModal()">+ Registrar Gasto / Ingreso</button>
+          </div>
+        </div>
+
+        <div class="chips" id="finance-period-chips" style="margin-bottom:12px">
+          <button class="chip" data-fin-period="TODAY" onclick="setFinancePeriod('TODAY')">Hoy</button>
+          <button class="chip" data-fin-period="WEEK" onclick="setFinancePeriod('WEEK')">Últimos 7 días</button>
+          <button class="chip active" data-fin-period="MONTH" onclick="setFinancePeriod('MONTH')">Este mes</button>
+          <button class="chip" data-fin-period="ALL" onclick="setFinancePeriod('ALL')">Todo</button>
+        </div>
+
+        <div id="finance-kpi-grid" class="kpi-grid"></div>
+        <div id="finance-split-card"></div>
+
+        <div class="finance-charts-grid">
+          <section class="card" style="margin-bottom:0">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <strong style="font-size:15.5px">🥧 Torta Estadística de Referencia</strong>
+            </div>
+            <div class="chips" id="finance-pie-chips" style="margin-bottom:10px">
+              <button class="chip active" data-pie-mode="DISTRIBUTION" onclick="setFinancePieMode('DISTRIBUTION')">Reparto 50/50 + Gastos</button>
+              <button class="chip" data-pie-mode="EXPENSE_CATEGORIES" onclick="setFinancePieMode('EXPENSE_CATEGORIES')">Gastos por Categoría</button>
+            </div>
+            <div id="finance-pie-container" class="finance-pie-wrap"></div>
+          </section>
+
+          <section class="card" style="margin-bottom:0">
+            <strong style="display:block;font-size:15.5px;margin-bottom:10px">📊 Gráfica Comparativa y Flujo (7 días)</strong>
+            <div id="finance-bars-container"></div>
+          </section>
+        </div>
+
+        <section class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <strong id="finance-entries-title" style="font-size:15.5px">Movimientos registrados</strong>
+            <button class="btn btn-outline btn-sm" onclick="openFinanceModal()">+ Nuevo movimiento</button>
+          </div>
+          <div id="finance-entries-list"></div>
+        </section>
+      </div>
+
+      <!-- TAB 3: AJUSTES, QR, SUPABASE, VAPID Y LOGS -->
       <div id="tab-panel-settings" style="display:none">
         <!-- Business Settings -->
         <section class="card">
@@ -739,7 +903,7 @@
     </section>
   </main>
 
-  <!-- Mobile Bottom Nav (iPhone & Android Ergonomic 3 Tabs) -->
+  <!-- Mobile Bottom Nav (iPhone & Android Ergonomic 4 Tabs) -->
   <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Menú inferior Admin">
     <button class="mobile-nav-btn active" data-admin-tab="orders" onclick="switchAdminTab('orders')">
       <span style="font-size:18px">🧾</span>
@@ -748,6 +912,10 @@
     <button class="mobile-nav-btn" data-admin-tab="stock" onclick="switchAdminTab('stock')">
       <span style="font-size:18px">🍕</span>
       <span>Stock</span>
+    </button>
+    <button class="mobile-nav-btn" data-admin-tab="finance" onclick="switchAdminTab('finance')">
+      <span style="font-size:18px">💰</span>
+      <span>Finanzas</span>
     </button>
     <button class="mobile-nav-btn" data-admin-tab="settings" onclick="switchAdminTab('settings')">
       <span style="font-size:18px">⚙️</span>
@@ -789,7 +957,7 @@
           <input id="prod-stock" class="field" type="number" min="0" value="20" />
         </div>
       </div>
-      <label class="field-label" for="prod-image-key">Foto del catálogo (9 sabores)</label>
+      <label class="field-label" for="prod-image-key">Foto del catálogo (12 sabores)</label>
       <div id="prod-preset-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin-bottom:10px"></div>
       <select id="prod-image-key" class="field" onchange="onPresetSelectChanged()">
         <option value="pepperoni">Pepperoni</option>
@@ -801,12 +969,37 @@
         <option value="napolitana">Napolitana</option>
         <option value="fugazzeta">Fugazzeta</option>
         <option value="vegetariana">Vegetariana Especial</option>
+        <option value="prosciutto_arugula">Prosciutto &amp; Rúcula (Temporada)</option>
+        <option value="truffle_mushroom">Hongos &amp; Trufa Negra (Temporada)</option>
+        <option value="pesto_burrata">Pesto &amp; Confitados (Temporada)</option>
       </select>
       <label class="toggle-pill" style="margin-bottom:12px">
         <input type="checkbox" id="prod-active" checked style="width:18px;height:18px" />
         <span>Visible en el menú del cliente</span>
       </label>
       <button class="btn btn-primary" style="width:100%" onclick="saveProductModal()">💾 Guardar Producto</button>
+    </div>
+  </div>
+
+  <!-- Add Finance Entry Modal -->
+  <div id="finance-modal" class="modal-backdrop" onclick="if(event.target===this) closeFinanceModal()">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <strong style="font-size:17px">💰 Registrar Movimiento</strong>
+        <button class="btn btn-outline btn-sm" onclick="closeFinanceModal()">✕</button>
+      </div>
+      <div class="chips" style="margin-bottom:10px">
+        <button type="button" id="fin-type-btn-expense" class="chip active" onclick="setFinanceModalType('EXPENSE')">📉 Gasto / Egreso</button>
+        <button type="button" id="fin-type-btn-income" class="chip" onclick="setFinanceModalType('INCOME')">📈 Ingreso Extra</button>
+      </div>
+      <label class="field-label" for="fin-category">Categoría</label>
+      <div id="fin-category-chips" class="admin-chip-row"></div>
+      <input id="fin-category" class="field" placeholder="Ej: Insumos (Harina / Queso)" />
+      <label class="field-label" for="fin-description">Concepto / Descripción *</label>
+      <input id="fin-description" class="field" placeholder="Ej: Compra queso mozzarella y cajas" />
+      <label class="field-label" for="fin-amount">Monto en Guaraníes (Gs.) *</label>
+      <input id="fin-amount" class="field" type="number" min="1" step="1000" placeholder="Ej: 150000" />
+      <button class="btn btn-primary" style="width:100%" onclick="saveFinanceEntryModal()">💾 Guardar Movimiento</button>
     </div>
   </div>
 
@@ -834,6 +1027,7 @@
     const FACEID_CRED_KEY = "pizza_club_admin_webauthn_cred_v1";
     const LOCAL_ORDERS_KEY = "pizza_club_order_history_v1";
     const DELIVERY_MESSAGES_KEY = "pizza_club_delivery_messages_v1";
+    const LOCAL_FINANCE_KEY = "pizza_club_finance_entries_v1";
 
     const STATUS_LABELS = {
       PENDING_PAYMENT: { text: "Pendiente de pago", cls: "badge-pending" },
@@ -868,7 +1062,10 @@
       calabresa: "./img_pizza_calabresa.jpg",
       napolitana: "./img_pizza_napolitana.jpg",
       fugazzeta: "./img_pizza_fugazzeta.jpg",
-      vegetariana: "./img_pizza_vegetariana.jpg"
+      vegetariana: "./img_pizza_vegetariana.jpg",
+      prosciutto_arugula: "./img_pizza_prosciutto_arugula.jpg",
+      truffle_mushroom: "./img_pizza_truffle_mushroom.jpg",
+      pesto_burrata: "./img_pizza_pesto_burrata.jpg"
     };
 
     const PRESET_PIZZA_OPTIONS = [
@@ -880,8 +1077,19 @@
       { key: "calabresa", label: "Calabresa", img: "./img_pizza_calabresa.jpg" },
       { key: "napolitana", label: "Napolitana", img: "./img_pizza_napolitana.jpg" },
       { key: "fugazzeta", label: "Fugazzeta", img: "./img_pizza_fugazzeta.jpg" },
-      { key: "vegetariana", label: "Vegetariana", img: "./img_pizza_vegetariana.jpg" }
+      { key: "vegetariana", label: "Vegetariana", img: "./img_pizza_vegetariana.jpg" },
+      { key: "prosciutto_arugula", label: "Prosciutto", img: "./img_pizza_prosciutto_arugula.jpg" },
+      { key: "truffle_mushroom", label: "Hongos Trufa", img: "./img_pizza_truffle_mushroom.jpg" },
+      { key: "pesto_burrata", label: "Pesto", img: "./img_pizza_pesto_burrata.jpg" }
     ];
+
+    const SEASONAL_PRODUCT_IDS = new Set(["prosciutto_arugula", "truffle_mushroom", "pesto_burrata"]);
+    let currentInvFilter = "ALL";
+    let currentInvSearch = "";
+
+    function isSeasonalAdminProduct(product) {
+      return SEASONAL_PRODUCT_IDS.has(product?.id) || /temporada/i.test(String(product?.description || ""));
+    }
 
     const DEFAULT_ADMIN_PRODUCTS = [
       { id: "pepperoni", name: "Pepperoni", description: "Salsa de tomate San Marzano, mozzarella fior di latte y pepperoni artesanal crocante.", price_pyg: 50000, active: true, image_key: "pepperoni", sort_order: 1 },
@@ -892,7 +1100,10 @@
       { id: "calabresa", name: "Calabresa", description: "Longaniza calabresa ahumada en rodajas, cebolla morada suave y mozzarella gratinada.", price_pyg: 50000, active: true, image_key: "calabresa", sort_order: 6 },
       { id: "napolitana", name: "Napolitana", description: "Rodajas de tomate fresco, ajo asado, parmesano rallado, albahaca y mozzarella.", price_pyg: 50000, active: true, image_key: "napolitana", sort_order: 7 },
       { id: "fugazzeta", name: "Fugazzeta", description: "Cebolla blanca caramelizada al horno de piedra, abundante mozzarella y orégano.", price_pyg: 50000, active: true, image_key: "fugazzeta", sort_order: 8 },
-      { id: "vegetariana", name: "Vegetariana Especial", description: "Morrón asado, champiñones, tomates cherry, aceitunas negras y rúcula fresca.", price_pyg: 50000, active: true, image_key: "vegetariana", sort_order: 9 }
+      { id: "vegetariana", name: "Vegetariana Especial", description: "Morrón asado, champiñones, tomates cherry, aceitunas negras y rúcula fresca.", price_pyg: 50000, active: true, image_key: "vegetariana", sort_order: 9 },
+      { id: "prosciutto_arugula", name: "Prosciutto & Rúcula", description: "Edición de temporada: jamón crudo curado, rúcula salvaje, lascas de parmesano y mozzarella fior di latte.", price_pyg: 50000, active: true, image_key: "prosciutto_arugula", sort_order: 10 },
+      { id: "truffle_mushroom", name: "Hongos & Trufa Negra", description: "Edición de temporada: portobellos y champiñones asados al horno de leña, tomillo y aceite de trufa negra.", price_pyg: 50000, active: true, image_key: "truffle_mushroom", sort_order: 11 },
+      { id: "pesto_burrata", name: "Pesto & Tomates Confitados", description: "Edición de temporada: pesto genovés artesanal de albahaca, tomates cherry confitados y nueces tostadas.", price_pyg: 50000, active: true, image_key: "pesto_burrata", sort_order: 12 }
     ];
 
     function resolveAdminProductImage(product) {
@@ -909,6 +1120,9 @@
       if (name.includes("calabresa")) return PIZZA_IMG_MAP.calabresa;
       if (name.includes("napolitana")) return PIZZA_IMG_MAP.napolitana;
       if (name.includes("fugazzeta") || name.includes("cebolla")) return PIZZA_IMG_MAP.fugazzeta;
+      if (name.includes("prosciutto") || name.includes("crudo")) return PIZZA_IMG_MAP.prosciutto_arugula;
+      if (name.includes("trufa") || name.includes("hongo") || name.includes("portobello")) return PIZZA_IMG_MAP.truffle_mushroom;
+      if (name.includes("pesto") || name.includes("burrata") || name.includes("confitado")) return PIZZA_IMG_MAP.pesto_burrata;
       if (name.includes("vegetariana") || name.includes("rucula") || name.includes("rúcula")) return PIZZA_IMG_MAP.vegetariana;
       return "./img_hero_pizzeria.jpg";
     }
@@ -921,6 +1135,10 @@
     let allOrders = [];
     let productsList = [];
     let inventoryRows = [];
+    let financeEntriesList = [];
+    let currentFinancePeriod = "MONTH";
+    let currentFinancePieMode = "DISTRIBUTION";
+    let modalFinanceType = "EXPENSE";
     let deliveryMessagesByOrder = new Map();
     let expandedTrackingOrders = new Set();
     let activeGpsWatchers = new Map();
@@ -978,14 +1196,16 @@
 
     window.switchAdminTab = function (tab) {
       activeTab = tab;
-      ["orders", "stock", "settings"].forEach((t) => {
+      ["orders", "stock", "finance", "settings"].forEach((t) => {
         const panel = document.getElementById(`tab-panel-${t}`);
         if (panel) panel.style.display = t === tab ? "block" : "none";
       });
       document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
         btn.classList.toggle("active", btn.dataset.adminTab === tab);
       });
-      if (tab === "settings") {
+      if (tab === "finance") {
+        renderFinanceTab();
+      } else if (tab === "settings") {
         renderBoxQrCode();
         renderVapidDraftUi();
         renderSystemLogs();
@@ -1837,7 +2057,8 @@
           { name: "order_status", path: "order_status?select=id&limit=10" },
           { name: "payments", path: "payments?select=id,status&limit=10" },
           { name: "business_settings", path: "business_settings?select=id&limit=5" },
-          { name: "delivery_messages", path: "delivery_messages?select=id&limit=5" }
+          { name: "delivery_messages", path: "delivery_messages?select=id&limit=5" },
+          { name: "finance_entries", path: "finance_entries?select=id&limit=5" }
         ];
         const failures = [];
         const summary = [];
@@ -2309,6 +2530,7 @@
       if (!supabaseCfg) {
         allOrders = readLocalFallbackOrders();
         deliveryMessagesByOrder = readLocalDeliveryMessagesMap();
+        financeEntriesList = readLocalFinanceEntries();
         if (productsList.length === 0) {
           productsList = DEFAULT_ADMIN_PRODUCTS.map((p) => ({ ...p }));
         }
@@ -2325,17 +2547,18 @@
       }
 
       try {
-        let [ordersData, invData, productsData, paymentsData, statusData, settingsData, messagesData] = await Promise.all([
+        let [ordersData, invData, productsData, paymentsData, statusData, settingsData, messagesData, financeData] = await Promise.all([
           sbFetch("orders?select=*&order=created_at_ms.desc&limit=100"),
           sbFetch("inventory?select=*"),
           sbFetch("products?select=*&order=sort_order.asc"),
           sbFetch("payments?select=*&order=created_at_ms.desc&limit=100").catch(() => []),
           sbFetch("order_status?select=*&order=updated_at_ms.desc&limit=100").catch(() => []),
           sbFetch("business_settings?id=eq.default&select=*&limit=1").catch(() => []),
-          sbFetch("delivery_messages?select=*&order=created_at_ms.asc&limit=200").catch(() => [])
+          sbFetch("delivery_messages?select=*&order=created_at_ms.asc&limit=200").catch(() => []),
+          sbFetch("finance_entries?select=*&order=entry_date_ms.desc&limit=300").catch(() => null)
         ]);
 
-        const SEED_FLAG = "pc_seeded_9flavors_v1";
+        const SEED_FLAG = "pc_seeded_12flavors_v2";
         if (!localStorage.getItem(SEED_FLAG) && Array.isArray(productsData)) {
           const existingIds = new Set(productsData.map((p) => p.id));
           const missingProds = DEFAULT_ADMIN_PRODUCTS.filter((p) => !existingIds.has(p.id));
@@ -2405,6 +2628,22 @@
 
         inventoryRows = invData || [];
         productsList = productsData || [];
+        if (Array.isArray(financeData)) {
+          financeEntriesList = financeData.map((f) => ({
+            id: f.id,
+            type: String(f.type || "EXPENSE").toUpperCase(),
+            category: f.category || "Otro gasto",
+            description: f.description || "",
+            amount_pyg: Number(f.amount_pyg || 0),
+            entry_date_ms: Number(f.entry_date_ms || Date.now()),
+            created_by: f.created_by || "admin",
+            created_at_ms: Number(f.created_at_ms || Date.now()),
+            updated_at_ms: Number(f.updated_at_ms || Date.now())
+          }));
+          saveLocalFinanceEntries(financeEntriesList);
+        } else {
+          financeEntriesList = readLocalFinanceEntries();
+        }
         if (Array.isArray(settingsData) && settingsData.length > 0) {
           const s = settingsData[0];
           const rawBrand = String(s.brand_name || "").trim();
@@ -3110,21 +3349,72 @@
       }
     }
 
+    window.setInventoryFilter = function (filter) {
+      currentInvFilter = filter;
+      document.querySelectorAll("#inv-filter-chips .chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.invFilter === filter);
+      });
+      renderInventoryTab();
+    };
+
+    window.onInventorySearchInput = function (val) {
+      currentInvSearch = String(val || "");
+      renderInventoryTab();
+    };
+
+    window.resetInventoryFilters = function () {
+      currentInvFilter = "ALL";
+      currentInvSearch = "";
+      const input = document.getElementById("inv-search-input");
+      if (input) input.value = "";
+      window.setInventoryFilter("ALL");
+    };
+
     function renderInventoryTab() {
       const root = document.getElementById("inventory-cards");
       if (!root) return;
       const invById = new Map(inventoryRows.map((r) => [r.id, r]));
-      const items = productsList.length > 0
+      const allItems = productsList.length > 0
         ? productsList
         : inventoryRows.map((r) => ({ id: r.id, name: r.product_name || r.id, description: "", price_pyg: 50000, active: true, image_key: r.id }));
+
+      const visibleTotal = allItems.filter((p) => p.active !== false).length;
+      const seasonalTotal = allItems.filter((p) => isSeasonalAdminProduct(p)).length;
+      const summaryEl = document.getElementById("inventory-summary-sub");
+      if (summaryEl) {
+        summaryEl.textContent = `${allItems.length} sabores · ${visibleTotal} visibles en tienda · ${seasonalTotal} de temporada`;
+      }
+
+      const q = currentInvSearch.trim().toLowerCase();
+      const items = allItems.filter((p) => {
+        const isVisible = p.active !== false;
+        const seasonal = isSeasonalAdminProduct(p);
+        const matchesFilter = currentInvFilter === "ALL"
+          || (currentInvFilter === "VISIBLE" && isVisible)
+          || (currentInvFilter === "HIDDEN" && !isVisible)
+          || (currentInvFilter === "SEASONAL" && seasonal);
+        const matchesSearch = !q
+          || String(p.name || "").toLowerCase().includes(q)
+          || String(p.description || "").toLowerCase().includes(q);
+        return matchesFilter && matchesSearch;
+      });
+
+      if (items.length === 0) {
+        root.innerHTML = `<article class="card" style="grid-column:1 / -1;text-align:center;padding:24px;margin-bottom:0">
+          <strong style="display:block;font-size:15px;margin-bottom:8px">No hay sabores con ese filtro</strong>
+          <button class="btn btn-outline btn-sm" onclick="resetInventoryFilters()">Ver todos los sabores</button>
+        </article>`;
+        return;
+      }
 
       root.innerHTML = items.map((p) => {
         const inv = invById.get(p.id);
         const stock = Number(inv?.stock ?? 20);
         const low = stock <= Number(inv?.low_stock_threshold ?? 5);
         const isVisible = p.active !== false;
+        const seasonal = isSeasonalAdminProduct(p);
         const img = resolveAdminProductImage(p);
-        return `<article class="card" style="margin-bottom:0;opacity:${isVisible ? "1" : "0.78"}">
+        return `<article class="card admin-prod-card" style="opacity:${isVisible ? "1" : "0.78"}">
           <div style="display:flex;gap:12px;align-items:flex-start">
             <img src="${esc(img)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src='./img_hero_pizzeria.jpg';" style="width:68px;height:68px;border-radius:12px;object-fit:cover;flex-shrink:0;background:#171411" />
             <div style="flex:1;min-width:0">
@@ -3133,9 +3423,10 @@
                 <span class="badge ${low ? "badge-cancelled" : "badge-confirmed"}">${stock} u.</span>
               </div>
               <div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${esc(p.description || "Sin descripción")}</div>
-              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">
                 <span style="font-size:13px;color:var(--primary);font-weight:700">${fmt(p.price_pyg)}</span>
                 <span class="badge ${isVisible ? "badge-confirmed" : "badge-pending"}" style="font-size:11px;padding:3px 8px">${isVisible ? "👁️ Visible" : "🙈 Oculto"}</span>
+                ${seasonal ? `<span class="badge" style="font-size:11px;padding:3px 8px;background:#FFF4DC;color:#7A5100;border:1px solid rgba(231,173,72,0.5)">✨ Temporada</span>` : ""}
               </div>
             </div>
           </div>
@@ -3150,9 +3441,533 @@
       }).join("");
     }
 
+    // --- Finance & 50/50 Profit Split (Ale & Isa) ---
+    const FINANCE_EXPENSE_PRESETS = [
+      "Insumos (Harina / Queso)",
+      "Delivery / Combustible",
+      "Servicios (Gas / Luz)",
+      "Cajas / QR / Marketing",
+      "Personal / Ayuda",
+      "Otro gasto"
+    ];
+    const FINANCE_INCOME_PRESETS = [
+      "Eventos / Catering",
+      "Bebidas / Extras",
+      "Aporte / Caja",
+      "Otro ingreso"
+    ];
+    const FINANCE_PAID_STATUSES = new Set([
+      "PAYMENT_CONFIRMED",
+      "PREPARING",
+      "READY_FOR_PICKUP",
+      "OUT_FOR_DELIVERY",
+      "COMPLETED"
+    ]);
+    const FINANCE_PIE_COLORS = ["#B3261E", "#E7AD48", "#1E5F9E", "#6E44A8", "#0E7C7B", "#D97228"];
+
+    function readLocalFinanceEntries() {
+      try {
+        const raw = localStorage.getItem(LOCAL_FINANCE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveLocalFinanceEntries(list) {
+      try {
+        localStorage.setItem(LOCAL_FINANCE_KEY, JSON.stringify((list || []).slice(0, 400)));
+      } catch {
+        // Ignore quota errors
+      }
+    }
+
+    function getFinancePeriodStartMs(period) {
+      if (period === "ALL") return -Infinity;
+      const now = new Date();
+      const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      if (period === "TODAY") return startToday;
+      if (period === "WEEK") return startToday - 6 * 86400000;
+      if (period === "MONTH") return new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+      return -Infinity;
+    }
+
+    function formatDayKeyLocal(ts) {
+      const d = new Date(ts);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function computeAdminFinanceSummary(period) {
+      const startMs = getFinancePeriodStartMs(period);
+      let confirmedOrdersCount = 0;
+      let autoOrderRevenuePyg = 0;
+      let pendingOrdersRevenuePyg = 0;
+
+      (allOrders || []).forEach((o) => {
+        const ts = Number(o.createdAtMs || 0);
+        if (ts < startMs) return;
+        const total = Math.max(0, Number(o.totalAmountPyg || 0));
+        if (FINANCE_PAID_STATUSES.has(o.status)) {
+          confirmedOrdersCount++;
+          autoOrderRevenuePyg += total;
+        } else if (o.status === "PENDING_PAYMENT") {
+          pendingOrdersRevenuePyg += total;
+        }
+      });
+
+      const filteredEntries = (financeEntriesList || [])
+        .filter((e) => Number(e.entry_date_ms || 0) >= startMs)
+        .sort((a, b) => Number(b.entry_date_ms || 0) - Number(a.entry_date_ms || 0));
+
+      let manualIncomePyg = 0;
+      let totalExpensesPyg = 0;
+      const expenseByCategory = {};
+
+      filteredEntries.forEach((e) => {
+        const amt = Math.max(0, Number(e.amount_pyg || 0));
+        if (String(e.type).toUpperCase() === "INCOME") {
+          manualIncomePyg += amt;
+        } else {
+          totalExpensesPyg += amt;
+          const cat = String(e.category || "Otro gasto").trim() || "Otro gasto";
+          expenseByCategory[cat] = (expenseByCategory[cat] || 0) + amt;
+        }
+      });
+
+      const totalIncomePyg = autoOrderRevenuePyg + manualIncomePyg;
+      const netProfitPyg = totalIncomePyg - totalExpensesPyg;
+      const aleSharePyg = netProfitPyg > 0 ? Math.floor(netProfitPyg / 2) : 0;
+      const isaSharePyg = netProfitPyg > 0 ? netProfitPyg - aleSharePyg : 0;
+      const profitMarginPercent = totalIncomePyg > 0 ? (netProfitPyg / totalIncomePyg) * 100 : 0;
+
+      let distributionPieSlices = [];
+      if (netProfitPyg > 0) {
+        const base = Math.max(1, totalExpensesPyg + aleSharePyg + isaSharePyg);
+        if (aleSharePyg > 0) distributionPieSlices.push({ label: "Ganancia Ale (50%)", amount: aleSharePyg, pct: (aleSharePyg * 100) / base, color: "#C83D2D" });
+        if (isaSharePyg > 0) distributionPieSlices.push({ label: "Ganancia Isa (50%)", amount: isaSharePyg, pct: (isaSharePyg * 100) / base, color: "#1F8A4C" });
+        if (totalExpensesPyg > 0) distributionPieSlices.push({ label: "Gastos / Egresos", amount: totalExpensesPyg, pct: (totalExpensesPyg * 100) / base, color: "#B3261E" });
+      } else if (totalIncomePyg + totalExpensesPyg > 0) {
+        const base = totalIncomePyg + totalExpensesPyg;
+        if (totalIncomePyg > 0) distributionPieSlices.push({ label: "Ingresos", amount: totalIncomePyg, pct: (totalIncomePyg * 100) / base, color: "#1F8A4C" });
+        if (totalExpensesPyg > 0) distributionPieSlices.push({ label: "Gastos / Egresos", amount: totalExpensesPyg, pct: (totalExpensesPyg * 100) / base, color: "#B3261E" });
+      }
+
+      const expenseCategoryPieSlices = totalExpensesPyg > 0
+        ? Object.entries(expenseByCategory)
+            .sort((a, b) => b[1] - a[1])
+            .map(([label, amount], idx) => ({
+              label,
+              amount,
+              pct: (amount * 100) / totalExpensesPyg,
+              color: FINANCE_PIE_COLORS[idx % FINANCE_PIE_COLORS.length]
+            }))
+        : [];
+
+      const dailyBuckets = [];
+      const dayBucketMap = {};
+      const now = new Date();
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const key = formatDayKeyLocal(d.getTime());
+        const label = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+        const bucket = { key, label, income: 0, expense: 0 };
+        dailyBuckets.push(bucket);
+        dayBucketMap[key] = bucket;
+      }
+
+      (allOrders || []).forEach((o) => {
+        if (!FINANCE_PAID_STATUSES.has(o.status)) return;
+        const key = formatDayKeyLocal(Number(o.createdAtMs || 0));
+        if (dayBucketMap[key]) dayBucketMap[key].income += Math.max(0, Number(o.totalAmountPyg || 0));
+      });
+      (financeEntriesList || []).forEach((e) => {
+        const key = formatDayKeyLocal(Number(e.entry_date_ms || 0));
+        if (!dayBucketMap[key]) return;
+        const amt = Math.max(0, Number(e.amount_pyg || 0));
+        if (String(e.type).toUpperCase() === "INCOME") dayBucketMap[key].income += amt;
+        else dayBucketMap[key].expense += amt;
+      });
+
+      return {
+        period,
+        confirmedOrdersCount,
+        autoOrderRevenuePyg,
+        pendingOrdersRevenuePyg,
+        manualIncomePyg,
+        totalIncomePyg,
+        totalExpensesPyg,
+        netProfitPyg,
+        aleSharePyg,
+        isaSharePyg,
+        profitMarginPercent,
+        distributionPieSlices,
+        expenseCategoryPieSlices,
+        dailyBuckets,
+        filteredEntries
+      };
+    }
+
+    function renderSvgPieChart(slices, centerTitle, centerAmount) {
+      if (!slices || slices.length === 0) {
+        return `<div style="background:#FAF7F2;border-radius:12px;padding:18px;text-align:center;font-size:13px;color:var(--muted)">
+          Sin datos suficientes en este período para graficar la torta.
+        </div>`;
+      }
+      const total = Math.max(1, slices.reduce((s, x) => s + x.amount, 0));
+      const r = 64;
+      const cx = 90;
+      const cy = 90;
+      const circumference = 2 * Math.PI * r;
+      let offsetAccum = 0;
+
+      const segments = slices.map((slice) => {
+        const segLen = (slice.amount / total) * circumference;
+        const dashGap = slices.length > 1 ? Math.min(3, segLen * 0.15) : 0;
+        const circle = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent"
+          stroke="${esc(slice.color)}" stroke-width="32"
+          stroke-dasharray="${Math.max(1, segLen - dashGap)} ${circumference}"
+          stroke-dashoffset="${-offsetAccum}"
+          transform="rotate(-90 ${cx} ${cy})" />`;
+        offsetAccum += segLen;
+        return circle;
+      }).join("");
+
+      const legendHtml = slices.map((s) => `
+        <div class="finance-legend-row">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">
+            <span class="finance-dot" style="background:${esc(s.color)}"></span>
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.label)}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+            <span class="badge" style="background:${esc(s.color)}1F;color:${esc(s.color)};padding:3px 8px;font-size:11px">${s.pct.toFixed(1)}%</span>
+            <strong>${fmt(s.amount)}</strong>
+          </div>
+        </div>
+      `).join("");
+
+      return `
+        <svg viewBox="0 0 180 180" width="184" height="184" role="img" aria-label="Torta estadística financiera">
+          ${segments}
+          <circle cx="${cx}" cy="${cy}" r="46" fill="#FFFFFF" />
+          <text x="${cx}" y="${cy - 6}" text-anchor="middle" font-size="11" fill="#665D54" font-weight="700">${esc(centerTitle)}</text>
+          <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="12.5" fill="#171411" font-weight="800">${esc(fmt(centerAmount))}</text>
+        </svg>
+        <div class="finance-legend">${legendHtml}</div>
+      `;
+    }
+
+    function renderFinanceBarsHtml(summary) {
+      const maxVal = Math.max(1, summary.totalIncomePyg, summary.totalExpensesPyg, Math.max(0, summary.netProfitPyg));
+      const incPct = Math.round((summary.totalIncomePyg / maxVal) * 100);
+      const expPct = Math.round((summary.totalExpensesPyg / maxVal) * 100);
+      const netPct = Math.round((Math.max(0, summary.netProfitPyg) / maxVal) * 100);
+
+      const maxDaily = Math.max(1, ...summary.dailyBuckets.map((b) => Math.max(b.income, b.expense)));
+      const svgW = 350;
+      const svgH = 128;
+      const chartH = 96;
+      const groupW = svgW / summary.dailyBuckets.length;
+      const barW = 14;
+
+      const barsSvg = summary.dailyBuckets.map((b, idx) => {
+        const cx = idx * groupW + groupW / 2;
+        const ih = b.income > 0 ? Math.max(5, (b.income / maxDaily) * chartH) : 0;
+        const eh = b.expense > 0 ? Math.max(5, (b.expense / maxDaily) * chartH) : 0;
+        return `
+          ${ih > 0 ? `<rect x="${cx - barW - 2}" y="${chartH - ih + 8}" width="${barW}" height="${ih}" rx="4" fill="#1F8A4C"><title>${b.label} Ingresos: ${fmt(b.income)}</title></rect>` : ""}
+          ${eh > 0 ? `<rect x="${cx + 2}" y="${chartH - eh + 8}" width="${barW}" height="${eh}" rx="4" fill="#B3261E"><title>${b.label} Gastos: ${fmt(b.expense)}</title></rect>` : ""}
+          <text x="${cx}" y="${svgH - 4}" text-anchor="middle" font-size="10.5" fill="#665D54" font-weight="700">${esc(b.label)}</text>
+        `;
+      }).join("");
+
+      return `
+        <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700">
+              <span>Ingresos totales</span>
+              <span style="color:var(--wa)">${fmt(summary.totalIncomePyg)}</span>
+            </div>
+            <div class="finance-bar-track"><div class="finance-bar-fill" style="width:${incPct}%;background:var(--wa)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700">
+              <span>Gastos / Egresos</span>
+              <span style="color:var(--danger)">${fmt(summary.totalExpensesPyg)}</span>
+            </div>
+            <div class="finance-bar-track"><div class="finance-bar-fill" style="width:${expPct}%;background:var(--danger)"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700">
+              <span>Ganancia Neta (Ale + Isa)</span>
+              <span style="color:var(--amber)">${fmt(summary.netProfitPyg)}</span>
+            </div>
+            <div class="finance-bar-track"><div class="finance-bar-fill" style="width:${netPct}%;background:var(--gold)"></div></div>
+          </div>
+        </div>
+        <div style="border-top:1px solid #ECE5DA;padding-top:10px">
+          <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:6px">
+            Flujo últimos 7 días (Verde: Ingresos · Rojo: Egresos)
+          </div>
+          <svg viewBox="0 0 ${svgW} ${svgH}" style="width:100%;height:auto;display:block" role="img" aria-label="Gráfica comparativa últimos 7 días">
+            <line x1="0" y1="${chartH + 8}" x2="${svgW}" y2="${chartH + 8}" stroke="#E3DAD0" stroke-width="1" />
+            <line x1="0" y1="${chartH * 0.5 + 8}" x2="${svgW}" y2="${chartH * 0.5 + 8}" stroke="#F0E9DF" stroke-dasharray="4 4" stroke-width="1" />
+            ${barsSvg}
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderFinanceTab() {
+      const kpiEl = document.getElementById("finance-kpi-grid");
+      const splitEl = document.getElementById("finance-split-card");
+      const pieEl = document.getElementById("finance-pie-container");
+      const barsEl = document.getElementById("finance-bars-container");
+      const listEl = document.getElementById("finance-entries-list");
+      const titleEl = document.getElementById("finance-entries-title");
+      if (!kpiEl || !splitEl || !pieEl || !barsEl || !listEl) return;
+
+      const summary = computeAdminFinanceSummary(currentFinancePeriod);
+
+      kpiEl.innerHTML = `
+        <div class="kpi-card" style="background:var(--wa-soft);border-color:#9FD8B4">
+          <div class="kpi-label">Ingresos totales</div>
+          <div class="kpi-val" style="color:var(--wa)">${fmt(summary.totalIncomePyg)}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">${summary.confirmedOrdersCount} pedidos${summary.manualIncomePyg > 0 ? " + extras" : ""}</div>
+        </div>
+        <div class="kpi-card" style="background:var(--danger-soft);border-color:#E6A5A0">
+          <div class="kpi-label">Gastos / Egresos</div>
+          <div class="kpi-val" style="color:var(--danger)">${fmt(summary.totalExpensesPyg)}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">${summary.filteredEntries.filter((e) => e.type !== "INCOME").length} registros</div>
+        </div>
+        <div class="kpi-card" style="background:${summary.netProfitPyg >= 0 ? "var(--gold-soft)" : "var(--danger-soft)"}">
+          <div class="kpi-label">Ganancia Neta</div>
+          <div class="kpi-val" style="color:${summary.netProfitPyg >= 0 ? "#473004" : "var(--danger)"}">${fmt(summary.netProfitPyg)}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">Margen: ${summary.profitMarginPercent.toFixed(1)}%</div>
+        </div>
+      `;
+
+      splitEl.innerHTML = `
+        <section class="finance-split-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div>
+              <strong style="font-size:16.5px;color:var(--gold)">🤝 Reparto 50% / 50% — Ale & Isa</strong>
+              <div style="font-size:12.5px;opacity:.82;margin-top:2px">
+                ${summary.netProfitPyg > 0
+                  ? "Ganancia neta dividida en partes iguales entre ambos hermanos"
+                  : "No hay ganancia positiva para repartir en este período"}
+              </div>
+            </div>
+            <span class="badge" style="background:rgba(231,173,72,0.18);color:var(--gold)">50% / 50%</span>
+          </div>
+          <div class="finance-split-grid">
+            <div class="finance-brother-box finance-brother-ale">
+              <div style="font-size:11.5px;font-weight:800;color:var(--gold)">ALE (50%)</div>
+              <div style="font-size:22px;font-weight:900;margin-top:4px">${fmt(summary.aleSharePyg)}</div>
+            </div>
+            <div class="finance-brother-box finance-brother-isa">
+              <div style="font-size:11.5px;font-weight:800;color:var(--gold)">ISA (50%)</div>
+              <div style="font-size:22px;font-weight:900;margin-top:4px">${fmt(summary.isaSharePyg)}</div>
+            </div>
+          </div>
+          <div style="font-size:11.5px;opacity:.75;margin-top:10px">
+            Pedidos confirmados: ${fmt(summary.autoOrderRevenuePyg)} + Ingresos extras: ${fmt(summary.manualIncomePyg)} − Egresos: ${fmt(summary.totalExpensesPyg)}
+            ${summary.pendingOrdersRevenuePyg > 0 ? ` · (Por confirmar: ${fmt(summary.pendingOrdersRevenuePyg)})` : ""}
+          </div>
+        </section>
+      `;
+
+      if (currentFinancePieMode === "DISTRIBUTION") {
+        pieEl.innerHTML = renderSvgPieChart(summary.distributionPieSlices, "Ingresos", summary.totalIncomePyg);
+      } else {
+        pieEl.innerHTML = renderSvgPieChart(summary.expenseCategoryPieSlices, "Gastos", summary.totalExpensesPyg);
+      }
+
+      barsEl.innerHTML = renderFinanceBarsHtml(summary);
+
+      if (titleEl) {
+        titleEl.textContent = `Movimientos registrados (${summary.filteredEntries.length})`;
+      }
+      if (summary.filteredEntries.length === 0) {
+        listEl.innerHTML = `<div style="background:#FAF7F2;border-radius:12px;padding:18px;text-align:center;font-size:13px;color:var(--muted)">
+          No hay gastos o ingresos extras cargados en este período. Las ventas confirmadas de pedidos ya se suman automáticamente.
+        </div>`;
+        return;
+      }
+      listEl.innerHTML = summary.filteredEntries.map((entry) => {
+        const isInc = String(entry.type).toUpperCase() === "INCOME";
+        return `<div class="finance-entry-row">
+          <div style="min-width:0;flex:1">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span class="badge ${isInc ? "badge-confirmed" : "badge-cancelled"}" style="font-size:10.5px;padding:2px 8px">
+                ${isInc ? "📈 Ingreso" : "📉 Gasto"}
+              </span>
+              <strong style="font-size:14px">${esc(entry.description)}</strong>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:3px">
+              ${esc(entry.category)} · ${formatTimestamp(entry.entry_date_ms)}
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+            <strong style="font-size:14.5px;color:${isInc ? "var(--wa)" : "var(--danger)"}">${isInc ? "+" : "-"} ${fmt(entry.amount_pyg)}</strong>
+            <button type="button" class="btn btn-outline btn-sm" onclick="deleteFinanceEntry('${esc(entry.id)}')" title="Eliminar">🗑️</button>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    window.setFinancePeriod = function (period) {
+      currentFinancePeriod = period;
+      document.querySelectorAll("#finance-period-chips .chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.finPeriod === period);
+      });
+      renderFinanceTab();
+    };
+
+    window.setFinancePieMode = function (mode) {
+      currentFinancePieMode = mode;
+      document.querySelectorAll("#finance-pie-chips .chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.pieMode === mode);
+      });
+      renderFinanceTab();
+    };
+
+    function renderFinanceCategoryChips() {
+      const container = document.getElementById("fin-category-chips");
+      if (!container) return;
+      const presets = modalFinanceType === "INCOME" ? FINANCE_INCOME_PRESETS : FINANCE_EXPENSE_PRESETS;
+      container.innerHTML = presets.map((cat) =>
+        `<button type="button" class="admin-mini-chip" onclick="selectFinanceCategory('${esc(cat)}')">${esc(cat)}</button>`
+      ).join("");
+    }
+
+    window.selectFinanceCategory = function (cat) {
+      const input = document.getElementById("fin-category");
+      if (input) input.value = cat;
+    };
+
+    window.setFinanceModalType = function (type) {
+      modalFinanceType = type === "INCOME" ? "INCOME" : "EXPENSE";
+      document.getElementById("fin-type-btn-expense")?.classList.toggle("active", modalFinanceType === "EXPENSE");
+      document.getElementById("fin-type-btn-income")?.classList.toggle("active", modalFinanceType === "INCOME");
+      const catInput = document.getElementById("fin-category");
+      if (catInput) {
+        catInput.value = modalFinanceType === "INCOME" ? FINANCE_INCOME_PRESETS[0] : FINANCE_EXPENSE_PRESETS[0];
+      }
+      renderFinanceCategoryChips();
+    };
+
+    window.openFinanceModal = function () {
+      document.getElementById("fin-description").value = "";
+      document.getElementById("fin-amount").value = "";
+      window.setFinanceModalType("EXPENSE");
+      document.getElementById("finance-modal").classList.add("open");
+    };
+
+    window.closeFinanceModal = function () {
+      document.getElementById("finance-modal").classList.remove("open");
+    };
+
+    window.saveFinanceEntryModal = async function () {
+      const category = (document.getElementById("fin-category")?.value || "").trim() ||
+        (modalFinanceType === "INCOME" ? "Otro ingreso" : "Otro gasto");
+      const description = (document.getElementById("fin-description")?.value || "").trim();
+      const amount = parseInt(document.getElementById("fin-amount")?.value || "0", 10);
+      if (!description) {
+        alert("Ingresá una descripción o concepto.");
+        return;
+      }
+      if (!amount || amount <= 0) {
+        alert("Ingresá un monto mayor a 0 Gs.");
+        return;
+      }
+      const nowMs = Date.now();
+      const row = {
+        id: randomId("fin_"),
+        type: modalFinanceType,
+        category: category.slice(0, 80),
+        description: description.slice(0, 240),
+        amount_pyg: amount,
+        entry_date_ms: nowMs,
+        created_by: BOOTSTRAP_ADMIN_EMAIL,
+        created_at_ms: nowMs,
+        updated_at_ms: nowMs
+      };
+      financeEntriesList = [row, ...(financeEntriesList || [])];
+      saveLocalFinanceEntries(financeEntriesList);
+      window.closeFinanceModal();
+      renderFinanceTab();
+
+      if (!supabaseCfg) {
+        showToast("✅ Movimiento guardado localmente");
+        return;
+      }
+      try {
+        await sbFetch("finance_entries?on_conflict=id", {
+          method: "POST",
+          headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify(row)
+        });
+        showToast("✅ Movimiento guardado en Supabase");
+      } catch (err) {
+        recordSystemLog("WARN", "Admin (Finanzas)", "Guardado local; revisá tabla finance_entries en Supabase", err, "finance_entries");
+        showToast("⚠️ Guardado local (ejecutá SQL actualizado para sincronizar)");
+      }
+    };
+
+    window.deleteFinanceEntry = async function (id) {
+      const target = (financeEntriesList || []).find((e) => e.id === id);
+      if (!target) return;
+      if (!confirm(`¿Eliminar "${target.description}" (${fmt(target.amount_pyg)})?`)) return;
+      financeEntriesList = (financeEntriesList || []).filter((e) => e.id !== id);
+      saveLocalFinanceEntries(financeEntriesList);
+      renderFinanceTab();
+
+      if (!supabaseCfg) {
+        showToast("🗑️ Movimiento eliminado");
+        return;
+      }
+      try {
+        await sbFetch(`finance_entries?id=eq.${encodeURIComponent(id)}`, {
+          method: "DELETE",
+          headers: { Prefer: "return=minimal" }
+        });
+        showToast("🗑️ Movimiento eliminado");
+      } catch (err) {
+        recordSystemLog("WARN", "Admin (Finanzas)", `No se pudo borrar ${id} en Supabase`, err, "finance_entries");
+      }
+    };
+
+    window.copyFinanceSummary = async function () {
+      const s = computeAdminFinanceSummary(currentFinancePeriod);
+      const labelMap = { TODAY: "Hoy", WEEK: "Últimos 7 días", MONTH: "Este mes", ALL: "Todo" };
+      const text = [
+        `🍕 *OnePizza Club — Balance (${labelMap[s.period] || s.period})*`,
+        `• Pedidos confirmados (${s.confirmedOrdersCount}): ${fmt(s.autoOrderRevenuePyg)}`,
+        s.manualIncomePyg > 0 ? `• Ingresos extras: ${fmt(s.manualIncomePyg)}` : "",
+        `• *Ingresos totales:* ${fmt(s.totalIncomePyg)}`,
+        `• *Gastos / Egresos:* ${fmt(s.totalExpensesPyg)}`,
+        `• *Ganancia Neta:* ${fmt(s.netProfitPyg)} (Margen: ${s.profitMarginPercent.toFixed(1)}%)`,
+        "",
+        "🤝 *Reparto 50% / 50% Hermanos:*",
+        `• *Ale (50%):* ${fmt(s.aleSharePyg)}`,
+        `• *Isa (50%):* ${fmt(s.isaSharePyg)}`
+      ].filter((line) => line !== "").join("\n");
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("📋 Resumen de balance Ale & Isa copiado");
+      } catch {
+        prompt("Copiá el balance:", text);
+      }
+    };
+
     function renderDashboard() {
       renderOrdersTab();
       renderInventoryTab();
+      renderFinanceTab();
       updateSysLogsBadge();
       if (activeTab === "settings") {
         renderSystemLogs();
