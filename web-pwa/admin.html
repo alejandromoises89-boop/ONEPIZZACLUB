@@ -765,8 +765,8 @@
             </div>
           </div>
           <label class="toggle-pill" style="margin-bottom:12px">
-            <input type="checkbox" id="set-accepting-orders" checked style="width:18px;height:18px" />
-            <span>Aceptando pedidos online</span>
+            <input type="checkbox" id="set-accepting-orders" checked style="width:18px;height:18px" onchange="onAcceptingOrdersCheckboxChanged(this.checked)" />
+            <span>Aceptando pedidos online <small style="color:var(--muted);font-weight:500">(se guarda al instante)</small></span>
           </label>
           <button class="btn btn-primary" style="width:100%" onclick="saveBusinessSettings()">💾 Guardar Ajustes del Negocio</button>
         </section>
@@ -1144,6 +1144,7 @@
     let activeGpsWatchers = new Map();
     let adminTrackingDrafts = new Map();
     let adminChatDrafts = new Map();
+    const LOCAL_SETTINGS_KEY = "pizza_club_business_settings_local_v1";
     let businessSettings = {
       brandName: "OnePizza Club",
       instagramHandle: "@Pizza.Club1",
@@ -1158,7 +1159,21 @@
       googleReviewUrl: "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay",
       pwaInstallUrl: "https://gen-lang-client-0684931110.web.app"
     };
+    try {
+      const localSetRaw = localStorage.getItem(LOCAL_SETTINGS_KEY);
+      if (localSetRaw) {
+        const parsedSet = JSON.parse(localSetRaw);
+        if (parsedSet && typeof parsedSet === "object") {
+          businessSettings = {
+            ...businessSettings,
+            ...parsedSet,
+            acceptingOrders: parsedSet.acceptingOrders !== false
+          };
+        }
+      }
+    } catch {}
     let busyOrderId = null;
+    let isTogglingStoreStatus = false;
     let lastRefreshErrorSig = "";
 
     const fmt = (n) => "Gs. " + Number(n || 0).toLocaleString("es-PY");
@@ -1698,27 +1713,51 @@
       renderBoxQrCode();
     }
 
-    window.saveBusinessSettings = async function () {
-      const parsedFee = Math.max(0, parseInt(document.getElementById("set-delivery-fee")?.value || "10000", 10) || 0);
-      const updated = {
-        brandName: document.getElementById("set-brand-name")?.value.trim() || "OnePizza Club",
-        instagramHandle: document.getElementById("set-instagram")?.value.trim() || "@Pizza.Club1",
-        whatsappNumber: document.getElementById("set-whatsapp")?.value.trim() || "59593551936",
-        bankName: document.getElementById("set-bank")?.value.trim() || "Itaú Paraguay",
-        paymentAlias: document.getElementById("set-alias")?.value.trim() || BOOTSTRAP_ADMIN_EMAIL,
-        deliveryCity: document.getElementById("set-city")?.value.trim() || "Ciudad del Este",
-        deliveryFeePyg: parsedFee,
-        treasureCode: (document.getElementById("set-treasure-code")?.value.trim() || "PIZZACLUB-ORO").toUpperCase(),
-        treasureReward: document.getElementById("set-treasure-reward")?.value.trim() || "Dip Artesanal + 10% OFF en tu próxima pizza",
-        googleReviewUrl: document.getElementById("set-google-review-url")?.value.trim() || "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay",
-        pwaInstallUrl: document.getElementById("set-pwa-url")?.value.trim() || "https://gen-lang-client-0684931110.web.app",
-        acceptingOrders: Boolean(document.getElementById("set-accepting-orders")?.checked)
-      };
-      businessSettings = updated;
-      renderBoxQrCode();
+    function saveLocalBusinessSettingsCache(s) {
+      try {
+        localStorage.setItem(LOCAL_SETTINGS_KEY, JSON.stringify(s));
+      } catch {}
+    }
+
+    function renderDbStatusBanner() {
+      const banner = document.getElementById("db-status-banner");
+      if (!banner) return;
+      const isOpen = businessSettings.acceptingOrders !== false;
+      const storeToggleBtn = `<button type="button" class="btn btn-sm ${isOpen ? "btn-confirm" : "btn-danger"}" onclick="toggleStoreAcceptingOrders()" ${isTogglingStoreStatus ? "disabled" : ""}>
+        ${isOpen ? "🟢 Tomando pedidos · Cerrar tienda" : "🔴 Tienda cerrada · Abrir tienda"}
+      </button>`;
+
       if (!supabaseCfg) {
-        showToast("Ajustes aplicados localmente (conectá Supabase para guardar globalmente)");
+        banner.style.background = "#FFF8EA";
+        banner.style.borderColor = "#E6D2A2";
+        banner.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <span><strong>🟡 Modo local:</strong> Conectá Supabase en <strong>⚙️ Ajustes</strong> para sincronizar entre dispositivos.</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            ${storeToggleBtn}
+            <button class="btn btn-outline btn-sm" onclick="switchAdminTab('settings')">Ir a Ajustes</button>
+          </div>
+        </div>`;
         return;
+      }
+
+      banner.style.background = isOpen ? "var(--wa-soft)" : "var(--danger-soft)";
+      banner.style.borderColor = isOpen ? "#9FD8B4" : "#E6A5A0";
+      banner.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <span><strong>${isOpen ? "🟢 Supabase Conectado:" : "🔴 Tienda Pausada (Supabase):"}</strong> ${allOrders.length} pedidos · Actualización en vivo (5 s).</span>
+        ${storeToggleBtn}
+      </div>`;
+    }
+
+    async function persistBusinessSettings(updated, customToastMessage) {
+      businessSettings = updated;
+      saveLocalBusinessSettingsCache(updated);
+      const acceptCb = document.getElementById("set-accepting-orders");
+      if (acceptCb) acceptCb.checked = Boolean(updated.acceptingOrders);
+      renderBoxQrCode();
+      renderDbStatusBanner();
+      if (!supabaseCfg) {
+        showToast(customToastMessage || "Ajustes guardados localmente (conectá Supabase para aplicar en todos los dispositivos)");
+        return true;
       }
       const payload = {
         id: "default",
@@ -1743,7 +1782,8 @@
           headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
           body: JSON.stringify(payload)
         });
-        showToast("✅ Ajustes del negocio guardados en Supabase");
+        showToast(customToastMessage || "✅ Ajustes del negocio guardados en Supabase");
+        return true;
       } catch (err) {
         if (/pgrst204|delivery_fee_pyg/i.test(String(err?.message || err))) {
           const fallbackPayload = { ...payload };
@@ -1754,17 +1794,70 @@
               headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
               body: JSON.stringify(fallbackPayload)
             });
-            showToast("⚠️ Guardado sin delivery_fee_pyg (ejecutá supabase_schema.sql actualizado)");
-            return;
+            showToast(customToastMessage || "⚠️ Guardado sin delivery_fee_pyg (ejecutá supabase_schema.sql actualizado)");
+            return true;
           } catch (fallbackErr) {
             recordSystemLog("ERROR", "Admin (Ajustes)", "No se pudieron guardar ajustes del negocio", fallbackErr, "business_settings");
             alert("No se pudieron guardar los ajustes: " + (fallbackErr?.message || fallbackErr));
-            return;
+            return false;
           }
         }
         recordSystemLog("ERROR", "Admin (Ajustes)", "No se pudieron guardar ajustes del negocio", err, "business_settings");
         alert("No se pudieron guardar los ajustes: " + (err?.message || err));
+        return false;
       }
+    }
+
+    window.toggleStoreAcceptingOrders = async function () {
+      if (isTogglingStoreStatus) return;
+      isTogglingStoreStatus = true;
+      const nextOpen = businessSettings.acceptingOrders === false;
+      renderDbStatusBanner();
+      try {
+        const updated = { ...businessSettings, acceptingOrders: nextOpen };
+        const msg = nextOpen
+          ? "🟢 Tienda abierta: ya podés recibir pedidos online"
+          : "🔴 Tienda online cerrada: los clientes ya no pueden pedir";
+        await persistBusinessSettings(updated, msg);
+      } finally {
+        isTogglingStoreStatus = false;
+        renderDbStatusBanner();
+      }
+    };
+
+    window.onAcceptingOrdersCheckboxChanged = async function (checked) {
+      if (isTogglingStoreStatus) return;
+      isTogglingStoreStatus = true;
+      const nextOpen = Boolean(checked);
+      try {
+        const updated = { ...businessSettings, acceptingOrders: nextOpen };
+        const msg = nextOpen
+          ? "🟢 Tienda abierta: tomando pedidos online"
+          : "🔴 Tienda online cerrada: pedidos bloqueados";
+        await persistBusinessSettings(updated, msg);
+      } finally {
+        isTogglingStoreStatus = false;
+        renderDbStatusBanner();
+      }
+    };
+
+    window.saveBusinessSettings = async function () {
+      const parsedFee = Math.max(0, parseInt(document.getElementById("set-delivery-fee")?.value || "10000", 10) || 0);
+      const updated = {
+        brandName: document.getElementById("set-brand-name")?.value.trim() || "OnePizza Club",
+        instagramHandle: document.getElementById("set-instagram")?.value.trim() || "@Pizza.Club1",
+        whatsappNumber: document.getElementById("set-whatsapp")?.value.trim() || "59593551936",
+        bankName: document.getElementById("set-bank")?.value.trim() || "Itaú Paraguay",
+        paymentAlias: document.getElementById("set-alias")?.value.trim() || BOOTSTRAP_ADMIN_EMAIL,
+        deliveryCity: document.getElementById("set-city")?.value.trim() || "Ciudad del Este",
+        deliveryFeePyg: parsedFee,
+        treasureCode: (document.getElementById("set-treasure-code")?.value.trim() || "PIZZACLUB-ORO").toUpperCase(),
+        treasureReward: document.getElementById("set-treasure-reward")?.value.trim() || "Dip Artesanal + 10% OFF en tu próxima pizza",
+        googleReviewUrl: document.getElementById("set-google-review-url")?.value.trim() || "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay",
+        pwaInstallUrl: document.getElementById("set-pwa-url")?.value.trim() || "https://gen-lang-client-0684931110.web.app",
+        acceptingOrders: Boolean(document.getElementById("set-accepting-orders")?.checked)
+      };
+      await persistBusinessSettings(updated);
     };
 
     // --- VAPID Keypair Generator ---
@@ -2537,11 +2630,7 @@
         if (inventoryRows.length === 0) {
           inventoryRows = productsList.map((p) => ({ id: p.id, product_name: p.name, stock: 20, low_stock_threshold: 5 }));
         }
-        banner.style.background = "#FFF8EA";
-        banner.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <span><strong>🟡 Modo local:</strong> Conectá Supabase en la pestaña <strong>⚙️ Ajustes</strong> para ver pedidos globales.</span>
-          <button class="btn btn-outline btn-sm" onclick="switchAdminTab('settings')">Ir a Ajustes</button>
-        </div>`;
+        renderDbStatusBanner();
         renderDashboard();
         return;
       }
@@ -2644,7 +2733,7 @@
         } else {
           financeEntriesList = readLocalFinanceEntries();
         }
-        if (Array.isArray(settingsData) && settingsData.length > 0) {
+        if (!isTogglingStoreStatus && Array.isArray(settingsData) && settingsData.length > 0) {
           const s = settingsData[0];
           const rawBrand = String(s.brand_name || "").trim();
           const resolvedBrand = (!rawBrand || /^pizza club$/i.test(rawBrand)) ? "OnePizza Club" : rawBrand;
@@ -2662,14 +2751,15 @@
             googleReviewUrl: s.google_review_url || businessSettings.googleReviewUrl,
             pwaInstallUrl: s.pwa_install_url || businessSettings.pwaInstallUrl
           };
-          if (activeTab !== "settings") populateSettingsInputs();
+          saveLocalBusinessSettingsCache(businessSettings);
+          if (activeTab !== "settings") {
+            populateSettingsInputs();
+          } else {
+            const acceptCb = document.getElementById("set-accepting-orders");
+            if (acceptCb) acceptCb.checked = Boolean(businessSettings.acceptingOrders);
+          }
         }
-        banner.style.background = "var(--wa-soft)";
-        banner.style.borderColor = "#9FD8B4";
-        banner.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <span><strong>🟢 Supabase Conectado:</strong> ${allOrders.length} pedidos · Actualización en vivo (5 s).</span>
-          <span style="font-size:12px;color:#124D2B;font-weight:700">${businessSettings.acceptingOrders ? "Abierto" : "Pausado"}</span>
-        </div>`;
+        renderDbStatusBanner();
         renderDashboard();
       } catch (err) {
         const errMsg = String(err?.message || err);

@@ -332,6 +332,23 @@ class AdminViewModel(
         }
     }
 
+    fun setAcceptingOrders(settings: BusinessSettingsModel, accepting: Boolean) {
+        viewModelScope.launch {
+            _isBusy.value = true
+            val res = repository.updateBusinessSettings(settings.copy(acceptingOrders = accepting))
+            _isBusy.value = false
+            res.onSuccess {
+                _actionMessage.value = if (accepting) {
+                    "Tienda abierta: tomando pedidos online."
+                } else {
+                    "Tienda online cerrada: los clientes no pueden pedir."
+                }
+            }.onFailure { err ->
+                _actionMessage.value = unwrapBackendMessage(err, "No se pudo cambiar el estado de la tienda.")
+            }
+        }
+    }
+
     fun observeOrderMessages(orderId: String): Flow<List<DeliveryMessageModel>> =
         repository.observeDeliveryMessages(orderId)
 

@@ -175,7 +175,7 @@ class PizzaClubRepository(
         val localFlow = dao.observeSettings().map { entity ->
             entity?.toModel() ?: DefaultCatalogDefaults.defaultSettings
         }
-        val syncFlow = periodicSyncTick(15_000L, source = "Sincronización Ajustes") {
+        val syncFlow = periodicSyncTick(5_000L, source = "Sincronización Ajustes") {
             val remote = cloudClient.fetchBusinessSettings()
             if (remote != null) dao.upsertSettings(remote)
         }

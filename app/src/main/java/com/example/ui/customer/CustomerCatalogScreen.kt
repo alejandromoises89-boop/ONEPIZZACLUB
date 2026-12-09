@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.ShoppingBag
@@ -162,6 +163,47 @@ fun CustomerCatalogScreen(
                                 instagram = uiState.settings.instagramHandle,
                                 acceptingOrders = uiState.settings.acceptingOrders
                             )
+                        }
+
+                        if (!uiState.settings.acceptingOrders) {
+                            item(span = { GridItemSpan(columns) }) {
+                                Card(
+                                    shape = MaterialTheme.shapes.large,
+                                    colors = CardDefaults.cardColors(containerColor = DangerRedContainer),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .border(1.5.dp, DangerRed.copy(alpha = 0.45f), MaterialTheme.shapes.large)
+                                        .testTag("store_closed_banner")
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.PauseCircle,
+                                            contentDescription = "Tienda cerrada",
+                                            tint = DangerRed,
+                                            modifier = Modifier.size(28.dp)
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Tienda online cerrada en este momento",
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = DangerRed
+                                            )
+                                            Spacer(Modifier.height(2.dp))
+                                            Text(
+                                                text = "Por ahora no estamos tomando nuevos pedidos. Consultanos por WhatsApp para saber cuándo volvemos a hornear.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                         item(span = { GridItemSpan(columns) }) {
@@ -328,6 +370,7 @@ fun CustomerCatalogScreen(
                             deliveryFeePyg = uiState.deliveryFeePyg,
                             totalWithDeliveryPyg = uiState.totalWithDeliveryPyg,
                             fulfillmentType = uiState.fulfillmentType,
+                            acceptingOrders = uiState.settings.acceptingOrders,
                             onProceedToCheckout = onProceedToCheckout
                         )
                     }
@@ -388,7 +431,7 @@ private fun PizzeriaHeroBanner(
                 )
                 MetricPill(
                     icon = Icons.Rounded.LocalFireDepartment,
-                    text = if (acceptingOrders) "Tomando pedidos" else "Pausado",
+                    text = if (acceptingOrders) "Tomando pedidos" else "Tienda cerrada",
                     containerColor = if (acceptingOrders) CheeseSecondary else DangerRedContainer,
                     contentColor = if (acceptingOrders) EspressoDark else DangerRed
                 )
@@ -842,6 +885,7 @@ private fun FloatingCartBar(
     deliveryFeePyg: Long,
     totalWithDeliveryPyg: Long,
     fulfillmentType: FulfillmentType,
+    acceptingOrders: Boolean,
     onProceedToCheckout: () -> Unit
 ) {
     Surface(
@@ -897,22 +941,27 @@ private fun FloatingCartBar(
 
             Button(
                 onClick = onProceedToCheckout,
+                enabled = acceptingOrders,
                 modifier = Modifier
                     .height(48.dp)
                     .testTag("proceed_checkout_button"),
                 shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = Color.White
+                    contentColor = Color.White,
+                    disabledContainerColor = DangerRedContainer,
+                    disabledContentColor = DangerRed
                 )
             ) {
-                Text("Hacer Pedido")
-                Spacer(Modifier.width(6.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
+                Text(if (acceptingOrders) "Hacer Pedido" else "Tienda cerrada")
+                if (acceptingOrders) {
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
     }

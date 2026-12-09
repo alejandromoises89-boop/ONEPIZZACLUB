@@ -202,6 +202,16 @@
       backdrop-filter: blur(4px);
     }
     .pill.gold { background: var(--gold); color: var(--dark); }
+    .pill.closed { background: var(--danger); color: #fff; }
+    .store-closed-banner {
+      background: var(--danger-soft);
+      border: 1.5px solid #E6A5A0;
+      color: #7C1C16;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: none;
+    }
     h1 { margin: 0 0 2px; font-size: 29px; letter-spacing: -0.5px; line-height: 1.1; }
     .sub { margin: 0; opacity: 0.92; font-size: 13.5px; line-height: 1.4; }
     .ios-banner {
@@ -619,7 +629,7 @@
       <div class="hero-content">
         <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
           <span class="pill">📍 Ciudad del Este · Alto Paraná</span>
-          <span class="pill gold">🔥 Tomando pedidos</span>
+          <span id="hero-store-status-pill" class="pill gold">🔥 Tomando pedidos</span>
         </div>
         <div class="hero-brand-row">
           <img
@@ -674,6 +684,16 @@
           </a>
         </div>
       </section>
+
+      <div id="store-closed-banner" class="store-closed-banner" role="alert">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <div style="flex:1;min-width:210px">
+            <strong style="display:block;font-size:15px;margin-bottom:2px">🔴 Tienda online cerrada en este momento</strong>
+            <span style="font-size:13px;line-height:1.4;display:block">Por ahora no estamos tomando nuevos pedidos desde la web. Consultanos por WhatsApp para saber cuándo volvemos a hornear.</span>
+          </div>
+          <a id="store-closed-wa-link" class="btn sm" style="width:auto;background:var(--wa)" href="https://wa.me/59593551936" target="_blank" rel="noopener">💬 Consultar</a>
+        </div>
+      </div>
 
       <div id="menu-loyalty-teaser"></div>
 
@@ -742,7 +762,7 @@
       <div id="cart-count" style="font-size:13px;opacity:.85">0 pizzas</div>
       <strong id="cart-total" style="color:var(--gold);font-size:17px">Gs. 0</strong>
     </div>
-    <button class="btn" style="width:auto" onclick="openCheckoutModal()">Hacer Pedido →</button>
+    <button id="cart-checkout-btn" class="btn" style="width:auto" onclick="openCheckoutModal()">Hacer Pedido →</button>
   </div>
 
   <!-- Checkout Modal -->
@@ -1058,6 +1078,7 @@
       { id: "pesto_burrata", imageKey: "pesto_burrata", name: "Pesto & Tomates Confitados", desc: "Edición de temporada: pesto genovés artesanal de albahaca, tomates cherry confitados y nueces tostadas.", price: 50000, stock: 20, active: true }
     ];
 
+    const LOCAL_SETTINGS_KEY = "pizza_club_business_settings_local_v1";
     let PRODUCTS = [...DEFAULT_PRODUCTS];
     let BUSINESS_SETTINGS = {
       brandName: "OnePizza Club",
@@ -1066,10 +1087,26 @@
       bankName: "Itaú Paraguay",
       paymentAlias: "alejandromoises89@gmail.com",
       deliveryFeePyg: 10000,
+      acceptingOrders: true,
       treasureCode: "PIZZACLUB-ORO",
       treasureReward: "Dip Artesanal + 10% OFF en tu próxima pizza",
       googleReviewUrl: "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay"
     };
+    try {
+      const localRaw = localStorage.getItem(LOCAL_SETTINGS_KEY);
+      if (localRaw) {
+        const parsedLocal = JSON.parse(localRaw);
+        if (parsedLocal && typeof parsedLocal === "object") {
+          BUSINESS_SETTINGS = {
+            ...BUSINESS_SETTINGS,
+            ...parsedLocal,
+            acceptingOrders: parsedLocal.acceptingOrders !== false
+          };
+        }
+      }
+    } catch {
+      // Ignore invalid local settings cache
+    }
 
     function resolveInstagramUrl(rawHandle) {
       const trimmed = String(rawHandle || "").trim();
@@ -1099,6 +1136,21 @@
       const igUrl = resolveInstagramUrl(BUSINESS_SETTINGS.instagramHandle);
       const waNum = String(BUSINESS_SETTINGS.whatsappNumber || "59593551936").replace(/\D/g, "") || "59593551936";
       const deliveryFeeLabel = fmt(getDeliveryFee("DELIVERY"));
+      const isStoreOpen = BUSINESS_SETTINGS.acceptingOrders !== false;
+
+      const heroPill = document.getElementById("hero-store-status-pill");
+      if (heroPill) {
+        heroPill.className = isStoreOpen ? "pill gold" : "pill closed";
+        heroPill.textContent = isStoreOpen ? "🔥 Tomando pedidos" : "🔴 Tienda cerrada";
+      }
+      const closedBanner = document.getElementById("store-closed-banner");
+      if (closedBanner) {
+        closedBanner.style.display = isStoreOpen ? "none" : "block";
+      }
+      const closedWa = document.getElementById("store-closed-wa-link");
+      if (closedWa) {
+        closedWa.href = `https://wa.me/${waNum}?text=${encodeURIComponent(`¡Hola ${brand}! Vi que la tienda online figura cerrada, ¿a qué hora vuelven a tomar pedidos? 🍕`)}`;
+      }
 
       const titleEl = document.getElementById("brand-hero-title");
       if (titleEl) titleEl.textContent = brand;
@@ -1722,6 +1774,7 @@
                   { event: "INSERT", schema: "public", table: "products" },
                   { event: "UPDATE", schema: "public", table: "products" },
                   { event: "DELETE", schema: "public", table: "products" },
+                  { event: "INSERT", schema: "public", table: "business_settings" },
                   { event: "UPDATE", schema: "public", table: "business_settings" }
                 ]
               }
@@ -2101,12 +2154,13 @@
               <div class="qty-controls">
                 <button class="qty-btn" aria-label="Quitar ${escapeHtml(p.name)}" onclick="updateQty('${escapeHtml(p.id)}', -1)" ${q === 0 ? "disabled" : ""}>−</button>
                 <strong style="min-width:20px;text-align:center">${q}</strong>
-                <button class="qty-btn add" aria-label="Agregar ${escapeHtml(p.name)}" onclick="updateQty('${escapeHtml(p.id)}', 1)" ${q >= p.stock ? "disabled" : ""}>+</button>
+                <button class="qty-btn add" aria-label="Agregar ${escapeHtml(p.name)}" onclick="updateQty('${escapeHtml(p.id)}', 1)" ${BUSINESS_SETTINGS.acceptingOrders === false || q >= p.stock ? "disabled" : ""}>+</button>
               </div>
             </div>
           </div>
         </article>`;
       }).join("");
+      const isStoreOpen = BUSINESS_SETTINGS.acceptingOrders !== false;
       const unitPill = document.getElementById("catalog-unit-pill");
       if (unitPill) {
         unitPill.textContent = fulfillmentMode === "PICKUP" ? "Pizza: Gs. 40.000 c/u" : "Pizza: Gs. 50.000 c/u";
@@ -2117,11 +2171,21 @@
       const totalPyg = subtotalPyg + delFeePyg;
       document.getElementById("cart-count").textContent = `${totalQty} ${totalQty === 1 ? "pizza" : "pizzas"} · ${fulfillmentMode === "PICKUP" ? "Retiro sin envío" : `Envío: ${fmt(delFeePyg)}`}`;
       document.getElementById("cart-total").textContent = fmt(totalPyg);
+      const checkoutBtn = document.getElementById("cart-checkout-btn");
+      if (checkoutBtn) {
+        checkoutBtn.disabled = !isStoreOpen;
+        checkoutBtn.textContent = isStoreOpen ? "Hacer Pedido →" : "🔴 Tienda cerrada";
+        checkoutBtn.style.opacity = isStoreOpen ? "1" : "0.65";
+      }
       const onMenu = document.getElementById("view-menu").style.display !== "none";
       document.getElementById("cart-bar").classList.toggle("show", onMenu && totalQty > 0);
     };
 
     window.updateQty = function (id, delta) {
+      if (delta > 0 && BUSINESS_SETTINGS.acceptingOrders === false) {
+        showToast("🔴 La tienda online está cerrada en este momento.");
+        return;
+      }
       const p = PRODUCTS.find((x) => x.id === id);
       if (!p) return;
       cart[id] = Math.max(0, Math.min(p.stock, (cart[id] || 0) + delta));
@@ -2310,6 +2374,11 @@
     };
 
     window.openCheckoutModal = () => {
+      if (BUSINESS_SETTINGS.acceptingOrders === false) {
+        showToast("🔴 La tienda online está cerrada en este momento.");
+        alert("🔴 La tienda online está cerrada en este momento y no está tomando pedidos.");
+        return;
+      }
       window.updateNotesCharCount();
       const bankEl = document.getElementById("checkout-bank-name");
       const aliasEl = document.getElementById("checkout-payment-alias");
@@ -2371,6 +2440,12 @@
     };
 
     window.submitOrder = async function () {
+      if (BUSINESS_SETTINGS.acceptingOrders === false) {
+        window.closeCheckoutModal?.();
+        showToast("🔴 La tienda online está cerrada en este momento.");
+        alert("🔴 La tienda online está cerrada en este momento y no está tomando pedidos.");
+        return;
+      }
       unlockAlertAudio();
       const name = document.getElementById("cust-name").value.trim();
       const phone = document.getElementById("cust-phone").value.trim();
@@ -3382,12 +3457,18 @@
             bankName: s.bank_name || "Itaú Paraguay",
             paymentAlias: s.payment_alias || "alejandromoises89@gmail.com",
             deliveryFeePyg: Number(s.delivery_fee_pyg ?? 10000),
+            acceptingOrders: s.accepting_orders !== false,
             treasureCode: s.treasure_code || "PIZZACLUB-ORO",
             treasureReward: s.treasure_reward || "Dip Artesanal + 10% OFF en tu próxima pizza",
             googleReviewUrl: s.google_review_url || "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay"
           };
+          try { localStorage.setItem(LOCAL_SETTINGS_KEY, JSON.stringify(BUSINESS_SETTINGS)); } catch {}
           applyBusinessSettingsToDom();
           window.renderCatalog?.();
+          if (BUSINESS_SETTINGS.acceptingOrders === false && document.getElementById("checkout-modal")?.classList.contains("open")) {
+            window.closeCheckoutModal?.();
+            showToast("🔴 La tienda fue cerrada desde el panel.");
+          }
         }
 
         if (Array.isArray(products) && products.length > 0) {
@@ -3545,6 +3626,23 @@
     }
 
     window.addEventListener("pointerdown", () => unlockAlertAudio(), { once: true });
+
+    window.addEventListener("storage", (evt) => {
+      if (evt.key === LOCAL_SETTINGS_KEY && evt.newValue) {
+        try {
+          const nextLocal = JSON.parse(evt.newValue);
+          if (nextLocal && typeof nextLocal === "object") {
+            BUSINESS_SETTINGS = {
+              ...BUSINESS_SETTINGS,
+              ...nextLocal,
+              acceptingOrders: nextLocal.acceptingOrders !== false
+            };
+            applyBusinessSettingsToDom();
+            window.renderCatalog?.();
+          }
+        } catch {}
+      }
+    });
 
     applyBusinessSettingsToDom();
     window.renderCatalog();

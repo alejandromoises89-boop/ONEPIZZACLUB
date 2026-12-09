@@ -16,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -288,7 +289,8 @@ fun AdminDashboardScreen(
                             onSendDriverMessage = { orderId, orderNumber, message, driverName ->
                                 viewModel.sendDriverDeliveryMessage(orderId, orderNumber, message, driverName)
                             },
-                            onUpdateDriverTracking = viewModel::updateDriverTracking
+                            onUpdateDriverTracking = viewModel::updateDriverTracking,
+                            onToggleAcceptingOrders = viewModel::setAcceptingOrders
                         )
                         1 -> AdminInventoryAndProductsTab(
                             products = state.products,
@@ -453,7 +455,8 @@ private fun AdminOrdersTab(
     onSendWhatsAppThanks: (OrderModel) -> Unit,
     onObserveMessages: (String) -> Flow<List<DeliveryMessageModel>>,
     onSendDriverMessage: (orderId: String, orderNumber: String, message: String, driverName: String) -> Unit,
-    onUpdateDriverTracking: (OrderModel, String?, Double?, Double?, Int?, Int?, String?, Boolean) -> Unit
+    onUpdateDriverTracking: (OrderModel, String?, Double?, Double?, Int?, Int?, String?, Boolean) -> Unit,
+    onToggleAcceptingOrders: (BusinessSettingsModel, Boolean) -> Unit
 ) {
     var zoomedReceiptData by remember { mutableStateOf<String?>(null) }
     val filtered = remember(orders, selectedFilter) {
@@ -481,6 +484,54 @@ private fun AdminOrdersTab(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        item {
+            val isOpen = settings.acceptingOrders
+            Card(
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isOpen) WhatsAppGreenContainer else DangerRedContainer
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(
+                        1.dp,
+                        if (isOpen) WhatsAppGreen.copy(alpha = 0.4f) else DangerRed.copy(alpha = 0.45f),
+                        MaterialTheme.shapes.large
+                    )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (isOpen) "Tienda abierta · Tomando pedidos" else "Tienda online cerrada",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = if (isOpen) WhatsAppGreen else DangerRed
+                        )
+                        Text(
+                            text = if (isOpen) {
+                                "Los clientes pueden agregar pizzas y confirmar pedidos."
+                            } else {
+                                "Los pedidos online están bloqueados hasta que reabras."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = isOpen,
+                        enabled = !isBusy,
+                        onCheckedChange = { checked -> onToggleAcceptingOrders(settings, checked) },
+                        modifier = Modifier.testTag("admin_quick_store_toggle")
+                    )
+                }
+            }
+        }
+
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 KpiCard("Pendientes", "${kpis.pendingPaymentCount}", Modifier.weight(1f))

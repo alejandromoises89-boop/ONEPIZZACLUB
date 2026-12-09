@@ -277,6 +277,11 @@ class CustomerViewModel(
     }
 
     fun incrementQuantity(productId: String, availableStock: Long) {
+        val currentState = catalogState.value as? CatalogUiState.Ready
+        if (currentState != null && !currentState.settings.acceptingOrders) {
+            _submitError.value = "La tienda online está cerrada en este momento."
+            return
+        }
         _cartQuantities.update { current ->
             CartStateCalculator.increment(current, productId, availableStock)
         }
@@ -389,6 +394,10 @@ class CustomerViewModel(
 
     fun submitPreOrder(onOrderCreated: (String) -> Unit) {
         val state = catalogState.value as? CatalogUiState.Ready ?: return
+        if (!state.settings.acceptingOrders) {
+            _submitError.value = "La tienda online está cerrada en este momento y no está tomando pedidos."
+            return
+        }
         val form = _checkoutForm.value
         val lineItems = state.items
             .filter { it.cartQuantity > 0 }
