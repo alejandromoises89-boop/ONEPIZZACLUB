@@ -7,14 +7,19 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,10 +28,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
@@ -39,6 +49,8 @@ import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -61,23 +73,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.BusinessSettingsModel
 import com.example.data.DefaultCatalogDefaults
 import com.example.data.InventoryModel
 import com.example.data.PaymentAuditLogModel
 import com.example.data.ProductModel
+import com.example.data.ReceiptImageHelper
 import com.example.data.SupabaseRestClient
 import com.example.data.SystemLogEntry
 import com.example.data.VapidKeyBundle
 import com.example.data.VapidKeyGenerator
 import com.example.data.buildBoxWebQrUrl
 import com.example.data.formatPyg
+import com.example.ui.components.PizzaProductImage
 import com.example.ui.components.QrCodeCard
 import com.example.ui.theme.CheeseContainer
 import com.example.ui.theme.CheeseSecondary
@@ -85,6 +102,7 @@ import com.example.ui.theme.DangerRed
 import com.example.ui.theme.DangerRedContainer
 import com.example.ui.theme.EspressoDark
 import com.example.ui.theme.OnCheeseContainer
+import com.example.ui.theme.TomatoPrimary
 import com.example.ui.theme.WhatsAppGreen
 import com.example.ui.theme.WhatsAppGreenContainer
 import java.net.URLEncoder
@@ -98,8 +116,10 @@ fun AdminInventoryAndProductsTab(
     inventory: List<InventoryModel>,
     isBusy: Boolean,
     onAdjustStock: (String, String, Long, Long) -> Unit,
-    onSaveProduct: (String, String, String, Long, Boolean, String, Long, Boolean) -> Unit
+    onToggleVisibility: (ProductModel) -> Unit,
+    onSaveProduct: (String, String, String, Long, Boolean, String, Long, Boolean, Long?, Long) -> Unit
 ) {
+    val context = LocalContext.current
     var editingProduct by remember { mutableStateOf<ProductModel?>(null) }
     var isCreatingProduct by remember { mutableStateOf(false) }
 
@@ -116,8 +136,19 @@ fun AdminInventoryAndProductsTab(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Inventario por Sabor", style = MaterialTheme.typography.titleMedium)
-                Button(onClick = { isCreatingProduct = true }) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Sabores y Stock (${products.size})", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        text = "Mostrá u ocultá sabores en la tienda con un toque, editá precios o subí fotos",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Button(
+                    onClick = { isCreatingProduct = true },
+                    modifier = Modifier.testTag("admin_add_product_button")
+                ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("Nuevo Sabor")
@@ -135,22 +166,82 @@ fun AdminInventoryAndProductsTab(
                 shape = MaterialTheme.shapes.large,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        PizzaProductImage(
+                            imageKey = product.imageKey,
+                            contentDescription = "Foto de ${product.name}",
+                            modifier = Modifier
+                                .size(68.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                        )
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(product.name, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                text = "${formatPyg(product.pricePyg)} · ${if (product.active) "Activo" else "Oculto"}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = product.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
+                            if (product.description.isNotBlank()) {
+                                Text(
+                                    text = product.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = formatPyg(product.pricePyg),
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = TomatoPrimary
+                                )
+                                Surface(
+                                    color = if (product.active) WhatsAppGreenContainer else DangerRedContainer,
+                                    shape = RoundedCornerShape(999.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (product.active) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                                            contentDescription = null,
+                                            tint = if (product.active) WhatsAppGreen else DangerRed,
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                        Text(
+                                            text = if (product.active) "Visible" else "Oculto",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (product.active) WhatsAppGreen else DangerRed
+                                        )
+                                    }
+                                }
+                            }
                         }
-                        IconButton(onClick = { editingProduct = product }) {
-                            Icon(Icons.Rounded.Edit, contentDescription = "Editar ${product.name}")
+
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Switch(
+                                checked = product.active,
+                                onCheckedChange = { onToggleVisibility(product) },
+                                enabled = !isBusy,
+                                modifier = Modifier.testTag("admin_toggle_active_${product.id}")
+                            )
+                            Text(
+                                text = if (product.active) "Tienda ON" else "Oculto",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (product.active) WhatsAppGreen else DangerRed
+                            )
                         }
                     }
 
@@ -176,25 +267,35 @@ fun AdminInventoryAndProductsTab(
                                 onClick = {
                                     if (stock > 0L) onAdjustStock(product.id, product.name, stock - 1L, threshold)
                                 },
-                                enabled = !isBusy && stock > 0L
+                                enabled = !isBusy && stock > 0L,
+                                contentPadding = PaddingValues(horizontal = 10.dp)
                             ) {
-                                Icon(Icons.Rounded.Remove, contentDescription = "Restar stock")
+                                Icon(Icons.Rounded.Remove, contentDescription = "Restar stock", modifier = Modifier.size(16.dp))
                             }
                             OutlinedButton(
                                 onClick = {
                                     onAdjustStock(product.id, product.name, stock + 1L, threshold)
                                 },
-                                enabled = !isBusy
+                                enabled = !isBusy,
+                                contentPadding = PaddingValues(horizontal = 10.dp)
                             ) {
-                                Icon(Icons.Rounded.Add, contentDescription = "Sumar stock")
+                                Icon(Icons.Rounded.Add, contentDescription = "Sumar stock", modifier = Modifier.size(16.dp))
                             }
                             OutlinedButton(
                                 onClick = {
                                     onAdjustStock(product.id, product.name, stock + 10L, threshold)
                                 },
-                                enabled = !isBusy
+                                enabled = !isBusy,
+                                contentPadding = PaddingValues(horizontal = 10.dp)
                             ) {
                                 Text("+10")
+                            }
+                            OutlinedButton(
+                                onClick = { editingProduct = product },
+                                contentPadding = PaddingValues(horizontal = 10.dp),
+                                modifier = Modifier.testTag("admin_edit_product_${product.id}")
+                            ) {
+                                Icon(Icons.Rounded.Edit, contentDescription = "Editar ${product.name}", modifier = Modifier.size(16.dp))
                             }
                         }
                     }
@@ -205,10 +306,29 @@ fun AdminInventoryAndProductsTab(
 
     if (editingProduct != null || isCreatingProduct) {
         val existing = editingProduct
+        val existingInv = existing?.let { invMap[it.id] }
         var name by remember(existing) { mutableStateOf(existing?.name ?: "") }
         var desc by remember(existing) { mutableStateOf(existing?.description ?: "") }
         var priceText by remember(existing) { mutableStateOf((existing?.pricePyg ?: 50000L).toString()) }
+        var stockText by remember(existing, existingInv) {
+            mutableStateOf((existingInv?.stock ?: DefaultCatalogDefaults.INITIAL_STOCK).toString())
+        }
+        var imageKey by remember(existing) { mutableStateOf(existing?.imageKey ?: "mozzarella") }
         var active by remember(existing) { mutableStateOf(existing?.active ?: true) }
+
+        val pickProductPhotoLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.PickVisualMedia()
+        ) { uri ->
+            if (uri != null) {
+                val encoded = ReceiptImageHelper.uriToReceiptDataUri(context, uri, maxDimension = 720)
+                if (encoded != null) {
+                    imageKey = encoded
+                    Toast.makeText(context, "Foto de producto cargada", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, "No se pudo procesar esa imagen", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
 
         AlertDialog(
             onDismissRequest = {
@@ -217,36 +337,121 @@ fun AdminInventoryAndProductsTab(
             },
             title = { Text(if (existing == null) "Nuevo sabor de pizza" else "Editar ${existing.name}") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(4f / 3f)
+                            .clip(RoundedCornerShape(14.dp))
+                    ) {
+                        PizzaProductImage(
+                            imageKey = imageKey,
+                            contentDescription = "Vista previa de ${name.ifBlank { "pizza" }}",
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            pickProductPhotoLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("admin_pick_product_photo_button")
+                    ) {
+                        Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Subir foto desde galería")
+                    }
+
+                    Text("O elegí una foto del catálogo:", style = MaterialTheme.typography.labelMedium)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(DefaultCatalogDefaults.presetPizzaPhotos, key = { it.key }) { preset ->
+                            val isSelected = imageKey == preset.key
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .width(66.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .border(
+                                        width = if (isSelected) 2.dp else 1.dp,
+                                        color = if (isSelected) TomatoPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                                        shape = RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable { imageKey = preset.key }
+                                    .padding(4.dp)
+                            ) {
+                                PizzaProductImage(
+                                    imageKey = preset.key,
+                                    contentDescription = preset.label,
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = preset.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    color = if (isSelected) TomatoPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
                         label = { Text("Nombre del sabor") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().testTag("admin_prod_name_input")
                     )
                     OutlinedTextField(
                         value = desc,
                         onValueChange = { desc = it },
-                        label = { Text("Descripción") },
+                        label = { Text("Descripción e ingredientes") },
                         minLines = 2,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().testTag("admin_prod_desc_input")
                     )
-                    OutlinedTextField(
-                        value = priceText,
-                        onValueChange = { priceText = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("Precio (PYG)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = priceText,
+                            onValueChange = { priceText = it.filter { ch -> ch.isDigit() } },
+                            label = { Text("Precio (PYG)") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(1f).testTag("admin_prod_price_input")
+                        )
+                        OutlinedTextField(
+                            value = stockText,
+                            onValueChange = { stockText = it.filter { ch -> ch.isDigit() }.take(5) },
+                            label = { Text("Stock") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            singleLine = true,
+                            modifier = Modifier.weight(0.75f).testTag("admin_prod_stock_input")
+                        )
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Visible en catálogo", style = MaterialTheme.typography.bodyMedium)
-                        Switch(checked = active, onCheckedChange = { active = it })
+                        Text("Visible en la tienda del cliente", style = MaterialTheme.typography.bodyMedium)
+                        Switch(
+                            checked = active,
+                            onCheckedChange = { active = it },
+                            modifier = Modifier.testTag("admin_prod_active_switch")
+                        )
                     }
                 }
             },
@@ -254,6 +459,8 @@ fun AdminInventoryAndProductsTab(
                 Button(
                     onClick = {
                         val price = priceText.toLongOrNull() ?: 50000L
+                        val stockVal = stockText.toLongOrNull() ?: (existingInv?.stock ?: DefaultCatalogDefaults.INITIAL_STOCK)
+                        val threshold = existingInv?.lowStockThreshold ?: 5L
                         val cleanId = existing?.id ?: name.trim().lowercase()
                             .replace(Regex("[^a-z0-9]+"), "_")
                             .trim('_')
@@ -264,14 +471,17 @@ fun AdminInventoryAndProductsTab(
                             desc,
                             price,
                             active,
-                            existing?.imageKey ?: "mozzarella",
+                            imageKey,
                             existing?.sortOrder ?: (products.size + 1).toLong(),
-                            existing == null
+                            existing == null,
+                            stockVal,
+                            threshold
                         )
                         editingProduct = null
                         isCreatingProduct = false
                     },
-                    enabled = name.isNotBlank() && (priceText.toLongOrNull() ?: 0L) > 0L
+                    enabled = name.isNotBlank() && (priceText.toLongOrNull() ?: 0L) > 0L,
+                    modifier = Modifier.testTag("admin_save_product_button")
                 ) {
                     Text("Guardar")
                 }

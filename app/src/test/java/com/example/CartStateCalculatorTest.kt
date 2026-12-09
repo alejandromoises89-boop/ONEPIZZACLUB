@@ -89,4 +89,46 @@ class CartStateCalculatorTest {
             DefaultCatalogDefaults.deliveryFeeFor(com.example.data.FulfillmentType.PICKUP, customSettings)
         )
     }
+
+    @Test
+    fun defaultCatalog_containsAllNineFlavorsAndMatchingPresets() {
+        val products = DefaultCatalogDefaults.defaultProducts
+        val inventory = DefaultCatalogDefaults.defaultInventory
+        val presets = DefaultCatalogDefaults.presetPizzaPhotos
+
+        assertEquals(9, products.size)
+        assertEquals(9, inventory.size)
+        assertEquals(9, presets.size)
+
+        val ids = products.map { it.id }.toSet()
+        assertEquals(
+            setOf(
+                "pepperoni",
+                "mozzarella",
+                "four_cheeses",
+                "chicken_catupiry",
+                "ham_cheese",
+                "calabresa",
+                "napolitana",
+                "fugazzeta",
+                "vegetariana"
+            ),
+            ids
+        )
+    }
+
+    @Test
+    fun buildCatalogItems_hidesInactiveFlavorsFromStorefrontAndSubtotal() {
+        val products = DefaultCatalogDefaults.defaultProducts.map {
+            if (it.id == "calabresa") it.copy(active = false) else it
+        }
+        val invMap = DefaultCatalogDefaults.defaultInventory.associateBy { it.id }
+        val cart = mapOf("calabresa" to 2, "ham_cheese" to 1)
+
+        val items = CartStateCalculator.buildCatalogItems(products, invMap, cart)
+        assertEquals(8, items.size)
+        assertEquals(false, items.any { it.product.id == "calabresa" })
+        assertEquals(1, CartStateCalculator.computeTotalCount(items))
+        assertEquals(50_000L, CartStateCalculator.computeSubtotalPyg(items))
+    }
 }

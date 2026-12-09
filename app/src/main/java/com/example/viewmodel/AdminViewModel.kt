@@ -211,6 +211,33 @@ class AdminViewModel(
         }
     }
 
+    fun toggleProductVisibility(product: ProductModel) {
+        viewModelScope.launch {
+            val nextActive = !product.active
+            _isBusy.value = true
+            val res = repository.saveProduct(
+                productId = product.id,
+                name = product.name,
+                description = product.description,
+                pricePyg = product.pricePyg,
+                active = nextActive,
+                imageKey = product.imageKey,
+                sortOrder = product.sortOrder,
+                isNew = false
+            )
+            _isBusy.value = false
+            res.onSuccess {
+                _actionMessage.value = if (nextActive) {
+                    "Sabor '${product.name}' visible en la tienda."
+                } else {
+                    "Sabor '${product.name}' oculto en la tienda."
+                }
+            }.onFailure { err ->
+                _actionMessage.value = unwrapBackendMessage(err, "No se pudo cambiar la visibilidad.")
+            }
+        }
+    }
+
     fun saveProduct(
         productId: String,
         name: String,
@@ -219,11 +246,16 @@ class AdminViewModel(
         active: Boolean,
         imageKey: String,
         sortOrder: Long,
-        isNew: Boolean
+        isNew: Boolean,
+        stock: Long? = null,
+        lowThreshold: Long = 5L
     ) {
         viewModelScope.launch {
             _isBusy.value = true
             val res = repository.saveProduct(productId, name, description, pricePyg, active, imageKey, sortOrder, isNew)
+            if (res.isSuccess && stock != null) {
+                repository.adjustInventoryStock(productId, name.trim(), stock.coerceAtLeast(0L), lowThreshold)
+            }
             _isBusy.value = false
             res.onSuccess {
                 _actionMessage.value = if (isNew) "Sabor '$name' agregado al catálogo." else "Producto '$name' actualizado."

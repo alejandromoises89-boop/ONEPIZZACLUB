@@ -7,7 +7,7 @@
  * - Direct Supabase `order_status` polling & diff detection when app is closed
  * ============================================================================ */
 
-const CACHE_NAME = "pizza-club-pwa-v22";
+const CACHE_NAME = "pizza-club-pwa-v23";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -23,7 +23,12 @@ const SHELL_ASSETS = [
   "./img_pizza_pepperoni.jpg",
   "./img_pizza_mozzarella.jpg",
   "./img_pizza_four_cheeses.jpg",
-  "./img_pizza_chicken_catupiry.jpg"
+  "./img_pizza_chicken_catupiry.jpg",
+  "./img_pizza_ham_cheese.jpg",
+  "./img_pizza_calabresa.jpg",
+  "./img_pizza_napolitana.jpg",
+  "./img_pizza_fugazzeta.jpg",
+  "./img_pizza_vegetariana.jpg"
 ];
 
 const SW_DB_NAME = "pizza_club_sw_db_v1";

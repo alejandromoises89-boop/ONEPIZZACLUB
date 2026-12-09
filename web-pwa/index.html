@@ -935,25 +935,42 @@
       pepperoni: "./img_pizza_pepperoni.jpg",
       mozzarella: "./img_pizza_mozzarella.jpg",
       four_cheeses: "./img_pizza_four_cheeses.jpg",
-      chicken_catupiry: "./img_pizza_chicken_catupiry.jpg"
+      chicken_catupiry: "./img_pizza_chicken_catupiry.jpg",
+      ham_cheese: "./img_pizza_ham_cheese.jpg",
+      calabresa: "./img_pizza_calabresa.jpg",
+      napolitana: "./img_pizza_napolitana.jpg",
+      fugazzeta: "./img_pizza_fugazzeta.jpg",
+      vegetariana: "./img_pizza_vegetariana.jpg"
     };
 
     function resolveProductImage(product) {
-      const key = String(product?.imageKey || product?.image_key || product?.id || "").trim().toLowerCase();
+      const rawKey = String(product?.imageKey || product?.image_key || product?.id || "").trim();
+      if (/^(data:image\/|https?:\/\/)/i.test(rawKey)) return rawKey;
+      const key = rawKey.toLowerCase();
       if (PIZZA_IMAGE_BY_KEY[key]) return PIZZA_IMAGE_BY_KEY[key];
       const name = String(product?.name || "").toLowerCase();
       if (name.includes("pepperoni")) return PIZZA_IMAGE_BY_KEY.pepperoni;
       if (name.includes("mozzarella") || name.includes("muzzarella")) return PIZZA_IMAGE_BY_KEY.mozzarella;
       if (name.includes("cuatro") || name.includes("4 queso") || name.includes("quesos")) return PIZZA_IMAGE_BY_KEY.four_cheeses;
       if (name.includes("pollo") || name.includes("catupiri") || name.includes("catupiry")) return PIZZA_IMAGE_BY_KEY.chicken_catupiry;
+      if (name.includes("jamon") || name.includes("jamón")) return PIZZA_IMAGE_BY_KEY.ham_cheese;
+      if (name.includes("calabresa")) return PIZZA_IMAGE_BY_KEY.calabresa;
+      if (name.includes("napolitana")) return PIZZA_IMAGE_BY_KEY.napolitana;
+      if (name.includes("fugazzeta") || name.includes("cebolla")) return PIZZA_IMAGE_BY_KEY.fugazzeta;
+      if (name.includes("vegetariana") || name.includes("rucula") || name.includes("rúcula")) return PIZZA_IMAGE_BY_KEY.vegetariana;
       return "./img_hero_pizzeria.jpg";
     }
 
     const DEFAULT_PRODUCTS = [
-      { id: "pepperoni", imageKey: "pepperoni", name: "Pepperoni", desc: "Salsa San Marzano, mozzarella fior di latte y pepperoni artesanal.", price: 50000, stock: 20 },
-      { id: "mozzarella", imageKey: "mozzarella", name: "Mozzarella", desc: "Clásica italiana con doble mozzarella, tomate natural y albahaca.", price: 50000, stock: 20 },
-      { id: "four_cheeses", imageKey: "four_cheeses", name: "Cuatro quesos", desc: "Mozzarella, gorgonzola, parmesano estacionado y provolone.", price: 50000, stock: 20 },
-      { id: "chicken_catupiry", imageKey: "chicken_catupiry", name: "Pollo Catupiri", desc: "Pollo desmenuzado sazonado, queso cremoso Catupiry y orégano.", price: 50000, stock: 20 }
+      { id: "pepperoni", imageKey: "pepperoni", name: "Pepperoni", desc: "Salsa San Marzano, mozzarella fior di latte y pepperoni artesanal.", price: 50000, stock: 20, active: true },
+      { id: "mozzarella", imageKey: "mozzarella", name: "Mozzarella", desc: "Clásica italiana con doble mozzarella, tomate natural y albahaca.", price: 50000, stock: 20, active: true },
+      { id: "four_cheeses", imageKey: "four_cheeses", name: "Cuatro quesos", desc: "Mozzarella, gorgonzola, parmesano estacionado y provolone.", price: 50000, stock: 20, active: true },
+      { id: "chicken_catupiry", imageKey: "chicken_catupiry", name: "Pollo Catupiri", desc: "Pollo desmenuzado sazonado, queso cremoso Catupiry y orégano.", price: 50000, stock: 20, active: true },
+      { id: "ham_cheese", imageKey: "ham_cheese", name: "Jamón y queso", desc: "Jamón cocido artesanal en láminas, abundante mozzarella y aceitunas verdes.", price: 50000, stock: 20, active: true },
+      { id: "calabresa", imageKey: "calabresa", name: "Calabresa", desc: "Longaniza calabresa ahumada, cebolla morada suave y mozzarella gratinada.", price: 50000, stock: 20, active: true },
+      { id: "napolitana", imageKey: "napolitana", name: "Napolitana", desc: "Rodajas de tomate fresco, ajo asado, parmesano, albahaca y mozzarella.", price: 50000, stock: 20, active: true },
+      { id: "fugazzeta", imageKey: "fugazzeta", name: "Fugazzeta", desc: "Cebolla blanca caramelizada al horno de piedra, abundante mozzarella y orégano.", price: 50000, stock: 20, active: true },
+      { id: "vegetariana", imageKey: "vegetariana", name: "Vegetariana Especial", desc: "Morrón asado, champiñones, tomates cherry, aceitunas negras y rúcula.", price: 50000, stock: 20, active: true }
     ];
 
     let PRODUCTS = [...DEFAULT_PRODUCTS];
@@ -1617,7 +1634,9 @@
                   { event: "INSERT", schema: "public", table: "delivery_messages" },
                   { event: "UPDATE", schema: "public", table: "inventory" },
                   { event: "INSERT", schema: "public", table: "inventory" },
+                  { event: "INSERT", schema: "public", table: "products" },
                   { event: "UPDATE", schema: "public", table: "products" },
+                  { event: "DELETE", schema: "public", table: "products" },
                   { event: "UPDATE", schema: "public", table: "business_settings" }
                 ]
               }
@@ -1937,7 +1956,13 @@
 
     window.renderCatalog = function () {
       const root = document.getElementById("catalog-list");
-      root.innerHTML = PRODUCTS.map((p) => {
+      const visibleProducts = PRODUCTS.filter((p) => p.active !== false);
+      root.innerHTML = visibleProducts.length === 0
+        ? `<article class="card" style="grid-column:1 / -1;text-align:center;padding:24px">
+            <strong style="display:block;font-size:17px;margin-bottom:6px">Menú actualizándose</strong>
+            <span style="font-size:13.5px;color:var(--muted)">No hay sabores visibles en este momento. Volvé a intentar en unos minutos.</span>
+          </article>`
+        : visibleProducts.map((p) => {
         const q = cart[p.id] || 0;
         const imgSrc = resolveProductImage(p);
         const outOfStock = Number(p.stock || 0) <= 0;
@@ -3279,17 +3304,21 @@
               desc: p.description || "",
               price: Number(p.price_pyg || 50000),
               stock: invMap[p.id] ?? 20,
+              active: p.active !== false,
               sortOrder: Number(p.sort_order || 0)
             }));
-          if (remote.length > 0) {
-            PRODUCTS = remote.sort((a, b) => a.sortOrder - b.sortOrder);
-            PRODUCTS.forEach((p) => {
-              if ((cart[p.id] || 0) > p.stock) cart[p.id] = p.stock;
-            });
-            window.renderCatalog();
-            if (document.getElementById("checkout-modal")?.classList.contains("open")) {
-              window.updateCheckoutPreview?.();
+          PRODUCTS = remote.sort((a, b) => a.sortOrder - b.sortOrder);
+          Object.keys(cart).forEach((id) => {
+            const match = PRODUCTS.find((p) => p.id === id);
+            if (!match) {
+              delete cart[id];
+            } else if ((cart[id] || 0) > match.stock) {
+              cart[id] = match.stock;
             }
+          });
+          window.renderCatalog();
+          if (document.getElementById("checkout-modal")?.classList.contains("open")) {
+            window.updateCheckoutPreview?.();
           }
         }
       } finally {

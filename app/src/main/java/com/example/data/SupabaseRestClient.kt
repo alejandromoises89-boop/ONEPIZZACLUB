@@ -611,6 +611,59 @@ class SupabaseRestClient(private val context: Context) {
         )
     }
 
+    suspend fun insertProductsIgnoreDuplicates(products: List<ProductEntity>) {
+        val cfg = currentConfig()
+        if (!cfg.isConfigured || products.isEmpty()) return
+        val arr = JSONArray().apply {
+            products.forEach { product ->
+                put(
+                    JSONObject().apply {
+                        put("id", product.id)
+                        put("name", product.name)
+                        put("description", product.description)
+                        put("price_pyg", product.pricePyg)
+                        put("active", product.active)
+                        put("image_key", product.imageKey)
+                        put("sort_order", product.sortOrder)
+                        put("created_at_ms", product.createdAtMillis)
+                        put("updated_at_ms", product.updatedAtMillis)
+                    }
+                )
+            }
+        }
+        execute(
+            baseRequest(cfg, "products?on_conflict=id")
+                .header("Prefer", "resolution=ignore-duplicates,return=minimal")
+                .post(arr.toString().toRequestBody(jsonMediaType))
+                .build()
+        )
+    }
+
+    suspend fun insertInventoryIgnoreDuplicates(items: List<InventoryEntity>) {
+        val cfg = currentConfig()
+        if (!cfg.isConfigured || items.isEmpty()) return
+        val arr = JSONArray().apply {
+            items.forEach { item ->
+                put(
+                    JSONObject().apply {
+                        put("id", item.id)
+                        put("product_name", item.productName)
+                        put("stock", item.stock)
+                        put("low_stock_threshold", item.lowStockThreshold)
+                        put("updated_by", item.updatedBy)
+                        put("updated_at_ms", item.updatedAtMillis)
+                    }
+                )
+            }
+        }
+        execute(
+            baseRequest(cfg, "inventory?on_conflict=id")
+                .header("Prefer", "resolution=ignore-duplicates,return=minimal")
+                .post(arr.toString().toRequestBody(jsonMediaType))
+                .build()
+        )
+    }
+
     suspend fun upsertBusinessSettings(settings: BusinessSettingsEntity) {
         val cfg = currentConfig()
         if (!cfg.isConfigured) return

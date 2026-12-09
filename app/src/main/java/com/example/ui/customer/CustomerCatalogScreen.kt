@@ -67,8 +67,8 @@ import com.example.data.FulfillmentType
 import com.example.data.PreparationMode
 import com.example.data.formatPyg
 import com.example.ui.components.MetricPill
+import com.example.ui.components.PizzaProductImage
 import com.example.ui.components.SocialSection
-import com.example.ui.components.pizzaDrawableForKey
 import com.example.ui.theme.CheeseContainer
 import com.example.ui.theme.CheeseSecondary
 import com.example.ui.theme.DangerRed
@@ -252,14 +252,41 @@ fun CustomerCatalogScreen(
                             }
                         }
 
-                        items(uiState.items, key = { it.product.id }) { item ->
-                            PizzaProductCard(
-                                item = item,
-                                fulfillmentType = uiState.fulfillmentType,
-                                acceptingOrders = uiState.settings.acceptingOrders,
-                                onIncrement = { onIncrement(item.product.id, item.stock) },
-                                onDecrement = { onDecrement(item.product.id) }
-                            )
+                        if (uiState.items.isEmpty()) {
+                            item(span = { GridItemSpan(columns) }) {
+                                Card(
+                                    shape = MaterialTheme.shapes.large,
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(24.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = "No hay sabores visibles en este momento.",
+                                            style = MaterialTheme.typography.titleMedium
+                                        )
+                                        Text(
+                                            text = "Volvé en unos minutos o consultanos directo por WhatsApp.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            items(uiState.items, key = { it.product.id }) { item ->
+                                PizzaProductCard(
+                                    item = item,
+                                    fulfillmentType = uiState.fulfillmentType,
+                                    acceptingOrders = uiState.settings.acceptingOrders,
+                                    onIncrement = { onIncrement(item.product.id, item.stock) },
+                                    onDecrement = { onDecrement(item.product.id) }
+                                )
+                            }
                         }
                     }
 
@@ -541,8 +568,8 @@ private fun PizzaProductCard(
                     .fillMaxWidth()
                     .aspectRatio(4f / 3f)
             ) {
-                Image(
-                    painter = painterResource(id = pizzaDrawableForKey(product.imageKey)),
+                PizzaProductImage(
+                    imageKey = product.imageKey,
                     contentDescription = "Pizza ${product.name}",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()

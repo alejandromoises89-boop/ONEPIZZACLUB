@@ -763,6 +763,18 @@
         <button class="btn btn-outline btn-sm" onclick="closeProductModal()">✕</button>
       </div>
       <input type="hidden" id="prod-edit-id" />
+      <input type="hidden" id="prod-custom-image-data" />
+      <div style="position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--outline);background:#171411;margin-bottom:10px;aspect-ratio:16/9">
+        <img id="prod-image-preview" src="./img_pizza_pepperoni.jpg" alt="Vista previa del sabor" style="width:100%;height:100%;object-fit:cover;display:block" />
+        <span id="prod-image-badge" style="position:absolute;bottom:8px;left:8px;background:rgba(23,20,17,0.86);color:#fff;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px">Foto del catálogo</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <label class="btn btn-outline btn-sm" style="flex:1;cursor:pointer;margin:0">
+          📷 Subir foto propia
+          <input id="prod-photo-file" type="file" accept="image/*" style="display:none" onchange="handleAdminProductPhotoInput(event)" />
+        </label>
+        <button type="button" id="prod-clear-photo-btn" class="btn btn-outline btn-sm" style="display:none" onclick="clearCustomProductPhoto()">Usar preset</button>
+      </div>
       <label class="field-label" for="prod-name">Nombre de la pizza *</label>
       <input id="prod-name" class="field" placeholder="Ej: Napolitana Especial" />
       <label class="field-label" for="prod-desc">Descripción</label>
@@ -777,12 +789,18 @@
           <input id="prod-stock" class="field" type="number" min="0" value="20" />
         </div>
       </div>
-      <label class="field-label" for="prod-image-key">Imagen de catálogo</label>
-      <select id="prod-image-key" class="field">
+      <label class="field-label" for="prod-image-key">Foto del catálogo (9 sabores)</label>
+      <div id="prod-preset-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin-bottom:10px"></div>
+      <select id="prod-image-key" class="field" onchange="onPresetSelectChanged()">
         <option value="pepperoni">Pepperoni</option>
         <option value="mozzarella">Mozzarella</option>
         <option value="four_cheeses">Cuatro quesos</option>
         <option value="chicken_catupiry">Pollo Catupiri</option>
+        <option value="ham_cheese">Jamón y queso</option>
+        <option value="calabresa">Calabresa</option>
+        <option value="napolitana">Napolitana</option>
+        <option value="fugazzeta">Fugazzeta</option>
+        <option value="vegetariana">Vegetariana Especial</option>
       </select>
       <label class="toggle-pill" style="margin-bottom:12px">
         <input type="checkbox" id="prod-active" checked style="width:18px;height:18px" />
@@ -845,8 +863,55 @@
       pepperoni: "./img_pizza_pepperoni.jpg",
       mozzarella: "./img_pizza_mozzarella.jpg",
       four_cheeses: "./img_pizza_four_cheeses.jpg",
-      chicken_catupiry: "./img_pizza_chicken_catupiry.jpg"
+      chicken_catupiry: "./img_pizza_chicken_catupiry.jpg",
+      ham_cheese: "./img_pizza_ham_cheese.jpg",
+      calabresa: "./img_pizza_calabresa.jpg",
+      napolitana: "./img_pizza_napolitana.jpg",
+      fugazzeta: "./img_pizza_fugazzeta.jpg",
+      vegetariana: "./img_pizza_vegetariana.jpg"
     };
+
+    const PRESET_PIZZA_OPTIONS = [
+      { key: "pepperoni", label: "Pepperoni", img: "./img_pizza_pepperoni.jpg" },
+      { key: "mozzarella", label: "Mozzarella", img: "./img_pizza_mozzarella.jpg" },
+      { key: "four_cheeses", label: "4 Quesos", img: "./img_pizza_four_cheeses.jpg" },
+      { key: "chicken_catupiry", label: "Pollo Catupiri", img: "./img_pizza_chicken_catupiry.jpg" },
+      { key: "ham_cheese", label: "Jamón y queso", img: "./img_pizza_ham_cheese.jpg" },
+      { key: "calabresa", label: "Calabresa", img: "./img_pizza_calabresa.jpg" },
+      { key: "napolitana", label: "Napolitana", img: "./img_pizza_napolitana.jpg" },
+      { key: "fugazzeta", label: "Fugazzeta", img: "./img_pizza_fugazzeta.jpg" },
+      { key: "vegetariana", label: "Vegetariana", img: "./img_pizza_vegetariana.jpg" }
+    ];
+
+    const DEFAULT_ADMIN_PRODUCTS = [
+      { id: "pepperoni", name: "Pepperoni", description: "Salsa de tomate San Marzano, mozzarella fior di latte y pepperoni artesanal crocante.", price_pyg: 50000, active: true, image_key: "pepperoni", sort_order: 1 },
+      { id: "mozzarella", name: "Mozzarella", description: "Clásica italiana con doble mozzarella cremosa, tomate natural, albahaca fresca y oliva.", price_pyg: 50000, active: true, image_key: "mozzarella", sort_order: 2 },
+      { id: "four_cheeses", name: "Cuatro quesos", description: "Mozzarella, gorgonzola, parmesano estacionado y provolone con pimienta negra.", price_pyg: 50000, active: true, image_key: "four_cheeses", sort_order: 3 },
+      { id: "chicken_catupiry", name: "Pollo Catupiri", description: "Pollo desmenuzado sazonado, queso cremoso Catupiry original, mozzarella y orégano.", price_pyg: 50000, active: true, image_key: "chicken_catupiry", sort_order: 4 },
+      { id: "ham_cheese", name: "Jamón y queso", description: "Jamón cocido artesanal en láminas, abundante mozzarella fundida y aceitunas verdes.", price_pyg: 50000, active: true, image_key: "ham_cheese", sort_order: 5 },
+      { id: "calabresa", name: "Calabresa", description: "Longaniza calabresa ahumada en rodajas, cebolla morada suave y mozzarella gratinada.", price_pyg: 50000, active: true, image_key: "calabresa", sort_order: 6 },
+      { id: "napolitana", name: "Napolitana", description: "Rodajas de tomate fresco, ajo asado, parmesano rallado, albahaca y mozzarella.", price_pyg: 50000, active: true, image_key: "napolitana", sort_order: 7 },
+      { id: "fugazzeta", name: "Fugazzeta", description: "Cebolla blanca caramelizada al horno de piedra, abundante mozzarella y orégano.", price_pyg: 50000, active: true, image_key: "fugazzeta", sort_order: 8 },
+      { id: "vegetariana", name: "Vegetariana Especial", description: "Morrón asado, champiñones, tomates cherry, aceitunas negras y rúcula fresca.", price_pyg: 50000, active: true, image_key: "vegetariana", sort_order: 9 }
+    ];
+
+    function resolveAdminProductImage(product) {
+      const rawKey = String(product?.image_key || product?.imageKey || product?.id || "").trim();
+      if (/^(data:image\/|https?:\/\/)/i.test(rawKey)) return rawKey;
+      const key = rawKey.toLowerCase();
+      if (PIZZA_IMG_MAP[key]) return PIZZA_IMG_MAP[key];
+      const name = String(product?.name || "").toLowerCase();
+      if (name.includes("pepperoni")) return PIZZA_IMG_MAP.pepperoni;
+      if (name.includes("mozzarella") || name.includes("muzzarella")) return PIZZA_IMG_MAP.mozzarella;
+      if (name.includes("cuatro") || name.includes("4 queso") || name.includes("quesos")) return PIZZA_IMG_MAP.four_cheeses;
+      if (name.includes("pollo") || name.includes("catupiri") || name.includes("catupiry")) return PIZZA_IMG_MAP.chicken_catupiry;
+      if (name.includes("jamon") || name.includes("jamón")) return PIZZA_IMG_MAP.ham_cheese;
+      if (name.includes("calabresa")) return PIZZA_IMG_MAP.calabresa;
+      if (name.includes("napolitana")) return PIZZA_IMG_MAP.napolitana;
+      if (name.includes("fugazzeta") || name.includes("cebolla")) return PIZZA_IMG_MAP.fugazzeta;
+      if (name.includes("vegetariana") || name.includes("rucula") || name.includes("rúcula")) return PIZZA_IMG_MAP.vegetariana;
+      return "./img_hero_pizzeria.jpg";
+    }
 
     let supabaseCfg = null;
     let pollTimer = null;
@@ -1853,17 +1918,114 @@
       document.getElementById("receipt-lightbox").classList.remove("open");
     };
 
+    function compressAdminProductPhoto(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("No se pudo leer la foto"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Formato de imagen inválido"));
+          img.onload = () => {
+            const maxDim = 720;
+            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) {
+              reject(new Error("Canvas no disponible"));
+              return;
+            }
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", 0.78));
+          };
+          img.src = String(reader.result || "");
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function updateAdminProductModalPreview() {
+      const customData = document.getElementById("prod-custom-image-data").value.trim();
+      const presetKey = document.getElementById("prod-image-key").value || "pepperoni";
+      const previewEl = document.getElementById("prod-image-preview");
+      const badgeEl = document.getElementById("prod-image-badge");
+      const clearBtn = document.getElementById("prod-clear-photo-btn");
+      if (customData) {
+        if (previewEl) previewEl.src = customData;
+        if (badgeEl) badgeEl.textContent = "📸 Foto personalizada";
+        if (clearBtn) clearBtn.style.display = "inline-flex";
+      } else {
+        if (previewEl) previewEl.src = PIZZA_IMG_MAP[presetKey] || "./img_hero_pizzeria.jpg";
+        const preset = PRESET_PIZZA_OPTIONS.find((x) => x.key === presetKey);
+        if (badgeEl) badgeEl.textContent = preset ? `Catálogo: ${preset.label}` : "Foto del catálogo";
+        if (clearBtn) clearBtn.style.display = "none";
+      }
+      renderAdminProductPresetGrid();
+    }
+
+    function renderAdminProductPresetGrid() {
+      const grid = document.getElementById("prod-preset-grid");
+      if (!grid) return;
+      const customData = document.getElementById("prod-custom-image-data").value.trim();
+      const selectedKey = document.getElementById("prod-image-key").value || "pepperoni";
+      grid.innerHTML = PRESET_PIZZA_OPTIONS.map((opt) => {
+        const isSelected = !customData && selectedKey === opt.key;
+        return `<button type="button" onclick="selectAdminProductPreset('${opt.key}')" style="padding:4px;border-radius:10px;border:2px solid ${isSelected ? "var(--primary)" : "var(--outline)"};background:${isSelected ? "#FFF3F1" : "#fff"};cursor:pointer;text-align:center">
+          <img src="${opt.img}" alt="${esc(opt.label)}" style="width:100%;height:48px;object-fit:cover;border-radius:7px;display:block" />
+          <div style="font-size:10.5px;font-weight:700;color:var(--dark);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(opt.label)}</div>
+        </button>`;
+      }).join("");
+    }
+
+    window.selectAdminProductPreset = function (key) {
+      document.getElementById("prod-custom-image-data").value = "";
+      document.getElementById("prod-image-key").value = PIZZA_IMG_MAP[key] ? key : "pepperoni";
+      updateAdminProductModalPreview();
+    };
+
+    window.onPresetSelectChanged = function () {
+      document.getElementById("prod-custom-image-data").value = "";
+      updateAdminProductModalPreview();
+    };
+
+    window.handleAdminProductPhotoInput = async function (event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      try {
+        const dataUri = await compressAdminProductPhoto(file);
+        document.getElementById("prod-custom-image-data").value = dataUri;
+        updateAdminProductModalPreview();
+        showToast("📸 Foto propia cargada");
+      } catch (err) {
+        showToast("⚠️ No se pudo cargar la foto: " + (err?.message || ""));
+      } finally {
+        event.target.value = "";
+      }
+    };
+
+    window.clearCustomProductPhoto = function () {
+      document.getElementById("prod-custom-image-data").value = "";
+      updateAdminProductModalPreview();
+    };
+
     window.openProductModal = function (productId = null) {
       const prod = productId ? productsList.find((p) => p.id === productId) : null;
       const inv = prod ? inventoryRows.find((r) => r.id === prod.id) : null;
+      const rawImg = String(prod?.image_key || "pepperoni").trim();
+      const isCustomImg = /^(data:image\/|https?:\/\/)/i.test(rawImg);
       document.getElementById("product-modal-title").textContent = prod ? `Editar: ${prod.name}` : "Nuevo Sabor de Pizza";
       document.getElementById("prod-edit-id").value = prod?.id || "";
       document.getElementById("prod-name").value = prod?.name || "";
       document.getElementById("prod-desc").value = prod?.description || "";
       document.getElementById("prod-price").value = Number(prod?.price_pyg || 50000);
       document.getElementById("prod-stock").value = Number(inv?.stock ?? 20);
-      document.getElementById("prod-image-key").value = prod?.image_key || "pepperoni";
+      document.getElementById("prod-custom-image-data").value = isCustomImg ? rawImg : "";
+      document.getElementById("prod-image-key").value = (!isCustomImg && PIZZA_IMG_MAP[rawImg]) ? rawImg : "pepperoni";
       document.getElementById("prod-active").checked = prod ? prod.active !== false : true;
+      updateAdminProductModalPreview();
       document.getElementById("product-modal").classList.add("open");
     };
 
@@ -1873,11 +2035,14 @@
 
     window.saveProductModal = async function () {
       const existingId = document.getElementById("prod-edit-id").value.trim();
+      const existingProd = existingId ? productsList.find((p) => p.id === existingId) : null;
       const name = document.getElementById("prod-name").value.trim();
       const description = document.getElementById("prod-desc").value.trim();
       const price = Math.max(0, parseInt(document.getElementById("prod-price").value || "50000", 10));
       const stock = Math.max(0, parseInt(document.getElementById("prod-stock").value || "20", 10));
-      const imageKey = document.getElementById("prod-image-key").value || "pepperoni";
+      const customImageData = document.getElementById("prod-custom-image-data").value.trim();
+      const presetKey = document.getElementById("prod-image-key").value || "pepperoni";
+      const imageKey = customImageData || presetKey;
       const active = Boolean(document.getElementById("prod-active").checked);
       if (name.length < 2) {
         alert("Ingresá el nombre del sabor.");
@@ -1885,9 +2050,30 @@
       }
       const id = existingId || name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || randomId("prod_");
       const nowMs = Date.now();
+      const sortOrder = Number(existingProd?.sort_order ?? (productsList.length + 1));
+      const createdAtMs = Number(existingProd?.created_at_ms ?? nowMs);
       if (!supabaseCfg) {
-        showToast("Conectá Supabase para guardar productos globalmente");
+        const nextProd = {
+          id,
+          name,
+          description,
+          price_pyg: price,
+          active,
+          image_key: imageKey,
+          sort_order: sortOrder,
+          created_at_ms: createdAtMs,
+          updated_at_ms: nowMs
+        };
+        const idx = productsList.findIndex((p) => p.id === id);
+        if (idx >= 0) productsList[idx] = nextProd;
+        else productsList.push(nextProd);
+        const invIdx = inventoryRows.findIndex((r) => r.id === id);
+        const nextInv = { id, product_name: name, stock, low_stock_threshold: 5, updated_by: "admin_web", updated_at_ms: nowMs };
+        if (invIdx >= 0) inventoryRows[invIdx] = nextInv;
+        else inventoryRows.push(nextInv);
+        renderInventoryTab();
         window.closeProductModal();
+        showToast(`✅ Producto "${name}" guardado localmente`);
         return;
       }
       try {
@@ -1901,8 +2087,8 @@
             price_pyg: price,
             active,
             image_key: imageKey,
-            sort_order: productsList.length + 1,
-            created_at_ms: nowMs,
+            sort_order: sortOrder,
+            created_at_ms: createdAtMs,
             updated_at_ms: nowMs
           })
         });
@@ -1924,6 +2110,34 @@
       } catch (err) {
         recordSystemLog("ERROR", "Admin (Menú)", `Error guardando producto ${name}`, err, "products / inventory");
         alert("No se pudo guardar el producto: " + (err?.message || err));
+      }
+    };
+
+    window.toggleProductVisibility = async function (productId) {
+      const prod = productsList.find((p) => p.id === productId);
+      if (!prod) return;
+      const nextActive = prod.active === false;
+      const name = prod.name || productId;
+      if (!supabaseCfg) {
+        prod.active = nextActive;
+        renderInventoryTab();
+        showToast(nextActive ? `👁️ ${name}: Visible en tienda` : `🙈 ${name}: Oculto de la tienda`);
+        return;
+      }
+      try {
+        await sbFetch(`products?id=eq.${encodeURIComponent(productId)}`, {
+          method: "PATCH",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({
+            active: nextActive,
+            updated_at_ms: Date.now()
+          })
+        });
+        await refreshNow();
+        showToast(nextActive ? `👁️ ${name}: Visible en tienda` : `🙈 ${name}: Oculto de la tienda`);
+      } catch (err) {
+        recordSystemLog("ERROR", "Admin (Menú)", `No se pudo cambiar visibilidad de ${name}`, err, "products");
+        alert("No se pudo cambiar la visibilidad: " + (err?.message || err));
       }
     };
 
@@ -2095,13 +2309,12 @@
       if (!supabaseCfg) {
         allOrders = readLocalFallbackOrders();
         deliveryMessagesByOrder = readLocalDeliveryMessagesMap();
-        productsList = [
-          { id: "pepperoni", name: "Pepperoni", description: "Salsa San Marzano, mozzarella y pepperoni artesanal.", price_pyg: 50000, active: true, image_key: "pepperoni" },
-          { id: "mozzarella", name: "Mozzarella", description: "Doble mozzarella cremosa y albahaca fresca.", price_pyg: 50000, active: true, image_key: "mozzarella" },
-          { id: "four_cheeses", name: "Cuatro quesos", description: "Mozzarella, gorgonzola, parmesano y provolone.", price_pyg: 50000, active: true, image_key: "four_cheeses" },
-          { id: "chicken_catupiry", name: "Pollo Catupiri", description: "Pollo desmenuzado y queso cremoso Catupiry.", price_pyg: 50000, active: true, image_key: "chicken_catupiry" }
-        ];
-        inventoryRows = productsList.map((p) => ({ id: p.id, product_name: p.name, stock: 20, low_stock_threshold: 5 }));
+        if (productsList.length === 0) {
+          productsList = DEFAULT_ADMIN_PRODUCTS.map((p) => ({ ...p }));
+        }
+        if (inventoryRows.length === 0) {
+          inventoryRows = productsList.map((p) => ({ id: p.id, product_name: p.name, stock: 20, low_stock_threshold: 5 }));
+        }
         banner.style.background = "#FFF8EA";
         banner.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
           <span><strong>🟡 Modo local:</strong> Conectá Supabase en la pestaña <strong>⚙️ Ajustes</strong> para ver pedidos globales.</span>
@@ -2112,7 +2325,7 @@
       }
 
       try {
-        const [ordersData, invData, productsData, paymentsData, statusData, settingsData, messagesData] = await Promise.all([
+        let [ordersData, invData, productsData, paymentsData, statusData, settingsData, messagesData] = await Promise.all([
           sbFetch("orders?select=*&order=created_at_ms.desc&limit=100"),
           sbFetch("inventory?select=*"),
           sbFetch("products?select=*&order=sort_order.asc"),
@@ -2121,6 +2334,45 @@
           sbFetch("business_settings?id=eq.default&select=*&limit=1").catch(() => []),
           sbFetch("delivery_messages?select=*&order=created_at_ms.asc&limit=200").catch(() => [])
         ]);
+
+        const SEED_FLAG = "pc_seeded_9flavors_v1";
+        if (!localStorage.getItem(SEED_FLAG) && Array.isArray(productsData)) {
+          const existingIds = new Set(productsData.map((p) => p.id));
+          const missingProds = DEFAULT_ADMIN_PRODUCTS.filter((p) => !existingIds.has(p.id));
+          if (missingProds.length > 0) {
+            const nowMs = Date.now();
+            await sbFetch("products?on_conflict=id", {
+              method: "POST",
+              headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+              body: JSON.stringify(missingProds.map((p) => ({ ...p, created_at_ms: nowMs, updated_at_ms: nowMs })))
+            }).catch(() => {});
+            const existingInvIds = new Set((invData || []).map((r) => r.id));
+            const missingInv = missingProds
+              .filter((p) => !existingInvIds.has(p.id))
+              .map((p) => ({
+                id: p.id,
+                product_name: p.name,
+                stock: 20,
+                low_stock_threshold: 5,
+                updated_by: "system",
+                updated_at_ms: nowMs
+              }));
+            if (missingInv.length > 0) {
+              await sbFetch("inventory?on_conflict=id", {
+                method: "POST",
+                headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+                body: JSON.stringify(missingInv)
+              }).catch(() => {});
+            }
+            const [refetchedProds, refetchedInv] = await Promise.all([
+              sbFetch("products?select=*&order=sort_order.asc").catch(() => productsData),
+              sbFetch("inventory?select=*").catch(() => invData)
+            ]);
+            productsData = refetchedProds;
+            invData = refetchedInv;
+          }
+          localStorage.setItem(SEED_FLAG, "1");
+        }
         const paymentsByOrderId = new Map((paymentsData || []).map((p) => [p.order_id, p]));
         const statusByOrderId = new Map((statusData || []).map((s) => [s.id, s]));
         const nextMsgMap = new Map();
@@ -2870,23 +3122,29 @@
         const inv = invById.get(p.id);
         const stock = Number(inv?.stock ?? 20);
         const low = stock <= Number(inv?.low_stock_threshold ?? 5);
-        const img = PIZZA_IMG_MAP[p.image_key || p.id] || "./img_hero_pizzeria.jpg";
-        return `<article class="card" style="margin-bottom:0">
-          <div style="display:flex;gap:12px;align-items:center">
-            <img src="${esc(img)}" alt="${esc(p.name)}" style="width:64px;height:64px;border-radius:12px;object-fit:cover;flex-shrink:0" />
+        const isVisible = p.active !== false;
+        const img = resolveAdminProductImage(p);
+        return `<article class="card" style="margin-bottom:0;opacity:${isVisible ? "1" : "0.78"}">
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <img src="${esc(img)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src='./img_hero_pizzeria.jpg';" style="width:68px;height:68px;border-radius:12px;object-fit:cover;flex-shrink:0;background:#171411" />
             <div style="flex:1;min-width:0">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
                 <strong style="font-size:16px">${esc(p.name)}</strong>
                 <span class="badge ${low ? "badge-cancelled" : "badge-confirmed"}">${stock} u.</span>
               </div>
-              <div style="font-size:13px;color:var(--primary);font-weight:700">${fmt(p.price_pyg)} · ${p.active === false ? "Oculto" : "Activo"}</div>
+              <div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${esc(p.description || "Sin descripción")}</div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
+                <span style="font-size:13px;color:var(--primary);font-weight:700">${fmt(p.price_pyg)}</span>
+                <span class="badge ${isVisible ? "badge-confirmed" : "badge-pending"}" style="font-size:11px;padding:3px 8px">${isVisible ? "👁️ Visible" : "🙈 Oculto"}</span>
+              </div>
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-            <button class="btn btn-outline btn-sm" style="flex:1" onclick="adjustStock('${esc(p.id)}', -1)">−1</button>
-            <button class="btn btn-outline btn-sm" style="flex:1" onclick="adjustStock('${esc(p.id)}', 1)">+1</button>
-            <button class="btn btn-gold btn-sm" style="flex:1" onclick="adjustStock('${esc(p.id)}', 10)">+10</button>
-            <button class="btn btn-outline btn-sm" onclick="openProductModal('${esc(p.id)}')">✏️ Editar</button>
+            <button class="btn ${isVisible ? "btn-outline" : "btn-confirm"} btn-sm" style="flex:1.4;min-width:120px" onclick="toggleProductVisibility('${esc(p.id)}')">${isVisible ? "🙈 Ocultar" : "👁️ Mostrar"}</button>
+            <button class="btn btn-outline btn-sm" style="flex:0.8" onclick="adjustStock('${esc(p.id)}', -1)">−1</button>
+            <button class="btn btn-outline btn-sm" style="flex:0.8" onclick="adjustStock('${esc(p.id)}', 1)">+1</button>
+            <button class="btn btn-gold btn-sm" style="flex:0.9" onclick="adjustStock('${esc(p.id)}', 10)">+10</button>
+            <button class="btn btn-outline btn-sm" style="flex:1" onclick="openProductModal('${esc(p.id)}')">✏️ Editar</button>
           </div>
         </article>`;
       }).join("");

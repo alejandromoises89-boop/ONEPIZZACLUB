@@ -232,7 +232,12 @@ values
   ('pepperoni', 'Pepperoni', 'Salsa de tomate San Marzano, mozzarella fior di latte y pepperoni artesanal crocante.', 50000, true, 'pepperoni', 1, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
   ('mozzarella', 'Mozzarella', 'Clásica italiana con doble mozzarella cremosa, tomate natural, albahaca fresca y oliva.', 50000, true, 'mozzarella', 2, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
   ('four_cheeses', 'Cuatro quesos', 'Mozzarella, gorgonzola, parmesano estacionado y provolone con pimienta negra.', 50000, true, 'four_cheeses', 3, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
-  ('chicken_catupiry', 'Pollo Catupiri', 'Pollo desmenuzado sazonado, queso cremoso Catupiry original, mozzarella y orégano.', 50000, true, 'chicken_catupiry', 4, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000)
+  ('chicken_catupiry', 'Pollo Catupiri', 'Pollo desmenuzado sazonado, queso cremoso Catupiry original, mozzarella y orégano.', 50000, true, 'chicken_catupiry', 4, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('ham_cheese', 'Jamón y queso', 'Jamón cocido artesanal en láminas, abundante mozzarella fundida y aceitunas verdes.', 50000, true, 'ham_cheese', 5, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('calabresa', 'Calabresa', 'Longaniza calabresa ahumada en rodajas, cebolla morada suave y mozzarella gratinada.', 50000, true, 'calabresa', 6, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('napolitana', 'Napolitana', 'Rodajas de tomate fresco, ajo asado, parmesano rallado, albahaca y mozzarella.', 50000, true, 'napolitana', 7, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('fugazzeta', 'Fugazzeta', 'Cebolla blanca caramelizada al horno de piedra, abundante mozzarella y orégano.', 50000, true, 'fugazzeta', 8, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('vegetariana', 'Vegetariana Especial', 'Morrón asado, champiñones, tomates cherry, aceitunas negras y rúcula fresca.', 50000, true, 'vegetariana', 9, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000)
 on conflict (id) do nothing;
 
 insert into public.inventory (id, product_name, stock, low_stock_threshold, updated_by, updated_at_ms)
@@ -240,7 +245,12 @@ values
   ('pepperoni', 'Pepperoni', 20, 5, 'system', extract(epoch from now())::bigint * 1000),
   ('mozzarella', 'Mozzarella', 20, 5, 'system', extract(epoch from now())::bigint * 1000),
   ('four_cheeses', 'Cuatro quesos', 20, 5, 'system', extract(epoch from now())::bigint * 1000),
-  ('chicken_catupiry', 'Pollo Catupiri', 20, 5, 'system', extract(epoch from now())::bigint * 1000)
+  ('chicken_catupiry', 'Pollo Catupiri', 20, 5, 'system', extract(epoch from now())::bigint * 1000),
+  ('ham_cheese', 'Jamón y queso', 20, 5, 'system', extract(epoch from now())::bigint * 1000),
+  ('calabresa', 'Calabresa', 20, 5, 'system', extract(epoch from now())::bigint * 1000),
+  ('napolitana', 'Napolitana', 20, 5, 'system', extract(epoch from now())::bigint * 1000),
+  ('fugazzeta', 'Fugazzeta', 20, 5, 'system', extract(epoch from now())::bigint * 1000),
+  ('vegetariana', 'Vegetariana Especial', 20, 5, 'system', extract(epoch from now())::bigint * 1000)
 on conflict (id) do nothing;
 
 insert into public.business_settings (

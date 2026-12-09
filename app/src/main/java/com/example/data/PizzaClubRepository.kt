@@ -34,24 +34,28 @@ class PizzaClubRepository(
 
     private suspend fun ensureLocalSeeded() {
         val now = System.currentTimeMillis()
-        if (dao.getProductsCount().isEmpty()) {
-            dao.upsertProducts(
-                DefaultCatalogDefaults.defaultProducts.map {
-                    ProductEntity(
-                        id = it.id,
-                        name = it.name,
-                        description = it.description,
-                        pricePyg = it.pricePyg,
-                        active = it.active,
-                        imageKey = it.imageKey,
-                        sortOrder = it.sortOrder,
-                        createdAtMillis = now,
-                        updatedAtMillis = now
-                    )
-                }
-            )
-            dao.upsertInventory(
-                DefaultCatalogDefaults.defaultInventory.map {
+        val existingProducts = dao.getProductsCount()
+        val existingIds = existingProducts.map { it.id }.toSet()
+        val missingProducts = DefaultCatalogDefaults.defaultProducts
+            .filter { it.id !in existingIds }
+            .map {
+                ProductEntity(
+                    id = it.id,
+                    name = it.name,
+                    description = it.description,
+                    pricePyg = it.pricePyg,
+                    active = it.active,
+                    imageKey = it.imageKey,
+                    sortOrder = it.sortOrder,
+                    createdAtMillis = now,
+                    updatedAtMillis = now
+                )
+            }
+        if (missingProducts.isNotEmpty()) {
+            dao.upsertProducts(missingProducts)
+            val missingInv = DefaultCatalogDefaults.defaultInventory
+                .filter { it.id !in existingIds }
+                .map {
                     InventoryEntity(
                         id = it.id,
                         productName = it.productName,
@@ -61,7 +65,9 @@ class PizzaClubRepository(
                         updatedAtMillis = now
                     )
                 }
-            )
+            if (missingInv.isNotEmpty()) {
+                dao.upsertInventory(missingInv)
+            }
         }
         if (dao.getSettingsOnce() == null) {
             val s = DefaultCatalogDefaults.defaultSettings
@@ -661,13 +667,64 @@ class PizzaClubRepository(
         return try {
             ensureLocalSeeded()
             if (cloudClient.isConfigured()) {
+                val now = System.currentTimeMillis()
                 val remoteProducts = cloudClient.fetchProducts()
-                if (remoteProducts.isNotEmpty()) {
-                    dao.upsertProducts(remoteProducts)
+                val remoteIds = remoteProducts.map { it.id }.toSet()
+                val missingRemoteProducts = DefaultCatalogDefaults.defaultProducts
+                    .filter { it.id !in remoteIds }
+                    .map {
+                        ProductEntity(
+                            id = it.id,
+                            name = it.name,
+                            description = it.description,
+                            pricePyg = it.pricePyg,
+                            active = it.active,
+                            imageKey = it.imageKey,
+                            sortOrder = it.sortOrder,
+                            createdAtMillis = now,
+                            updatedAtMillis = now
+                        )
+                    }
+                if (missingRemoteProducts.isNotEmpty()) {
+                    runCatching {
+                        cloudClient.insertProductsIgnoreDuplicates(missingRemoteProducts)
+                    }
                 }
+                val mergedRemoteProducts = if (missingRemoteProducts.isNotEmpty()) {
+                    runCatching { cloudClient.fetchProducts() }.getOrDefault(remoteProducts)
+                } else {
+                    remoteProducts
+                }
+                if (mergedRemoteProducts.isNotEmpty()) {
+                    dao.upsertProducts(mergedRemoteProducts)
+                }
+
                 val remoteInv = cloudClient.fetchInventory()
-                if (remoteInv.isNotEmpty()) {
-                    dao.upsertInventory(remoteInv)
+                val remoteInvIds = remoteInv.map { it.id }.toSet()
+                val missingRemoteInv = DefaultCatalogDefaults.defaultInventory
+                    .filter { it.id !in remoteInvIds }
+                    .map {
+                        InventoryEntity(
+                            id = it.id,
+                            productName = it.productName,
+                            stock = it.stock,
+                            lowStockThreshold = it.lowStockThreshold,
+                            updatedBy = "system",
+                            updatedAtMillis = now
+                        )
+                    }
+                if (missingRemoteInv.isNotEmpty()) {
+                    runCatching {
+                        cloudClient.insertInventoryIgnoreDuplicates(missingRemoteInv)
+                    }
+                }
+                val mergedRemoteInv = if (missingRemoteInv.isNotEmpty()) {
+                    runCatching { cloudClient.fetchInventory() }.getOrDefault(remoteInv)
+                } else {
+                    remoteInv
+                }
+                if (mergedRemoteInv.isNotEmpty()) {
+                    dao.upsertInventory(mergedRemoteInv)
                 }
                 cloudClient.fetchBusinessSettings()?.let { dao.upsertSettings(it) }
             }
@@ -998,6 +1055,11 @@ class PizzaClubRepository(
             require(name.trim().length in 1..80) { "Nombre de pizza inválido." }
             require(pricePyg in 1..10_000_000) { "Precio debe ser mayor a 0 Gs." }
             val now = System.currentTimeMillis()
+            val existingCreated = if (isNew) {
+                now
+            } else {
+                dao.getProductsCount().firstOrNull { it.id == productId }?.createdAtMillis ?: now
+            }
 
             val product = ProductEntity(
                 id = productId,
@@ -1007,7 +1069,7 @@ class PizzaClubRepository(
                 active = active,
                 imageKey = imageKey,
                 sortOrder = sortOrder,
-                createdAtMillis = now,
+                createdAtMillis = existingCreated,
                 updatedAtMillis = now
             )
             dao.upsertProduct(product)

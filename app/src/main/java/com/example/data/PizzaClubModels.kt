@@ -283,6 +283,20 @@ object DefaultCatalogDefaults {
         pwaInstallUrl = "https://github.com"
     )
 
+    data class PizzaPhotoPreset(val key: String, val label: String)
+
+    val presetPizzaPhotos = listOf(
+        PizzaPhotoPreset("pepperoni", "Pepperoni"),
+        PizzaPhotoPreset("mozzarella", "Mozzarella"),
+        PizzaPhotoPreset("four_cheeses", "Cuatro quesos"),
+        PizzaPhotoPreset("chicken_catupiry", "Pollo Catupiri"),
+        PizzaPhotoPreset("ham_cheese", "Jamón y queso"),
+        PizzaPhotoPreset("calabresa", "Calabresa"),
+        PizzaPhotoPreset("napolitana", "Napolitana"),
+        PizzaPhotoPreset("fugazzeta", "Fugazzeta"),
+        PizzaPhotoPreset("vegetariana", "Vegetariana")
+    )
+
     val defaultProducts = listOf(
         ProductModel(
             id = "pepperoni",
@@ -319,6 +333,51 @@ object DefaultCatalogDefaults {
             active = true,
             imageKey = "chicken_catupiry",
             sortOrder = 4L
+        ),
+        ProductModel(
+            id = "ham_cheese",
+            name = "Jamón y queso",
+            description = "Jamón cocido artesanal, mozzarella fior di latte fundida, salsa San Marzano y morrón asado.",
+            pricePyg = 50_000L,
+            active = true,
+            imageKey = "ham_cheese",
+            sortOrder = 5L
+        ),
+        ProductModel(
+            id = "calabresa",
+            name = "Calabresa",
+            description = "Rodajas de calabresa ahumada, cebolla morada en pluma, mozzarella, aceitunas negras y orégano.",
+            pricePyg = 50_000L,
+            active = true,
+            imageKey = "calabresa",
+            sortOrder = 6L
+        ),
+        ProductModel(
+            id = "napolitana",
+            name = "Napolitana",
+            description = "Mozzarella cremosa, rodajas de tomate fresco, láminas de ajo dorado, albahaca y oliva extra virgen.",
+            pricePyg = 50_000L,
+            active = true,
+            imageKey = "napolitana",
+            sortOrder = 7L
+        ),
+        ProductModel(
+            id = "fugazzeta",
+            name = "Fugazzeta",
+            description = "Abundante mozzarella gratinada, cebollas dulces caramelizadas al horno de piedra y orégano fresco.",
+            pricePyg = 50_000L,
+            active = true,
+            imageKey = "fugazzeta",
+            sortOrder = 8L
+        ),
+        ProductModel(
+            id = "vegetariana",
+            name = "Vegetariana Especial",
+            description = "Pimientos tricolor asados, champiñones salteados, aceitunas negras, tomate cherry, rúcula y mozzarella.",
+            pricePyg = 50_000L,
+            active = true,
+            imageKey = "vegetariana",
+            sortOrder = 9L
         )
     )
 

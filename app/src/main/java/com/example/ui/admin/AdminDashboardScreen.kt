@@ -293,6 +293,7 @@ fun AdminDashboardScreen(
                             inventory = state.inventory,
                             isBusy = isBusy,
                             onAdjustStock = viewModel::adjustStock,
+                            onToggleVisibility = viewModel::toggleProductVisibility,
                             onSaveProduct = viewModel::saveProduct
                         )
                         else -> AdminSettingsAndAuditTab(

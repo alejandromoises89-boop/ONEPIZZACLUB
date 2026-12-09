@@ -10,6 +10,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -78,8 +79,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,6 +93,7 @@ import com.example.data.DeliveryMessageModel
 import com.example.data.FulfillmentType
 import com.example.data.OrderStatus
 import com.example.data.OrderStatusTrackerModel
+import com.example.data.ReceiptImageHelper
 import com.example.data.formatOrderCountdownLabel
 import com.example.data.formatPyg
 import kotlinx.coroutines.delay
@@ -110,12 +115,48 @@ import java.util.Date
 import java.util.Locale
 
 @DrawableRes
-fun pizzaDrawableForKey(imageKey: String): Int = when (imageKey) {
+fun pizzaDrawableForKey(imageKey: String): Int = when (imageKey.trim().lowercase()) {
     "pepperoni" -> R.drawable.img_pizza_pepperoni
     "mozzarella" -> R.drawable.img_pizza_mozzarella
     "four_cheeses" -> R.drawable.img_pizza_four_cheeses
     "chicken_catupiry" -> R.drawable.img_pizza_chicken_catupiry
+    "ham_cheese" -> R.drawable.img_pizza_ham_cheese
+    "calabresa" -> R.drawable.img_pizza_calabresa
+    "napolitana" -> R.drawable.img_pizza_napolitana
+    "fugazzeta" -> R.drawable.img_pizza_fugazzeta
+    "vegetariana" -> R.drawable.img_pizza_vegetariana
     else -> R.drawable.img_hero_pizzeria
+}
+
+@Composable
+fun PizzaProductImage(
+    imageKey: String,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    contentScale: ContentScale = ContentScale.Crop
+) {
+    val customBitmap = remember(imageKey) {
+        if (imageKey.startsWith("data:image/", ignoreCase = true)) {
+            ReceiptImageHelper.decodeReceiptImageBitmap(imageKey)?.asImageBitmap()
+        } else {
+            null
+        }
+    }
+    if (customBitmap != null) {
+        Image(
+            bitmap = customBitmap,
+            contentDescription = contentDescription,
+            contentScale = contentScale,
+            modifier = modifier
+        )
+    } else {
+        Image(
+            painter = painterResource(id = pizzaDrawableForKey(imageKey)),
+            contentDescription = contentDescription,
+            contentScale = contentScale,
+            modifier = modifier
+        )
+    }
 }
 
 @Composable
