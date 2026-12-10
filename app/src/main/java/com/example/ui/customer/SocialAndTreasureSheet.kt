@@ -70,6 +70,7 @@ import com.example.ui.components.QrBoxScannerView
 import com.example.ui.components.QrCodeCard
 import com.example.ui.components.SocialSection
 import com.example.ui.components.WhatsAppLogoIcon
+import com.example.ui.components.highlightGratisText
 import com.example.ui.theme.CheeseContainer
 import com.example.ui.theme.CheeseSecondary
 import com.example.ui.theme.EspressoDark
@@ -207,7 +208,7 @@ private fun GoogleReviewQrExperience(
             }
 
             Text(
-                text = "Dentro de cada pizza hay un QR que abre directo en Google para valorarnos y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).",
+                text = highlightGratisText("Dentro de cada pizza te invitamos a usar nuestro QR de Google para compartir tu opinión y así ir sumando cupones: comprando 10, una GRATIS."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.92f)
             )
@@ -337,7 +338,7 @@ private fun GoogleReviewQrExperience(
                                 onClick = {
                                     val waMsg = "⭐ *VALORACIÓN EN GOOGLE (${gRes.stars}★) — OnePizza Club*\n" +
                                         "🎟️ Cupón: *${gRes.couponCode}*\n" +
-                                        "🎁 Acumulando para cada 10 pizzas = 1 GRATIS (sujeta a la compra de una pizza más)."
+                                        "🎁 Acumulando cupones: comprando 10, una *GRATIS*."
                                     val url = "https://wa.me/${settings.whatsappNumber}?text=${URLEncoder.encode(waMsg, "UTF-8")}"
                                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                                 },
@@ -444,7 +445,7 @@ private fun SocialAndQrHub(settings: BusinessSettingsModel) {
                     Text("QR Valoración Google", style = MaterialTheme.typography.titleMedium, color = OnCheeseContainer)
                 }
                 Text(
-                    text = "Abre directo en Google para valorarnos y acumular cupones (cada 10 pizzas = 1 GRATIS sujeta a comprar +1).",
+                    text = highlightGratisText("Te invitamos a dejarnos tu opinión en Google y sumar cupones: comprando 10, una GRATIS."),
                     style = MaterialTheme.typography.bodySmall,
                     color = OnCheeseContainer
                 )
@@ -498,7 +499,7 @@ private fun SocialAndQrHub(settings: BusinessSettingsModel) {
             }
             OutlinedButton(
                 onClick = {
-                    val shareText = "🍕 ¡Pedí en ${settings.brandName} (${settings.deliveryCity})! $shareUrl · Cada 10 pizzas = 1 GRATIS (comprando +1)."
+                    val shareText = "🍕 ¡Pedí en ${settings.brandName} (${settings.deliveryCity})! $shareUrl · Comprando 10, una GRATIS."
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_SUBJECT, "${settings.brandName} App")

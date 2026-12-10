@@ -585,7 +585,7 @@ fun buildWhatsAppOrderMessage(
         appendLine()
         appendLine("✨ *¡Muchas gracias por tu preferencia!*")
         appendLine("Seguinos en Instagram: @Pizza.Club1")
-        append("🎁 *P.D.:* Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).")
+        append("🎁 *P.D.:* Dentro de cada pizza te invitamos a usar el QR de Google para contarnos tu experiencia y seguir sumando cupones: comprando 10, una *GRATIS*.")
     }
 }
 
@@ -599,7 +599,7 @@ fun buildAdminCustomerThankYouMessage(
         appendLine("Hola ${order.customerName}, confirmamos tu pago para el pedido *${order.orderNumber}* (${formatPyg(order.totalAmountPyg)}) $paymentPhrase.")
         appendLine()
         appendLine("¡Muchas gracias por tu preferencia!")
-        append("🎁 *P.D.:* Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).")
+        append("🎁 *P.D.:* Dentro de cada pizza te invitamos a usar el QR de Google para contarnos tu experiencia y seguir sumando cupones: comprando 10, una *GRATIS*.")
     }
 }
 
@@ -698,9 +698,9 @@ object GoogleReviewRewardHelper {
     }
 
     fun rewardDescriptionForStars(stars: Int): String = if (stars >= 5) {
-        "+1 Punto Pizza Club (cada 10 pizzas = 1 GRATIS comprando +1)"
+        "+1 Punto Pizza Club (te invitamos a seguir sumando: comprando 10, una GRATIS)"
     } else {
-        "+1 Punto Pizza Club (cada 10 pizzas = 1 GRATIS comprando +1)"
+        "+1 Punto Pizza Club (te invitamos a seguir sumando: comprando 10, una GRATIS)"
     }
 }
 

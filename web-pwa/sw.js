@@ -60,7 +60,7 @@ const STATUS_ALERT_COPY = {
   },
   COMPLETED: {
     titlePrefix: "🍕 ¡Pedido entregado!",
-    body: "¡Gracias por elegir OnePizza Club! Escaneá el QR de tu caja para valorarnos en Google y acumular cupones (cada 10 pizzas, 1 GRATIS comprando +1)."
+    body: "¡Gracias por elegir OnePizza Club! Te invitamos a dejarnos tu valoración en Google con el QR de tu caja para sumar cupones: comprando 10, una GRATIS."
   },
   CANCELLED: {
     titlePrefix: "✕ Pedido cancelado",

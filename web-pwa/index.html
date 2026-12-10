@@ -42,7 +42,7 @@
     "name": "OnePizza Club",
     "url": "https://gen-lang-client-0684931110.web.app/",
     "image": "https://gen-lang-client-0684931110.web.app/img_hero_pizzeria.jpg",
-    "description": "Pizzería artesanal de masa madre en Ciudad del Este, Alto Paraná, Paraguay. Pedidos online sin registro, listas para comer o para hornear en casa. Cada 10 pizzas acumuladas, 1 pizza gratis comprando +1.",
+    "description": "Pizzería artesanal de masa madre en Ciudad del Este, Alto Paraná, Paraguay. Pedidos online sin registro, listas para comer o para hornear en casa. Comprando 10 pizzas llevás una GRATIS.",
     "telephone": "+59593551936",
     "servesCuisine": "Pizza artesanal",
     "priceRange": "Gs. 40.000 - Gs. 50.000",
@@ -211,6 +211,15 @@
       padding: 14px 16px;
       margin-bottom: 14px;
       display: none;
+    }
+    .gratis-highlight {
+      display: inline-block;
+      background: #FFE08A;
+      color: #A62116;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
     }
     h1 { margin: 0 0 2px; font-size: 29px; letter-spacing: -0.5px; line-height: 1.1; }
     .sub { margin: 0; opacity: 0.92; font-size: 13.5px; line-height: 1.4; }
@@ -788,13 +797,13 @@
         </div>
       </div>
 
-      <!-- Premio 10+1 (1 Pizza GRATIS comprando +1) -->
+      <!-- Premio 10+1 (Comprando 10, una GRATIS) -->
       <div id="checkout-loyalty-box" class="card" style="display:none;background:#FFF8EA;border:1.5px solid var(--gold);padding:12px;margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
           <div>
             <strong id="checkout-loyalty-title" style="font-size:14px;color:#473004">🎁 Premio 10+1 disponible</strong>
             <div style="font-size:12px;color:#6E4D12;margin-top:2px;line-height:1.4">
-              Cada 10 pizzas acumuladas ganás <strong>1 pizza GRATIS</strong> (condición: llevar al menos +1 pizza pagada en este pedido).
+              Comprando 10 ya ganaste una pizza <span class="gratis-highlight">GRATIS</span> para disfrutar en este pedido.
             </div>
           </div>
           <label style="display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:13px;color:var(--wa);cursor:pointer;white-space:nowrap">
@@ -803,7 +812,7 @@
           </label>
         </div>
         <div id="checkout-free-flavor-wrap" style="display:none;margin-top:10px">
-          <label for="checkout-free-pizza-flavor" class="field-label" style="margin-top:0">Elegí el sabor de tu pizza GRATIS (Gs. 0)</label>
+          <label for="checkout-free-pizza-flavor" class="field-label" style="margin-top:0">Elegí el sabor de tu pizza <span class="gratis-highlight">GRATIS</span> (Gs. 0)</label>
           <select class="field" id="checkout-free-pizza-flavor" onchange="updateCheckoutPreview()" style="margin-bottom:0"></select>
         </div>
       </div>
@@ -900,8 +909,8 @@
         <h3 style="margin:0">⭐ Valoración en Google y Cupón 10+1</h3>
         <button class="qty-btn" onclick="closeSurpriseModal()">✕</button>
       </div>
-      <p style="font-size:14px;color:var(--muted);margin-top:0;line-height:1.45">
-        Dentro de cada pizza hay un <strong>único QR</strong> que abre directo en Google para valorarnos y acumular cupones: cada 10 pizzas llevás <strong>1 GRATIS</strong> (sujeta a la compra de una pizza más).
+      <p style="font-size:14px;color:var(--muted);margin-top:0;line-height:1.5">
+        Dentro de cada pizza te invitamos a usar nuestro <strong>QR de Google</strong> para compartir tu opinión y así ir sumando cupones: comprando 10, una <span class="gratis-highlight">GRATIS</span>.
       </p>
 
       <!-- Direct Google Review + 10+1 Coupon Card -->
@@ -1581,7 +1590,7 @@
       const orders = loadOrders();
       const redeemedCoupon = consumeLoyaltyTenPoints(orders);
       if (!redeemedCoupon) {
-        showToast("Necesitás al menos 10 puntos para canjear tu pizza GRATIS (comprando +1).");
+        showToast("Necesitás al menos 10 puntos para disfrutar tu pizza GRATIS.");
         return;
       }
 
@@ -1591,7 +1600,7 @@
       showToast(`🎉 ¡Premio 10+1 canjeado! Cupón ${redeemedCoupon.code} copiado.`);
 
       const latestCustomer = orders.find((o) => o.customerName)?.customerName || "";
-      const waText = `🎁 *PIZZA CLUB POINTS — PREMIO 10+1*\n${latestCustomer ? `Cliente: ${latestCustomer}\n` : ""}Completé 10 puntos y quiero mi 1 Pizza GRATIS (comprando +1 pizza en el pedido).\n🎟️ Cupón único: *${redeemedCoupon.code}*`;
+      const waText = `🎁 *ONEPIZZA CLUB POINTS — PREMIO 10+1*\n${latestCustomer ? `Cliente: ${latestCustomer}\n` : ""}Completé 10 puntos y quiero disfrutar mi pizza *GRATIS* (comprando 10, una *GRATIS*).\n🎟️ Cupón único: *${redeemedCoupon.code}*`;
       const waUrl = `https://wa.me/${encodeURIComponent(BUSINESS_SETTINGS.whatsappNumber || "59593551936")}?text=${encodeURIComponent(waText)}`;
       window.open(waUrl, "_blank", "noopener");
     };
@@ -2075,7 +2084,7 @@
       const feeSummaryLine = deliveryFee > 0 ? `\nSubtotal (pizzas): ${fmt(subtotalPyg)}\nCosto de delivery: ${fmt(deliveryFee)}` : "";
       const meta = STATUS_META[order.status] || STATUS_META.PENDING_PAYMENT;
       const brandUpper = (BUSINESS_SETTINGS.brandName || "OnePizza Club").trim().toUpperCase();
-      return `*${brandUpper} - ${order.orderNumber}*\nEstado: ${meta.label}\nCliente: ${order.customerName} (${order.customerPhone})\n${paymentParts.join(" · ")}\nPreparación: ${order.preparationMode}\n${fulfillmentLine}${notesLine}\n${lines.join("\n")}${feeSummaryLine}\nTotal: ${fmt(order.totalAmountPyg)}\n\n✨ ¡Muchas gracias por tu preferencia!\n🎁 *P.D.:* Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).`;
+      return `*${brandUpper} - ${order.orderNumber}*\nEstado: ${meta.label}\nCliente: ${order.customerName} (${order.customerPhone})\n${paymentParts.join(" · ")}\nPreparación: ${order.preparationMode}\n${fulfillmentLine}${notesLine}\n${lines.join("\n")}${feeSummaryLine}\nTotal: ${fmt(order.totalAmountPyg)}\n\n✨ ¡Muchas gracias por tu preferencia!\n🎁 *P.D.:* Dentro de cada pizza te invitamos a usar el QR de Google para contarnos tu experiencia y seguir sumando cupones: comprando 10, una *GRATIS*.`;
     }
 
     window.switchView = function (view) {
@@ -2201,12 +2210,12 @@
       root.innerHTML = `<div class="loyalty-teaser">
         <div style="flex:1;min-width:190px">
           <strong style="font-size:14px;color:#473004">
-            ${ready ? "🎉 ¡Tenés 1 Pizza GRATIS lista (10+1)!" : `🍕 Club 10+1: ${bal}/10 puntos`}
+            ${ready ? `🎉 ¡Tenés 1 pizza <span class="gratis-highlight">GRATIS</span> lista!` : `🍕 Club 10+1: ${bal}/10 puntos`}
           </strong>
-          <div style="font-size:12px;color:#6E4D12;margin-top:2px;line-height:1.35">
+          <div style="font-size:12px;color:#6E4D12;margin-top:2px;line-height:1.4">
             ${ready
-              ? "Activá tu pizza gratis en el carrito comprando +1 pizza."
-              : "Cada 10 pizzas = 1 GRATIS comprando +1 · Escaneá el QR de tu caja y sumá +1 pt en Google."}
+              ? `Comprando 10 ya ganaste una pizza <span class="gratis-highlight">GRATIS</span> para sumar en tu carrito.`
+              : `Comprando 10, una <span class="gratis-highlight">GRATIS</span> · Te invitamos a dejarnos tu valoración en Google desde el QR de tu caja para ir sumando cupones.`}
           </div>
         </div>
         <button type="button" class="btn gold sm" onclick="openSurpriseModal()">⭐ Valorar Google</button>
@@ -2907,17 +2916,17 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
           <div>
             <strong style="font-size:17px;color:#473004">🍕 OnePizza Club Points (10+1)</strong>
-            <div style="font-size:12px;color:#6E4D12;margin-top:2px">1 pt por pizza pagada · Cada ${goal} pizzas = 1 GRATIS comprando +1</div>
+            <div style="font-size:12px;color:#6E4D12;margin-top:2px">1 pt por cada pizza · Comprando ${goal}, una <span class="gratis-highlight">GRATIS</span></div>
           </div>
           <span id="pizza-club-points-balance" class="points-badge">${balance} ${balance === 1 ? "pto" : "pts"}</span>
         </div>
         <div class="points-bar-track">
           <div class="points-bar-fill" style="width:${progressPct}%"></div>
         </div>
-        <div style="font-size:13px;font-weight:700;color:#473004">
+        <div style="font-size:13px;font-weight:700;color:#473004;line-height:1.45">
           ${hasUnlockedReward
-            ? `🎉 ¡Alcanzaste ${goal} puntos! Ganaste 1 pizza GRATIS (condición: comprando +1 pizza). Podés activarla en el carrito o canjear por WhatsApp.`
-            : `Te faltan ${remaining} ${remaining === 1 ? "pizza" : "pizzas"} para ganar 1 pizza GRATIS (${goal}+1).`}
+            ? `🎉 ¡Alcanzaste ${goal} puntos! Ya tenés una pizza <span class="gratis-highlight">GRATIS</span> lista para disfrutar en tu próximo pedido o por WhatsApp.`
+            : `Te faltan ${remaining} ${remaining === 1 ? "pizza" : "pizzas"} para tu pizza <span class="gratis-highlight">GRATIS</span>. Te invitamos a valorar en Google con el QR de tu caja para seguir sumando cupones.`}
         </div>
         ${pointsData.googleReviewCoupon ? `
           <div style="margin-top:8px;background:var(--wa-soft);color:#124D2B;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:700">
@@ -2928,12 +2937,12 @@
           <div style="margin-top:12px;background:#171411;color:#fff;border-radius:14px;padding:12px">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
               <div>
-                <div style="font-size:11px;opacity:.72;letter-spacing:.4px">CUPÓN ÚNICO 10+1 (1 PIZZA GRATIS)</div>
+                <div style="font-size:11px;opacity:.85;letter-spacing:.3px">Cupón único 10+1 · 1 pizza <span class="gratis-highlight">GRATIS</span></div>
                 <strong id="loyalty-coupon-code" style="font-size:16px;color:var(--gold);letter-spacing:.6px">${escapeHtml(pointsData.activeCoupon.code)}</strong>
               </div>
               <button class="btn outline sm" style="color:var(--gold);border-color:rgba(231,173,72,0.5)" onclick="copyLoyaltyCoupon('${escapeHtml(pointsData.activeCoupon.code)}')">Copiar</button>
             </div>
-            <button id="redeem-loyalty-btn" class="btn wa" style="margin-top:10px" onclick="redeemPizzaClubReward()">🎁 Canjear por WhatsApp (+1 pizza)</button>
+            <button id="redeem-loyalty-btn" class="btn wa" style="margin-top:10px" onclick="redeemPizzaClubReward()">🎁 Canjear por WhatsApp</button>
           </div>
         ` : ""}
         ${redeemedCoupons.length > 0 ? `
@@ -3163,8 +3172,8 @@
           ${(activeOrder.cloudSynced || supabaseCfg) ? `<button id="verify-order-btn" class="btn gold sm" onclick="checkSingleOrderStatus('${escapeHtml(activeOrder.orderId)}', this)">↻ Verificar</button>` : ""}
         </div>
 
-        <div style="background:var(--gold-soft);color:#473004;border:1.5px solid var(--gold);border-radius:14px;padding:12px;margin-top:12px;font-size:13px">
-          <strong>🎁 P.D.:</strong> Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).
+        <div style="background:var(--gold-soft);color:#473004;border:1.5px solid var(--gold);border-radius:14px;padding:12px;margin-top:12px;font-size:13px;line-height:1.45">
+          <strong>🎁 P.D.:</strong> Dentro de cada pizza te invitamos a usar el QR de Google para contarnos tu experiencia y seguir sumando cupones: comprando 10, una <span class="gratis-highlight">GRATIS</span>.
           <div style="margin-top:8px"><button class="btn sm" onclick="openSurpriseModal()">Valorar en Google y Cupón</button></div>
         </div>
       </section>`;
@@ -3228,7 +3237,7 @@
       if (!resBox || !pts.googleReviewCoupon) return;
       resBox.style.display = "block";
       if (outEl) outEl.textContent = pts.googleReviewCoupon;
-      if (ptsMsg) ptsMsg.textContent = "+1 Punto OnePizza Club ya acreditado hacia tu pizza GRATIS (10+1).";
+      if (ptsMsg) ptsMsg.innerHTML = `+1 Punto OnePizza Club ya acreditado hacia tu pizza <span class="gratis-highlight">GRATIS</span>.`;
       if (waBtn) {
         const txt = `⭐ ¡Dejé mi valoración en Google para OnePizza Club!\n🎟️ Cupón Google: *${pts.googleReviewCoupon}* (+1 punto OnePizza Club)`;
         waBtn.href = `https://wa.me/${encodeURIComponent(BUSINESS_SETTINGS.whatsappNumber || "59593551936")}?text=${encodeURIComponent(txt)}`;

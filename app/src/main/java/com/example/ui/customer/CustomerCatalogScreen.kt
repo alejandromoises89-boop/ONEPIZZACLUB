@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -88,6 +89,7 @@ import com.example.data.formatPyg
 import com.example.ui.components.MetricPill
 import com.example.ui.components.PizzaProductImage
 import com.example.ui.components.SocialSection
+import com.example.ui.components.highlightGratisText
 import com.example.ui.theme.CheeseContainer
 import com.example.ui.theme.CheeseSecondary
 import com.example.ui.theme.DangerRed
@@ -249,17 +251,23 @@ fun CustomerCatalogScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = if (loyaltyBalance >= 10) {
-                                                "¡Tenés 1 Pizza GRATIS lista! (10+1)"
+                                                highlightGratisText("¡Tenés 1 pizza GRATIS lista!")
                                             } else {
-                                                "Club 10+1 · $loyaltyBalance / 10 pts"
+                                                AnnotatedString("Club 10+1 · $loyaltyBalance / 10 pts")
                                             },
                                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                             color = OnCheeseContainer
                                         )
                                         Text(
-                                            text = "Cada 10 pizzas = 1 GRATIS al comprar +1 · +1 pt extra con tu reseña Google",
+                                            text = highlightGratisText(
+                                                if (loyaltyBalance >= 10) {
+                                                    "Comprando 10 ya ganaste una pizza GRATIS para disfrutar hoy."
+                                                } else {
+                                                    "Comprando 10, una GRATIS · Te invitamos a valorarnos en Google desde el QR de tu caja para sumar cupones."
+                                                }
+                                            ),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = OnCheeseContainer.copy(alpha = 0.85f)
+                                            color = OnCheeseContainer.copy(alpha = 0.88f)
                                         )
                                     }
                                 }

@@ -102,6 +102,7 @@ import com.example.ui.components.ItauTransferCard
 import com.example.ui.components.LiveDeliveryMotoTrackerCard
 import com.example.ui.components.OrderProgressStepper
 import com.example.ui.components.OrderStatusBadge
+import com.example.ui.components.highlightGratisText
 import com.example.ui.theme.CheeseContainer
 import com.example.ui.theme.CheeseSecondary
 import com.example.ui.theme.EspressoDark
@@ -787,7 +788,7 @@ private fun OrderCelebrationBanner(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = "P.D.: Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).",
+                            text = highlightGratisText("P.D.: Dentro de cada pizza te invitamos a usar el QR de Google para contarnos tu experiencia y seguir sumando cupones: comprando 10, una GRATIS."),
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = OnCheeseContainer
                         )
@@ -1120,9 +1121,9 @@ private fun PizzaClubPointsCard(
                             color = OnCheeseContainer
                         )
                         Text(
-                            text = "Cada 10 pizzas = 1 Pizza GRATIS (compra +1)",
+                            text = highlightGratisText("Comprando 10, una GRATIS"),
                             style = MaterialTheme.typography.bodySmall,
-                            color = OnCheeseContainer.copy(alpha = 0.8f)
+                            color = OnCheeseContainer.copy(alpha = 0.85f)
                         )
                     }
                 }
@@ -1153,11 +1154,13 @@ private fun PizzaClubPointsCard(
             )
 
             Text(
-                text = if (hasUnlockedReward) {
-                    "¡Alcanzaste $goal puntos! Tenés 1 Pizza GRATIS al comprar +1 pizza en el menú o por WhatsApp."
-                } else {
-                    "Te faltan $remaining ${if (remaining == 1) "pizza" else "pizzas"} para llevarte 1 GRATIS (condición: comprar +1 pizza)."
-                },
+                text = highlightGratisText(
+                    if (hasUnlockedReward) {
+                        "¡Alcanzaste $goal puntos! Ya tenés una pizza GRATIS esperándote en tu próximo pedido o por WhatsApp."
+                    } else {
+                        "Te faltan $remaining ${if (remaining == 1) "pizza" else "pizzas"} para disfrutar tu pizza GRATIS. Te invitamos a valorar en Google con el QR de tu caja para ir sumando cupones."
+                    }
+                ),
                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                 color = OnCheeseContainer
             )
@@ -1197,9 +1200,9 @@ private fun PizzaClubPointsCard(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "CUPÓN 10+1 · 1 PIZZA GRATIS (+1 PAGADA)",
+                                    text = highlightGratisText("Cupón 10+1 · 1 pizza GRATIS"),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White.copy(alpha = 0.72f)
+                                    color = Color.White.copy(alpha = 0.8f)
                                 )
                                 Text(
                                     text = couponCode,

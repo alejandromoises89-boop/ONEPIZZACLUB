@@ -84,9 +84,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.DeliveryMessageModel
@@ -1091,3 +1095,33 @@ fun DeliveryChatCard(
         }
     }
 }
+
+fun highlightGratisText(
+    text: String,
+    highlightForeground: Color = DangerRed,
+    highlightBackground: Color = CheeseSecondary
+): AnnotatedString = buildAnnotatedString {
+    val keyword = "GRATIS"
+    var startIndex = 0
+    while (startIndex < text.length) {
+        val matchIndex = text.indexOf(keyword, startIndex = startIndex, ignoreCase = false)
+        if (matchIndex < 0) {
+            append(text.substring(startIndex))
+            break
+        }
+        if (matchIndex > startIndex) {
+            append(text.substring(startIndex, matchIndex))
+        }
+        withStyle(
+            SpanStyle(
+                fontWeight = FontWeight.ExtraBold,
+                color = highlightForeground,
+                background = highlightBackground
+            )
+        ) {
+            append(keyword)
+        }
+        startIndex = matchIndex + keyword.length
+    }
+}
+

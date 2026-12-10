@@ -106,6 +106,7 @@ import com.example.data.buildBoxWebQrUrl
 import com.example.data.formatPyg
 import com.example.ui.components.PizzaProductImage
 import com.example.ui.components.QrCodeCard
+import com.example.ui.components.highlightGratisText
 import com.example.ui.theme.CheeseContainer
 import com.example.ui.theme.CheeseSecondary
 import com.example.ui.theme.DangerRed
@@ -896,7 +897,7 @@ fun AdminSettingsAndAuditTab(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = "Imprimí este único QR en cada caja: abre directo en Google para que nos valoren y acumulen cupones (cada 10 pizzas = 1 GRATIS sujeta a comprar +1).",
+                                text = highlightGratisText("Imprimí este único QR en cada caja: invita a tus clientes a valorarnos en Google y sumar cupones (comprando 10, una GRATIS)."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = OnCheeseContainer
                             )
@@ -931,7 +932,7 @@ fun AdminSettingsAndAuditTab(
                 buildString {
                     appendLine("🍕 ¡Pedí en $activeBrand!")
                     appendLine("Pizzas artesanales en Ciudad del Este en 30 segundos: $activePwaUrl")
-                    appendLine("🎁 P.D.: Dentro de cada pizza hay un QR para valorarnos en Google y acumular cupones: cada 10 pizzas llevás 1 GRATIS (sujeta a la compra de una pizza más).")
+                    appendLine("🎁 P.D.: Dentro de cada pizza te invitamos a usar el QR de Google para contarnos tu experiencia y seguir sumando cupones: comprando 10, una *GRATIS*.")
                     append("Seguinos en Instagram: $activeIg")
                 }
             }

@@ -83,6 +83,7 @@ import com.example.data.LoyaltyProgramState
 import com.example.data.PaymentMethod
 import com.example.data.ReceiptImageHelper
 import com.example.data.formatPyg
+import com.example.ui.components.highlightGratisText
 import com.example.ui.theme.CheeseContainer
 import com.example.ui.theme.CheeseSecondary
 import com.example.ui.theme.EspressoDark
@@ -315,7 +316,7 @@ fun CheckoutScreen(
                                 Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = OnCheeseContainer)
                                 Column {
                                     Text(
-                                        text = "Premio 10+1: ¡1 Pizza GRATIS!",
+                                        text = highlightGratisText("Premio 10+1: ¡1 pizza GRATIS!"),
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                         color = OnCheeseContainer
                                     )
@@ -336,7 +337,7 @@ fun CheckoutScreen(
                             )
                         }
                         Text(
-                            text = "Condición: cada 10 pizzas ganás 1 pizza gratis al comprar al menos +1 pizza pagada.",
+                            text = highlightGratisText("Comprando 10 ya ganaste una pizza GRATIS para disfrutar en este pedido."),
                             style = MaterialTheme.typography.bodySmall,
                             color = OnCheeseContainer
                         )
