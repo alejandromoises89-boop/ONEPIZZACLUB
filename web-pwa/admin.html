@@ -775,7 +775,7 @@
         <section class="card">
           <strong style="display:block;font-size:16px;margin-bottom:4px">⭐ QR Único Imprimible para Cajas (Abre directo en Valoración de Google)</strong>
           <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px">
-            QR único para imprimir en cada caja: invita a tus clientes a compartir su valoración en Google y seguir sumando cupones (comprando 10, una <strong style="background:#FFE08A;color:#A62116;padding:1px 5px;border-radius:4px">GRATIS</strong>).
+            QR único para imprimir en cada caja: invita a tus clientes a compartir su valoración en Google y acumular puntos (sumando la compra de 10 pizzas, una <strong style="background:#FFE08A;color:#A62116;padding:1px 5px;border-radius:4px">GRATIS</strong>).
           </div>
           <div class="qr-preview-box">
             <div id="box-qr-canvas-wrap" style="background:#fff;padding:12px;border-radius:14px;border:1px solid #E8E0D4"></div>
@@ -1675,7 +1675,7 @@
       ctx.fillText("⭐ Valoranos en Google — OnePizza Club", size / 2, size + 24);
       ctx.fillStyle = "#171411";
       ctx.font = "14px sans-serif";
-      ctx.fillText("Comprando 10 pizzas llevás una GRATIS", size / 2, size + 50);
+      ctx.fillText("Sumando la compra de 10 pizzas, una GRATIS", size / 2, size + 50);
       const a = document.createElement("a");
       a.href = canvas.toDataURL("image/png");
       a.download = "pizza-club-google-qr.png";
@@ -3238,7 +3238,7 @@
         ).join("");
 
         const paymentPhrase = PAYMENT_METHOD_WA_PHRASE[order.paymentMethod] || "por Transferencia Bancaria";
-        const waMsg = `🍕 *OnePizza Club — ¡Pago Confirmado!*\nHola ${order.customerName}, confirmamos tu pago para el pedido *${order.orderNumber}* (${fmt(order.totalAmountPyg)}) ${paymentPhrase}.\n\n¡Muchas gracias por tu preferencia!\n🎁 *P.D.:* Dentro de cada pizza te invitamos a usar el QR de Google para contarnos tu experiencia y seguir sumando cupones: comprando 10, una *GRATIS*.`;
+        const waMsg = `🍕 *OnePizza Club — ¡Pago Confirmado!*\nHola ${order.customerName}, confirmamos tu pago para el pedido *${order.orderNumber}* (${fmt(order.totalAmountPyg)}) ${paymentPhrase}.\n\n¡Muchas gracias por tu preferencia!\n🎁 *P.D.:* Dentro de cada pizza te invitamos a usar el QR de Google para contarnos tu experiencia y seguir sumando puntos: sumando la compra de 10 pizzas, una *GRATIS*.`;
         const waUrl = `https://wa.me/${normalizePyPhone(order.customerPhone)}?text=${encodeURIComponent(waMsg)}`;
         const addressText = order.fulfillmentType === "DELIVERY"
           ? `🛵 ${esc(order.neighborhood || "")}, ${esc(order.streetAndNumber || "")}${order.deliveryReference ? " (" + esc(order.deliveryReference) + ")" : ""}`

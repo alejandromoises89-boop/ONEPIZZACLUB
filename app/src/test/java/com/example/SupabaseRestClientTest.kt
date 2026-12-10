@@ -117,7 +117,7 @@ class SupabaseRestClientTest {
         assertTrue(cashMsg.contains("PC-261208-7827"))
         assertTrue(cashMsg.contains("en Efectivo contra entrega"))
         assertTrue(cashMsg.contains("Google"))
-        assertTrue(cashMsg.contains("comprando 10, una *GRATIS*"))
+        assertTrue(cashMsg.contains("sumando la compra de 10 pizzas, una *GRATIS*"))
 
         val transferOrder = cashOrder.copy(paymentMethod = PaymentMethod.BANK_TRANSFER.rawValue)
         val transferMsg = buildAdminCustomerThankYouMessage(transferOrder, BusinessSettingsModel())

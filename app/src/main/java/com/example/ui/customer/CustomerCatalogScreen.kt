@@ -261,9 +261,9 @@ fun CustomerCatalogScreen(
                                         Text(
                                             text = highlightGratisText(
                                                 if (loyaltyBalance >= 10) {
-                                                    "Comprando 10 ya ganaste una pizza GRATIS para disfrutar hoy."
+                                                    "Sumando la compra de 10 pizzas ya ganaste una pizza GRATIS para disfrutar hoy."
                                                 } else {
-                                                    "Comprando 10, una GRATIS · Te invitamos a valorarnos en Google desde el QR de tu caja para sumar cupones."
+                                                    "Sumando la compra de 10 pizzas, una GRATIS · Te invitamos a valorarnos en Google desde el QR de tu caja para sumar puntos."
                                                 }
                                             ),
                                             style = MaterialTheme.typography.bodySmall,

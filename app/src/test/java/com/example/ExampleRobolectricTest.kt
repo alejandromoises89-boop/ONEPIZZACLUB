@@ -55,7 +55,7 @@ class ExampleRobolectricTest {
       settings = BusinessSettingsModel()
     )
     assertTrue(adminMsg.contains("OnePizza Club — ¡Pago Confirmado!"))
-    assertTrue(adminMsg.contains("comprando 10, una *GRATIS*"))
+    assertTrue(adminMsg.contains("sumando la compra de 10 pizzas, una *GRATIS*"))
     assertEquals("https://www.instagram.com/Pizza.Club1/", instagramProfileUrl("@Pizza.Club1"))
   }
 }

@@ -330,7 +330,7 @@ fun PizzaClubApp(
                                         Toast.LENGTH_LONG
                                     ).show()
                                     val msg = "🎁 *ONEPIZZA CLUB POINTS — PREMIO 10+1*\n" +
-                                        "Alcancé ${redeemed.pointsCost} puntos para disfrutar mi pizza *GRATIS* (comprando 10, una *GRATIS*).\n" +
+                                        "Alcancé ${redeemed.pointsCost} puntos para disfrutar mi pizza *GRATIS* (sumando la compra de 10 pizzas, una *GRATIS*).\n" +
                                         "🎟️ Cupón único: *${redeemed.code}*"
                                     val url = "https://wa.me/${activeSettings.whatsappNumber}?text=${URLEncoder.encode(msg, "UTF-8")}"
                                     try {

@@ -788,7 +788,7 @@ private fun OrderCelebrationBanner(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = highlightGratisText("P.D.: Dentro de cada pizza te invitamos a usar el QR de Google para contarnos tu experiencia y seguir sumando cupones: comprando 10, una GRATIS."),
+                            text = highlightGratisText("P.D.: Dentro de cada pizza te invitamos a usar el QR de Google para contarnos tu experiencia y seguir sumando puntos: sumando la compra de 10 pizzas, una GRATIS."),
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = OnCheeseContainer
                         )
@@ -1121,7 +1121,7 @@ private fun PizzaClubPointsCard(
                             color = OnCheeseContainer
                         )
                         Text(
-                            text = highlightGratisText("Comprando 10, una GRATIS"),
+                            text = highlightGratisText("Sumando la compra de 10 pizzas, una GRATIS"),
                             style = MaterialTheme.typography.bodySmall,
                             color = OnCheeseContainer.copy(alpha = 0.85f)
                         )
@@ -1158,7 +1158,7 @@ private fun PizzaClubPointsCard(
                     if (hasUnlockedReward) {
                         "¡Alcanzaste $goal puntos! Ya tenés una pizza GRATIS esperándote en tu próximo pedido o por WhatsApp."
                     } else {
-                        "Te faltan $remaining ${if (remaining == 1) "pizza" else "pizzas"} para disfrutar tu pizza GRATIS. Te invitamos a valorar en Google con el QR de tu caja para ir sumando cupones."
+                        "Te faltan $remaining ${if (remaining == 1) "pizza" else "pizzas"} para disfrutar tu pizza GRATIS. Te invitamos a sumar puntos con tu valoración en Google desde el QR de tu caja."
                     }
                 ),
                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),

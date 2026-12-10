@@ -897,7 +897,7 @@ fun AdminSettingsAndAuditTab(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                text = highlightGratisText("Imprimí este único QR en cada caja: invita a tus clientes a valorarnos en Google y sumar cupones (comprando 10, una GRATIS)."),
+                                text = highlightGratisText("Imprimí este único QR en cada caja: invita a tus clientes a valorarnos en Google y acumular puntos (sumando la compra de 10 pizzas, una GRATIS)."),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = OnCheeseContainer
                             )
@@ -932,7 +932,7 @@ fun AdminSettingsAndAuditTab(
                 buildString {
                     appendLine("🍕 ¡Pedí en $activeBrand!")
                     appendLine("Pizzas artesanales en Ciudad del Este en 30 segundos: $activePwaUrl")
-                    appendLine("🎁 P.D.: Dentro de cada pizza te invitamos a usar el QR de Google para contarnos tu experiencia y seguir sumando cupones: comprando 10, una *GRATIS*.")
+                    appendLine("🎁 P.D.: Dentro de cada pizza te invitamos a usar el QR de Google para contarnos tu experiencia y seguir sumando puntos: sumando la compra de 10 pizzas, una *GRATIS*.")
                     append("Seguinos en Instagram: $activeIg")
                 }
             }

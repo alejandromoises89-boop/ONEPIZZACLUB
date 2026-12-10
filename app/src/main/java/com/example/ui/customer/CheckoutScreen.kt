@@ -337,7 +337,7 @@ fun CheckoutScreen(
                             )
                         }
                         Text(
-                            text = highlightGratisText("Comprando 10 ya ganaste una pizza GRATIS para disfrutar en este pedido."),
+                            text = highlightGratisText("Sumando la compra de 10 pizzas ya ganaste una pizza GRATIS para disfrutar en este pedido."),
                             style = MaterialTheme.typography.bodySmall,
                             color = OnCheeseContainer
                         )
