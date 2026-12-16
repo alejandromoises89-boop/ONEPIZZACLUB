@@ -81,6 +81,7 @@ import com.example.data.FulfillmentType
 import com.example.data.LoyaltyProgramCalculator
 import com.example.data.LoyaltyProgramState
 import com.example.data.PaymentMethod
+import com.example.data.PreparationMode
 import com.example.data.ReceiptImageHelper
 import com.example.data.formatPyg
 import com.example.ui.components.highlightGratisText
@@ -206,7 +207,7 @@ fun CheckoutScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                     selectedItems.forEach { item ->
-                        val unitPrice = CartStateCalculator.unitPriceFor(item.product, form.fulfillmentType)
+                        val unitPrice = CartStateCalculator.unitPriceFor(item.product, form.preparationMode)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -367,6 +368,52 @@ fun CheckoutScreen(
                 }
             }
 
+            // Preparation Mode Switch (Cooked vs Uncooked)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Cocción de tus pizzas", style = MaterialTheme.typography.titleMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    PreparationMode.entries.forEach { mode ->
+                        val isSelected = form.preparationMode == mode
+                        val isCooked = mode == PreparationMode.READY_TO_EAT
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(66.dp)
+                                .clip(MaterialTheme.shapes.medium)
+                                .border(
+                                    width = if (isSelected) 2.dp else 1.dp,
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                    shape = MaterialTheme.shapes.medium
+                                )
+                                .clickable { onUpdateForm { it.copy(preparationMode = mode) } }
+                                .testTag("checkout_prep_${mode.name.lowercase()}"),
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 10.dp),
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = if (isCooked) "Cocinada" else "Sin cocinar",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = if (isCooked) "Gs. 40.000 c/u" else "Gs. 35.000 c/u",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = if (isCooked) MaterialTheme.colorScheme.primary else WhatsAppGreen
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // Delivery or Pickup Switch
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Modalidad de entrega", style = MaterialTheme.typography.titleMedium)
@@ -413,9 +460,9 @@ fun CheckoutScreen(
                                     )
                                     Text(
                                         text = if (isDelivery) {
-                                            "Pizza Gs. 50.000 (+ ${formatPyg(catalogState.settings.deliveryFeePyg)} envío)"
+                                            "+ ${formatPyg(catalogState.settings.deliveryFeePyg)} envío"
                                         } else {
-                                            "Pizza Gs. 40.000 · Sin envío"
+                                            "Sin costo de envío"
                                         },
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant

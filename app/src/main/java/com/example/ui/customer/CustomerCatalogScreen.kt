@@ -307,10 +307,10 @@ fun CustomerCatalogScreen(
                                     shape = RoundedCornerShape(999.dp)
                                 ) {
                                     Text(
-                                        text = if (selectedFulfillmentType == FulfillmentType.PICKUP) {
-                                            "Pizza: Gs. 40.000 c/u"
+                                        text = if (selectedPreparationMode == PreparationMode.READY_TO_BAKE) {
+                                            "Sin cocinar: Gs. 35.000 c/u"
                                         } else {
-                                            "Pizza: Gs. 50.000 c/u"
+                                            "Cocinada: Gs. 40.000 c/u"
                                         },
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -349,7 +349,7 @@ fun CustomerCatalogScreen(
                             items(uiState.items, key = { it.product.id }) { item ->
                                 PizzaProductCard(
                                     item = item,
-                                    fulfillmentType = uiState.fulfillmentType,
+                                    preparationMode = uiState.preparationMode,
                                     acceptingOrders = uiState.settings.acceptingOrders,
                                     onIncrement = { onIncrement(item.product.id, item.stock) },
                                     onDecrement = { onDecrement(item.product.id) },
@@ -527,6 +527,16 @@ private fun PreparationModeSelector(
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
+                            text = if (mode == PreparationMode.READY_TO_EAT) {
+                                "Cocinada · Gs. 40.000 c/u"
+                            } else {
+                                "Sin cocinar · Gs. 35.000 c/u"
+                            },
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = if (mode == PreparationMode.READY_TO_BAKE) WhatsAppGreen else MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
                             text = mode.shortDesc,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -548,7 +558,7 @@ private fun FulfillmentModeSelector(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "Modalidad y precio por pizza",
+            text = "Entrega o retiro",
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground
         )
@@ -591,18 +601,12 @@ private fun FulfillmentModeSelector(
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = if (isPickup) "Pizza: Gs. 40.000 c/u" else "Pizza: Gs. 50.000 c/u",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
                             text = if (isPickup) {
                                 "Sin costo de envío"
                             } else {
                                 "+ ${formatPyg(deliveryFeePyg)} de envío"
                             },
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                             color = if (isPickup) WhatsAppGreen else MaterialTheme.colorScheme.primary,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -617,15 +621,16 @@ private fun FulfillmentModeSelector(
 @Composable
 private fun PizzaProductCard(
     item: CatalogItemUi,
-    fulfillmentType: FulfillmentType,
+    preparationMode: PreparationMode,
     acceptingOrders: Boolean,
     onIncrement: () -> Unit,
     onDecrement: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val product = item.product
-    val activeUnitPrice = CartStateCalculator.unitPriceFor(product, fulfillmentType)
-    val pickupUnitPrice = CartStateCalculator.unitPriceFor(product, FulfillmentType.PICKUP)
+    val activeUnitPrice = CartStateCalculator.unitPriceFor(product, preparationMode)
+    val uncookedUnitPrice = CartStateCalculator.unitPriceFor(product, PreparationMode.READY_TO_BAKE)
+    val cookedUnitPrice = CartStateCalculator.unitPriceFor(product, PreparationMode.READY_TO_EAT)
     val outOfStock = item.stock <= 0L
     val lowStock = item.stock in 1L..item.lowStockThreshold
     val isSeasonal = DefaultCatalogDefaults.isSeasonalFlavor(product.id) ||
@@ -816,10 +821,10 @@ private fun PizzaProductCard(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = if (fulfillmentType == FulfillmentType.PICKUP) {
-                                "Por pizza (retiro) · Con delivery: ${formatPyg(product.pricePyg)}"
+                            text = if (preparationMode == PreparationMode.READY_TO_BAKE) {
+                                "Sin cocinar · Cocinada: ${formatPyg(cookedUnitPrice)}"
                             } else {
-                                "Por pizza · Retirando en local: ${formatPyg(pickupUnitPrice)}"
+                                "Cocinada · Sin cocinar: ${formatPyg(uncookedUnitPrice)}"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

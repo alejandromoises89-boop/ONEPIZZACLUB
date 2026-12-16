@@ -84,6 +84,7 @@ sealed interface CatalogUiState {
         val settings: BusinessSettingsModel,
         val totalPizzas: Int,
         val subtotalPyg: Long,
+        val preparationMode: PreparationMode = PreparationMode.READY_TO_EAT,
         val fulfillmentType: FulfillmentType = FulfillmentType.DELIVERY,
         val deliveryFeePyg: Long = DefaultCatalogDefaults.deliveryFeeFor(fulfillmentType, settings),
         val totalWithDeliveryPyg: Long = subtotalPyg + deliveryFeePyg
@@ -214,8 +215,9 @@ class CustomerViewModel(
         inventoryFlow,
         settingsFlow,
         _cartQuantities,
-        _checkoutForm.map { it.fulfillmentType }.distinctUntilChangedBy { it.rawValue }
-    ) { remoteProducts, remoteInventory, settings, cart, fulfillmentType ->
+        _checkoutForm.map { it.preparationMode to it.fulfillmentType }.distinctUntilChangedBy { "${it.first.name}_${it.second.rawValue}" }
+    ) { remoteProducts, remoteInventory, settings, cart, modePair ->
+        val (preparationMode, fulfillmentType) = modePair
         val products = if (remoteProducts.isEmpty()) DefaultCatalogDefaults.defaultProducts else remoteProducts
         val invMap: Map<String, InventoryModel> = if (remoteInventory.isEmpty()) {
             DefaultCatalogDefaults.defaultInventory.associateBy { it.id }
@@ -225,7 +227,7 @@ class CustomerViewModel(
 
         val uiItems = CartStateCalculator.buildCatalogItems(products, invMap, cart)
         val totalPizzas = CartStateCalculator.computeTotalCount(uiItems)
-        val subtotal = CartStateCalculator.computeSubtotalPyg(uiItems, fulfillmentType)
+        val subtotal = CartStateCalculator.computeSubtotalPyg(uiItems, preparationMode)
         val deliveryFee = DefaultCatalogDefaults.deliveryFeeFor(fulfillmentType, settings)
 
         CatalogUiState.Ready(
@@ -233,6 +235,7 @@ class CustomerViewModel(
             settings = settings,
             totalPizzas = totalPizzas,
             subtotalPyg = subtotal,
+            preparationMode = preparationMode,
             fulfillmentType = fulfillmentType,
             deliveryFeePyg = deliveryFee,
             totalWithDeliveryPyg = subtotal + deliveryFee
@@ -402,7 +405,7 @@ class CustomerViewModel(
         val lineItems = state.items
             .filter { it.cartQuantity > 0 }
             .map { item ->
-                val unitPrice = CartStateCalculator.unitPriceFor(item.product, form.fulfillmentType)
+                val unitPrice = CartStateCalculator.unitPriceFor(item.product, form.preparationMode)
                 OrderLineItem(
                     productId = item.product.id,
                     productName = item.product.name,

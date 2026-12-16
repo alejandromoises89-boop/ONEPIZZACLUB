@@ -1,7 +1,10 @@
 package com.example
 
+import com.example.data.BusinessSettingsModel
 import com.example.data.DefaultCatalogDefaults
+import com.example.data.FulfillmentType
 import com.example.data.InventoryModel
+import com.example.data.PreparationMode
 import com.example.viewmodel.CartStateCalculator
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -20,12 +23,12 @@ class CartStateCalculatorTest {
 
         val items = CartStateCalculator.buildCatalogItems(products, invMap, cart)
         assertEquals(3, CartStateCalculator.computeTotalCount(items))
-        assertEquals(150_000L, CartStateCalculator.computeSubtotalPyg(items))
+        assertEquals(120_000L, CartStateCalculator.computeSubtotalPyg(items))
 
         cart = CartStateCalculator.decrement(cart, "pepperoni")
         val updatedItems = CartStateCalculator.buildCatalogItems(products, invMap, cart)
         assertEquals(2, CartStateCalculator.computeTotalCount(updatedItems))
-        assertEquals(100_000L, CartStateCalculator.computeSubtotalPyg(updatedItems))
+        assertEquals(80_000L, CartStateCalculator.computeSubtotalPyg(updatedItems))
     }
 
     @Test
@@ -53,40 +56,40 @@ class CartStateCalculatorTest {
         val items = CartStateCalculator.buildCatalogItems(products, invMap, cart)
         val pepperoni = items.first { it.product.id == "pepperoni" }
         assertEquals(1, pepperoni.cartQuantity)
-        assertEquals(50_000L, CartStateCalculator.computeSubtotalPyg(items))
+        assertEquals(40_000L, CartStateCalculator.computeSubtotalPyg(items))
     }
 
     @Test
-    fun fulfillmentPricing_charges50kDeliveryAnd40kPickup() {
+    fun preparationPricing_charges40kCookedAnd35kUncooked() {
         val products = DefaultCatalogDefaults.defaultProducts
         val invMap = DefaultCatalogDefaults.defaultInventory.associateBy { it.id }
         val cart = mapOf("pepperoni" to 2, "mozzarella" to 1)
         val items = CartStateCalculator.buildCatalogItems(products, invMap, cart)
 
         assertEquals(
-            150_000L,
-            CartStateCalculator.computeSubtotalPyg(items, com.example.data.FulfillmentType.DELIVERY)
+            120_000L,
+            CartStateCalculator.computeSubtotalPyg(items, PreparationMode.READY_TO_EAT)
         )
         assertEquals(
-            120_000L,
-            CartStateCalculator.computeSubtotalPyg(items, com.example.data.FulfillmentType.PICKUP)
+            105_000L,
+            CartStateCalculator.computeSubtotalPyg(items, PreparationMode.READY_TO_BAKE)
         )
     }
 
     @Test
     fun deliveryFeeIsChargedSeparatelyForDeliveryAndZeroForPickup() {
-        val customSettings = com.example.data.BusinessSettingsModel(deliveryFeePyg = 12_000L)
+        val customSettings = BusinessSettingsModel(deliveryFeePyg = 12_000L)
         assertEquals(
             10_000L,
-            DefaultCatalogDefaults.deliveryFeeFor(com.example.data.FulfillmentType.DELIVERY)
+            DefaultCatalogDefaults.deliveryFeeFor(FulfillmentType.DELIVERY)
         )
         assertEquals(
             12_000L,
-            DefaultCatalogDefaults.deliveryFeeFor(com.example.data.FulfillmentType.DELIVERY, customSettings)
+            DefaultCatalogDefaults.deliveryFeeFor(FulfillmentType.DELIVERY, customSettings)
         )
         assertEquals(
             0L,
-            DefaultCatalogDefaults.deliveryFeeFor(com.example.data.FulfillmentType.PICKUP, customSettings)
+            DefaultCatalogDefaults.deliveryFeeFor(FulfillmentType.PICKUP, customSettings)
         )
     }
 
@@ -99,6 +102,7 @@ class CartStateCalculatorTest {
         assertEquals(12, products.size)
         assertEquals(12, inventory.size)
         assertEquals(12, presets.size)
+        assertEquals(true, products.all { it.pricePyg == 40_000L })
 
         val ids = products.map { it.id }.toSet()
         assertEquals(
@@ -136,6 +140,6 @@ class CartStateCalculatorTest {
         assertEquals(11, items.size)
         assertEquals(false, items.any { it.product.id == "calabresa" })
         assertEquals(2, CartStateCalculator.computeTotalCount(items))
-        assertEquals(100_000L, CartStateCalculator.computeSubtotalPyg(items))
+        assertEquals(80_000L, CartStateCalculator.computeSubtotalPyg(items))
     }
 }

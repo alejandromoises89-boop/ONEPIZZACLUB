@@ -160,7 +160,7 @@ class SupabaseRestClient(private val context: Context) {
                         id = o.optString("id"),
                         name = o.optString("name"),
                         description = o.optString("description"),
-                        pricePyg = o.optLong("price_pyg", 50_000L),
+                        pricePyg = o.optLong("price_pyg", 40_000L),
                         active = o.optBoolean("active", true),
                         imageKey = o.optString("image_key", "pepperoni"),
                         sortOrder = o.optLong("sort_order", i.toLong()),
@@ -609,6 +609,22 @@ class SupabaseRestClient(private val context: Context) {
                 .post(obj.toString().toRequestBody(jsonMediaType))
                 .build()
         )
+    }
+
+    suspend fun migrateLegacy50kProductsTo40k(): Boolean {
+        val cfg = currentConfig()
+        if (!cfg.isConfigured) return false
+        val patch = JSONObject().apply {
+            put("price_pyg", 40_000L)
+            put("updated_at_ms", System.currentTimeMillis())
+        }
+        execute(
+            baseRequest(cfg, "products?price_pyg=eq.50000")
+                .header("Prefer", "return=minimal")
+                .patch(patch.toString().toRequestBody(jsonMediaType))
+                .build()
+        )
+        return true
     }
 
     suspend fun insertProductsIgnoreDuplicates(products: List<ProductEntity>) {

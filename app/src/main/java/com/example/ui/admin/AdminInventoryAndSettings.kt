@@ -461,7 +461,7 @@ fun AdminInventoryAndProductsTab(
         val existingInv = existing?.let { invMap[it.id] }
         var name by remember(existing) { mutableStateOf(existing?.name ?: "") }
         var desc by remember(existing) { mutableStateOf(existing?.description ?: "") }
-        var priceText by remember(existing) { mutableStateOf((existing?.pricePyg ?: 50000L).toString()) }
+        var priceText by remember(existing) { mutableStateOf((existing?.pricePyg ?: 40000L).toString()) }
         var stockText by remember(existing, existingInv) {
             mutableStateOf((existingInv?.stock ?: DefaultCatalogDefaults.INITIAL_STOCK).toString())
         }
@@ -579,7 +579,7 @@ fun AdminInventoryAndProductsTab(
                         OutlinedTextField(
                             value = priceText,
                             onValueChange = { priceText = it.filter { ch -> ch.isDigit() } },
-                            label = { Text("Precio (PYG)") },
+                            label = { Text("Precio cocinada (PYG)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f).testTag("admin_prod_price_input")
@@ -610,7 +610,7 @@ fun AdminInventoryAndProductsTab(
             confirmButton = {
                 Button(
                     onClick = {
-                        val price = priceText.toLongOrNull() ?: 50000L
+                        val price = priceText.toLongOrNull() ?: 40000L
                         val stockVal = stockText.toLongOrNull() ?: (existingInv?.stock ?: DefaultCatalogDefaults.INITIAL_STOCK)
                         val threshold = existingInv?.lowStockThreshold ?: 5L
                         val cleanId = existing?.id ?: name.trim().lowercase()

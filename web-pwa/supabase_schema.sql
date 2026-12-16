@@ -14,7 +14,7 @@ create table if not exists public.products (
   id text primary key,
   name text not null,
   description text not null default '',
-  price_pyg bigint not null default 50000,
+  price_pyg bigint not null default 40000,
   active boolean not null default true,
   image_key text not null default 'pepperoni',
   sort_order bigint not null default 0,
@@ -229,19 +229,24 @@ end $$;
 -- ============================================================================
 insert into public.products (id, name, description, price_pyg, active, image_key, sort_order, created_at_ms, updated_at_ms)
 values
-  ('pepperoni', 'Pepperoni', 'Salsa de tomate San Marzano, mozzarella fior di latte y pepperoni artesanal crocante.', 50000, true, 'pepperoni', 1, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
-  ('mozzarella', 'Mozzarella', 'Clásica italiana con doble mozzarella cremosa, tomate natural, albahaca fresca y oliva.', 50000, true, 'mozzarella', 2, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
-  ('four_cheeses', 'Cuatro quesos', 'Mozzarella, gorgonzola, parmesano estacionado y provolone con pimienta negra.', 50000, true, 'four_cheeses', 3, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
-  ('chicken_catupiry', 'Pollo Catupiri', 'Pollo desmenuzado sazonado, queso cremoso Catupiry original, mozzarella y orégano.', 50000, true, 'chicken_catupiry', 4, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
-  ('ham_cheese', 'Jamón y queso', 'Jamón cocido artesanal en láminas, abundante mozzarella fundida y aceitunas verdes.', 50000, true, 'ham_cheese', 5, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
-  ('calabresa', 'Calabresa', 'Longaniza calabresa ahumada en rodajas, cebolla morada suave y mozzarella gratinada.', 50000, true, 'calabresa', 6, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
-  ('napolitana', 'Napolitana', 'Rodajas de tomate fresco, ajo asado, parmesano rallado, albahaca y mozzarella.', 50000, true, 'napolitana', 7, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
-  ('fugazzeta', 'Fugazzeta', 'Cebolla blanca caramelizada al horno de piedra, abundante mozzarella y orégano.', 50000, true, 'fugazzeta', 8, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
-  ('vegetariana', 'Vegetariana Especial', 'Morrón asado, champiñones, tomates cherry, aceitunas negras y rúcula fresca.', 50000, true, 'vegetariana', 9, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
-  ('prosciutto_arugula', 'Prosciutto & Rúcula', 'Edición de temporada: jamón crudo curado, rúcula salvaje, lascas de parmesano y mozzarella fior di latte.', 50000, true, 'prosciutto_arugula', 10, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
-  ('truffle_mushroom', 'Hongos & Trufa Negra', 'Edición de temporada: portobellos y champiñones asados al horno de leña, tomillo y aceite de trufa negra.', 50000, true, 'truffle_mushroom', 11, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
-  ('pesto_burrata', 'Pesto & Tomates Confitados', 'Edición de temporada: pesto genovés artesanal de albahaca, tomates cherry confitados y nueces tostadas.', 50000, true, 'pesto_burrata', 12, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000)
+  ('pepperoni', 'Pepperoni', 'Salsa de tomate San Marzano, mozzarella fior di latte y pepperoni artesanal crocante.', 40000, true, 'pepperoni', 1, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('mozzarella', 'Mozzarella', 'Clásica italiana con doble mozzarella cremosa, tomate natural, albahaca fresca y oliva.', 40000, true, 'mozzarella', 2, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('four_cheeses', 'Cuatro quesos', 'Mozzarella, gorgonzola, parmesano estacionado y provolone con pimienta negra.', 40000, true, 'four_cheeses', 3, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('chicken_catupiry', 'Pollo Catupiri', 'Pollo desmenuzado sazonado, queso cremoso Catupiry original, mozzarella y orégano.', 40000, true, 'chicken_catupiry', 4, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('ham_cheese', 'Jamón y queso', 'Jamón cocido artesanal en láminas, abundante mozzarella fundida y aceitunas verdes.', 40000, true, 'ham_cheese', 5, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('calabresa', 'Calabresa', 'Longaniza calabresa ahumada en rodajas, cebolla morada suave y mozzarella gratinada.', 40000, true, 'calabresa', 6, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('napolitana', 'Napolitana', 'Rodajas de tomate fresco, ajo asado, parmesano rallado, albahaca y mozzarella.', 40000, true, 'napolitana', 7, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('fugazzeta', 'Fugazzeta', 'Cebolla blanca caramelizada al horno de piedra, abundante mozzarella y orégano.', 40000, true, 'fugazzeta', 8, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('vegetariana', 'Vegetariana Especial', 'Morrón asado, champiñones, tomates cherry, aceitunas negras y rúcula fresca.', 40000, true, 'vegetariana', 9, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('prosciutto_arugula', 'Prosciutto & Rúcula', 'Edición de temporada: jamón crudo curado, rúcula salvaje, lascas de parmesano y mozzarella fior di latte.', 40000, true, 'prosciutto_arugula', 10, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('truffle_mushroom', 'Hongos & Trufa Negra', 'Edición de temporada: portobellos y champiñones asados al horno de leña, tomillo y aceite de trufa negra.', 40000, true, 'truffle_mushroom', 11, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000),
+  ('pesto_burrata', 'Pesto & Tomates Confitados', 'Edición de temporada: pesto genovés artesanal de albahaca, tomates cherry confitados y nueces tostadas.', 40000, true, 'pesto_burrata', 12, extract(epoch from now())::bigint * 1000, extract(epoch from now())::bigint * 1000)
 on conflict (id) do nothing;
+
+update public.products
+set price_pyg = 40000,
+    updated_at_ms = extract(epoch from now())::bigint * 1000
+where price_pyg = 50000;
 
 insert into public.inventory (id, product_name, stock, low_stock_threshold, updated_by, updated_at_ms)
 values

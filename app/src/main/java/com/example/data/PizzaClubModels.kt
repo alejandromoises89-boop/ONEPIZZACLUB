@@ -70,7 +70,7 @@ data class ProductModel(
     val id: String = "",
     val name: String = "",
     val description: String = "",
-    val pricePyg: Long = 50_000L,
+    val pricePyg: Long = 40_000L,
     val active: Boolean = true,
     val imageKey: String = "pepperoni",
     val sortOrder: Long = 0L,
@@ -324,14 +324,22 @@ data class LocalSavedOrder(
 object DefaultCatalogDefaults {
     const val BOOTSTRAP_ADMIN_EMAIL = "alejandromoises89@gmail.com"
     const val INITIAL_STOCK = 20L
-    const val PICKUP_DISCOUNT_PYG = 10_000L
+    const val DEFAULT_COOKED_PRICE_PYG = 40_000L
+    const val UNCOOKED_DISCOUNT_PYG = 5_000L
     const val DEFAULT_DELIVERY_FEE_PYG = 10_000L
 
-    fun unitPriceForFulfillment(basePricePyg: Long, fulfillmentType: FulfillmentType): Long {
-        return when (fulfillmentType) {
-            FulfillmentType.DELIVERY -> basePricePyg.coerceAtLeast(0L)
-            FulfillmentType.PICKUP -> (basePricePyg - PICKUP_DISCOUNT_PYG).coerceAtLeast(0L)
+    fun unitPriceForPreparation(
+        basePricePyg: Long,
+        preparationMode: PreparationMode = PreparationMode.READY_TO_EAT
+    ): Long {
+        return when (preparationMode) {
+            PreparationMode.READY_TO_EAT -> basePricePyg.coerceAtLeast(0L)
+            PreparationMode.READY_TO_BAKE -> (basePricePyg - UNCOOKED_DISCOUNT_PYG).coerceAtLeast(0L)
         }
+    }
+
+    fun unitPriceForFulfillment(basePricePyg: Long, fulfillmentType: FulfillmentType): Long {
+        return basePricePyg.coerceAtLeast(0L)
     }
 
     fun deliveryFeeFor(
@@ -392,7 +400,7 @@ object DefaultCatalogDefaults {
             id = "pepperoni",
             name = "Pepperoni",
             description = "Salsa de tomate San Marzano, mozzarella fior di latte y pepperoni artesanal crocante.",
-            pricePyg = 50_000L,
+            pricePyg = 40_000L,
             active = true,
             imageKey = "pepperoni",
             sortOrder = 1L
@@ -401,7 +409,7 @@ object DefaultCatalogDefaults {
             id = "mozzarella",
             name = "Mozzarella",
             description = "Clásica italiana con doble mozzarella cremosa, tomate natural, albahaca fresca y oliva.",
-            pricePyg = 50_000L,
+            pricePyg = 40_000L,
             active = true,
             imageKey = "mozzarella",
             sortOrder = 2L
@@ -410,7 +418,7 @@ object DefaultCatalogDefaults {
             id = "four_cheeses",
             name = "Cuatro quesos",
             description = "Mozzarella, gorgonzola, parmesano estacionado y provolone con pimienta negra.",
-            pricePyg = 50_000L,
+            pricePyg = 40_000L,
             active = true,
             imageKey = "four_cheeses",
             sortOrder = 3L
@@ -419,7 +427,7 @@ object DefaultCatalogDefaults {
             id = "chicken_catupiry",
             name = "Pollo Catupiri",
             description = "Pollo desmenuzado sazonado, queso cremoso Catupiry original, mozzarella y orégano.",
-            pricePyg = 50_000L,
+            pricePyg = 40_000L,
             active = true,
             imageKey = "chicken_catupiry",
             sortOrder = 4L
@@ -428,7 +436,7 @@ object DefaultCatalogDefaults {
             id = "ham_cheese",
             name = "Jamón y queso",
             description = "Jamón cocido artesanal, mozzarella fior di latte fundida, salsa San Marzano y morrón asado.",
-            pricePyg = 50_000L,
+            pricePyg = 40_000L,
             active = true,
             imageKey = "ham_cheese",
             sortOrder = 5L
@@ -437,7 +445,7 @@ object DefaultCatalogDefaults {
             id = "calabresa",
             name = "Calabresa",
             description = "Rodajas de calabresa ahumada, cebolla morada en pluma, mozzarella, aceitunas negras y orégano.",
-            pricePyg = 50_000L,
+            pricePyg = 40_000L,
             active = true,
             imageKey = "calabresa",
             sortOrder = 6L
@@ -446,7 +454,7 @@ object DefaultCatalogDefaults {
             id = "napolitana",
             name = "Napolitana",
             description = "Mozzarella cremosa, rodajas de tomate fresco, láminas de ajo dorado, albahaca y oliva extra virgen.",
-            pricePyg = 50_000L,
+            pricePyg = 40_000L,
             active = true,
             imageKey = "napolitana",
             sortOrder = 7L
@@ -455,7 +463,7 @@ object DefaultCatalogDefaults {
             id = "fugazzeta",
             name = "Fugazzeta",
             description = "Abundante mozzarella gratinada, cebollas dulces caramelizadas al horno de piedra y orégano fresco.",
-            pricePyg = 50_000L,
+            pricePyg = 40_000L,
             active = true,
             imageKey = "fugazzeta",
             sortOrder = 8L
@@ -464,7 +472,7 @@ object DefaultCatalogDefaults {
             id = "vegetariana",
             name = "Vegetariana Especial",
             description = "Pimientos tricolor asados, champiñones salteados, aceitunas negras, tomate cherry, rúcula y mozzarella.",
-            pricePyg = 50_000L,
+            pricePyg = 40_000L,
             active = true,
             imageKey = "vegetariana",
             sortOrder = 9L
@@ -473,7 +481,7 @@ object DefaultCatalogDefaults {
             id = "prosciutto_arugula",
             name = "Prosciutto & Rúcula",
             description = "Edición de temporada: jamón crudo curado, rúcula salvaje, lascas de parmesano y mozzarella fior di latte.",
-            pricePyg = 50_000L,
+            pricePyg = 40_000L,
             active = true,
             imageKey = "prosciutto_arugula",
             sortOrder = 10L
@@ -482,7 +490,7 @@ object DefaultCatalogDefaults {
             id = "truffle_mushroom",
             name = "Hongos & Trufa Negra",
             description = "Edición de temporada: portobellos y champiñones asados al horno de leña, tomillo y aceite de trufa negra.",
-            pricePyg = 50_000L,
+            pricePyg = 40_000L,
             active = true,
             imageKey = "truffle_mushroom",
             sortOrder = 11L
@@ -491,7 +499,7 @@ object DefaultCatalogDefaults {
             id = "pesto_burrata",
             name = "Pesto & Tomates Confitados",
             description = "Edición de temporada: pesto genovés artesanal de albahaca, tomates cherry confitados y nueces tostadas.",
-            pricePyg = 50_000L,
+            pricePyg = 40_000L,
             active = true,
             imageKey = "pesto_burrata",
             sortOrder = 12L

@@ -346,7 +346,7 @@ interface PizzaClubDao {
         DeliveryMessageEntity::class,
         FinanceEntryEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class PizzaClubDatabase : RoomDatabase() {
@@ -411,13 +411,19 @@ abstract class PizzaClubDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("UPDATE products SET pricePyg = 40000 WHERE pricePyg = 50000")
+            }
+        }
+
         fun getInstance(context: Context): PizzaClubDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     PizzaClubDatabase::class.java,
                     "pizza_club_local.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { INSTANCE = it }

@@ -949,8 +949,8 @@
       <textarea id="prod-desc" class="field" rows="3" placeholder="Ingredientes y detalles..."></textarea>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <div>
-          <label class="field-label" for="prod-price">Precio (Gs.)</label>
-          <input id="prod-price" class="field" type="number" min="0" step="1000" value="50000" />
+          <label class="field-label" for="prod-price">Precio cocinada (Gs.)</label>
+          <input id="prod-price" class="field" type="number" min="0" step="1000" value="40000" />
         </div>
         <div>
           <label class="field-label" for="prod-stock">Stock actual</label>
@@ -1092,18 +1092,18 @@
     }
 
     const DEFAULT_ADMIN_PRODUCTS = [
-      { id: "pepperoni", name: "Pepperoni", description: "Salsa de tomate San Marzano, mozzarella fior di latte y pepperoni artesanal crocante.", price_pyg: 50000, active: true, image_key: "pepperoni", sort_order: 1 },
-      { id: "mozzarella", name: "Mozzarella", description: "Clásica italiana con doble mozzarella cremosa, tomate natural, albahaca fresca y oliva.", price_pyg: 50000, active: true, image_key: "mozzarella", sort_order: 2 },
-      { id: "four_cheeses", name: "Cuatro quesos", description: "Mozzarella, gorgonzola, parmesano estacionado y provolone con pimienta negra.", price_pyg: 50000, active: true, image_key: "four_cheeses", sort_order: 3 },
-      { id: "chicken_catupiry", name: "Pollo Catupiri", description: "Pollo desmenuzado sazonado, queso cremoso Catupiry original, mozzarella y orégano.", price_pyg: 50000, active: true, image_key: "chicken_catupiry", sort_order: 4 },
-      { id: "ham_cheese", name: "Jamón y queso", description: "Jamón cocido artesanal en láminas, abundante mozzarella fundida y aceitunas verdes.", price_pyg: 50000, active: true, image_key: "ham_cheese", sort_order: 5 },
-      { id: "calabresa", name: "Calabresa", description: "Longaniza calabresa ahumada en rodajas, cebolla morada suave y mozzarella gratinada.", price_pyg: 50000, active: true, image_key: "calabresa", sort_order: 6 },
-      { id: "napolitana", name: "Napolitana", description: "Rodajas de tomate fresco, ajo asado, parmesano rallado, albahaca y mozzarella.", price_pyg: 50000, active: true, image_key: "napolitana", sort_order: 7 },
-      { id: "fugazzeta", name: "Fugazzeta", description: "Cebolla blanca caramelizada al horno de piedra, abundante mozzarella y orégano.", price_pyg: 50000, active: true, image_key: "fugazzeta", sort_order: 8 },
-      { id: "vegetariana", name: "Vegetariana Especial", description: "Morrón asado, champiñones, tomates cherry, aceitunas negras y rúcula fresca.", price_pyg: 50000, active: true, image_key: "vegetariana", sort_order: 9 },
-      { id: "prosciutto_arugula", name: "Prosciutto & Rúcula", description: "Edición de temporada: jamón crudo curado, rúcula salvaje, lascas de parmesano y mozzarella fior di latte.", price_pyg: 50000, active: true, image_key: "prosciutto_arugula", sort_order: 10 },
-      { id: "truffle_mushroom", name: "Hongos & Trufa Negra", description: "Edición de temporada: portobellos y champiñones asados al horno de leña, tomillo y aceite de trufa negra.", price_pyg: 50000, active: true, image_key: "truffle_mushroom", sort_order: 11 },
-      { id: "pesto_burrata", name: "Pesto & Tomates Confitados", description: "Edición de temporada: pesto genovés artesanal de albahaca, tomates cherry confitados y nueces tostadas.", price_pyg: 50000, active: true, image_key: "pesto_burrata", sort_order: 12 }
+      { id: "pepperoni", name: "Pepperoni", description: "Salsa de tomate San Marzano, mozzarella fior di latte y pepperoni artesanal crocante.", price_pyg: 40000, active: true, image_key: "pepperoni", sort_order: 1 },
+      { id: "mozzarella", name: "Mozzarella", description: "Clásica italiana con doble mozzarella cremosa, tomate natural, albahaca fresca y oliva.", price_pyg: 40000, active: true, image_key: "mozzarella", sort_order: 2 },
+      { id: "four_cheeses", name: "Cuatro quesos", description: "Mozzarella, gorgonzola, parmesano estacionado y provolone con pimienta negra.", price_pyg: 40000, active: true, image_key: "four_cheeses", sort_order: 3 },
+      { id: "chicken_catupiry", name: "Pollo Catupiri", description: "Pollo desmenuzado sazonado, queso cremoso Catupiry original, mozzarella y orégano.", price_pyg: 40000, active: true, image_key: "chicken_catupiry", sort_order: 4 },
+      { id: "ham_cheese", name: "Jamón y queso", description: "Jamón cocido artesanal en láminas, abundante mozzarella fundida y aceitunas verdes.", price_pyg: 40000, active: true, image_key: "ham_cheese", sort_order: 5 },
+      { id: "calabresa", name: "Calabresa", description: "Longaniza calabresa ahumada en rodajas, cebolla morada suave y mozzarella gratinada.", price_pyg: 40000, active: true, image_key: "calabresa", sort_order: 6 },
+      { id: "napolitana", name: "Napolitana", description: "Rodajas de tomate fresco, ajo asado, parmesano rallado, albahaca y mozzarella.", price_pyg: 40000, active: true, image_key: "napolitana", sort_order: 7 },
+      { id: "fugazzeta", name: "Fugazzeta", description: "Cebolla blanca caramelizada al horno de piedra, abundante mozzarella y orégano.", price_pyg: 40000, active: true, image_key: "fugazzeta", sort_order: 8 },
+      { id: "vegetariana", name: "Vegetariana Especial", description: "Morrón asado, champiñones, tomates cherry, aceitunas negras y rúcula fresca.", price_pyg: 40000, active: true, image_key: "vegetariana", sort_order: 9 },
+      { id: "prosciutto_arugula", name: "Prosciutto & Rúcula", description: "Edición de temporada: jamón crudo curado, rúcula salvaje, lascas de parmesano y mozzarella fior di latte.", price_pyg: 40000, active: true, image_key: "prosciutto_arugula", sort_order: 10 },
+      { id: "truffle_mushroom", name: "Hongos & Trufa Negra", description: "Edición de temporada: portobellos y champiñones asados al horno de leña, tomillo y aceite de trufa negra.", price_pyg: 40000, active: true, image_key: "truffle_mushroom", sort_order: 11 },
+      { id: "pesto_burrata", name: "Pesto & Tomates Confitados", description: "Edición de temporada: pesto genovés artesanal de albahaca, tomates cherry confitados y nueces tostadas.", price_pyg: 40000, active: true, image_key: "pesto_burrata", sort_order: 12 }
     ];
 
     function resolveAdminProductImage(product) {
@@ -2334,7 +2334,7 @@
       document.getElementById("prod-edit-id").value = prod?.id || "";
       document.getElementById("prod-name").value = prod?.name || "";
       document.getElementById("prod-desc").value = prod?.description || "";
-      document.getElementById("prod-price").value = Number(prod?.price_pyg || 50000);
+      document.getElementById("prod-price").value = Number(prod?.price_pyg || 40000);
       document.getElementById("prod-stock").value = Number(inv?.stock ?? 20);
       document.getElementById("prod-custom-image-data").value = isCustomImg ? rawImg : "";
       document.getElementById("prod-image-key").value = (!isCustomImg && PIZZA_IMG_MAP[rawImg]) ? rawImg : "pepperoni";
@@ -2352,7 +2352,7 @@
       const existingProd = existingId ? productsList.find((p) => p.id === existingId) : null;
       const name = document.getElementById("prod-name").value.trim();
       const description = document.getElementById("prod-desc").value.trim();
-      const price = Math.max(0, parseInt(document.getElementById("prod-price").value || "50000", 10));
+      const price = Math.max(0, parseInt(document.getElementById("prod-price").value || "40000", 10));
       const stock = Math.max(0, parseInt(document.getElementById("prod-stock").value || "20", 10));
       const customImageData = document.getElementById("prod-custom-image-data").value.trim();
       const presetKey = document.getElementById("prod-image-key").value || "pepperoni";
@@ -2684,6 +2684,22 @@
             invData = refetchedInv;
           }
           localStorage.setItem(SEED_FLAG, "1");
+        }
+
+        const PRICE_40K_FLAG = "pc_price_40k_migrated_v1";
+        if (!localStorage.getItem(PRICE_40K_FLAG) && Array.isArray(productsData)) {
+          const hasLegacy50k = productsData.some((p) => Number(p.price_pyg) === 50000);
+          if (hasLegacy50k) {
+            await sbFetch("products?price_pyg=eq.50000", {
+              method: "PATCH",
+              headers: { Prefer: "return=minimal" },
+              body: JSON.stringify({ price_pyg: 40000, updated_at_ms: Date.now() })
+            }).catch(() => {});
+            productsData = await sbFetch("products?select=*&order=sort_order.asc").catch(() =>
+              productsData.map((p) => (Number(p.price_pyg) === 50000 ? { ...p, price_pyg: 40000 } : p))
+            );
+          }
+          localStorage.setItem(PRICE_40K_FLAG, "1");
         }
         const paymentsByOrderId = new Map((paymentsData || []).map((p) => [p.order_id, p]));
         const statusByOrderId = new Map((statusData || []).map((s) => [s.id, s]));
@@ -3466,7 +3482,7 @@
       const invById = new Map(inventoryRows.map((r) => [r.id, r]));
       const allItems = productsList.length > 0
         ? productsList
-        : inventoryRows.map((r) => ({ id: r.id, name: r.product_name || r.id, description: "", price_pyg: 50000, active: true, image_key: r.id }));
+        : inventoryRows.map((r) => ({ id: r.id, name: r.product_name || r.id, description: "", price_pyg: 40000, active: true, image_key: r.id }));
 
       const visibleTotal = allItems.filter((p) => p.active !== false).length;
       const seasonalTotal = allItems.filter((p) => isSeasonalAdminProduct(p)).length;
@@ -3504,6 +3520,8 @@
         const isVisible = p.active !== false;
         const seasonal = isSeasonalAdminProduct(p);
         const img = resolveAdminProductImage(p);
+        const cookedPrice = Number(p.price_pyg ?? 40000);
+        const uncookedPrice = Math.max(0, cookedPrice - 5000);
         return `<article class="card admin-prod-card" style="opacity:${isVisible ? "1" : "0.78"}">
           <div style="display:flex;gap:12px;align-items:flex-start">
             <img src="${esc(img)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src='./img_hero_pizzeria.jpg';" style="width:68px;height:68px;border-radius:12px;object-fit:cover;flex-shrink:0;background:#171411" />
@@ -3514,7 +3532,7 @@
               </div>
               <div style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${esc(p.description || "Sin descripción")}</div>
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">
-                <span style="font-size:13px;color:var(--primary);font-weight:700">${fmt(p.price_pyg)}</span>
+                <span style="font-size:12.5px;color:var(--primary);font-weight:700">${fmt(cookedPrice)} cocinada · ${fmt(uncookedPrice)} sin cocinar</span>
                 <span class="badge ${isVisible ? "badge-confirmed" : "badge-pending"}" style="font-size:11px;padding:3px 8px">${isVisible ? "👁️ Visible" : "🙈 Oculto"}</span>
                 ${seasonal ? `<span class="badge" style="font-size:11px;padding:3px 8px;background:#FFF4DC;color:#7A5100;border:1px solid rgba(231,173,72,0.5)">✨ Temporada</span>` : ""}
               </div>

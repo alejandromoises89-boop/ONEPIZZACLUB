@@ -132,6 +132,14 @@ class PizzaClubRepository(
             if (list.isEmpty()) DefaultCatalogDefaults.defaultProducts else list.map { it.toModel() }
         }
         val syncFlow = periodicSyncTick(12_000L, source = "Carga de Productos") {
+            val prefs = appContext.getSharedPreferences("pizza_club_migrations", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("migrated_products_40k_v1", false)) {
+                runCatching {
+                    if (cloudClient.migrateLegacy50kProductsTo40k()) {
+                        prefs.edit().putBoolean("migrated_products_40k_v1", true).apply()
+                    }
+                }
+            }
             val remote = cloudClient.fetchProducts()
             if (remote.isNotEmpty()) {
                 dao.upsertProducts(remote)

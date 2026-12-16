@@ -1,121 +1,971 @@
 {
-  "schema_version": "2.0.0",
-  "generated_at": "2026-11-25",
-  "project": {
-    "name": "Pizza Club",
+  "schema_version": "3.0.0",
+  "blueprint_purpose": "Especificación JSON exhaustiva y autocontenida de OnePizza Club (Android Jetpack Compose + Web PWA + Admin + Supabase PostgREST) para replicar, clonar o adaptar la arquitectura completa a cualquier otro negocio.",
+  "generated_at": "2026-12-15",
+  "project_identity": {
+    "app_name": "OnePizza Club",
+    "android_application_id": "com.aistudio.pizzaclub.cdepxk",
+    "android_namespace": "com.example",
     "tagline": "Pizzas artesanales de masa madre en Ciudad del Este, Alto Paraná, Paraguay (sin registro ni login para clientes)",
     "location": {
       "city": "Ciudad del Este",
       "department": "Alto Paraná",
       "country": "Paraguay",
+      "country_code": "PY",
       "timezone": "America/Asuncion",
+      "locale": "es-PY",
       "currency": "PYG",
+      "currency_symbol": "Gs.",
       "currency_iso_numeric": "600"
     },
-    "branding": {
-      "instagram": "@Pizza.Club1",
-      "whatsapp": "+59593551936",
-      "payment_bank": "Itaú Paraguay",
+    "default_business_settings": {
+      "id": "default",
+      "brand_name": "OnePizza Club",
+      "instagram_handle": "@Pizza.Club1",
+      "whatsapp_number": "59593551936",
+      "bank_name": "Itaú Paraguay",
       "payment_alias": "alejandromoises89@gmail.com",
-      "unit_price_pyg": 50000,
-      "products": [
-        { "id": "pepperoni", "name": "Pepperoni", "price_pyg": 50000 },
-        { "id": "mozzarella", "name": "Mozzarella", "price_pyg": 50000 },
-        { "id": "four_cheeses", "name": "Cuatro quesos", "price_pyg": 50000 },
-        { "id": "chicken_catupiry", "name": "Pollo Catupiri", "price_pyg": 50000 }
-      ],
-      "preparation_modes": [
-        "Lista para comer",
-        "Lista para hornear en casa"
-      ]
+      "delivery_city": "Ciudad del Este",
+      "delivery_fee_pyg": 10000,
+      "currency": "PYG",
+      "accepting_orders": true,
+      "treasure_code": "PIZZACLUB-ORO",
+      "treasure_reward": "Dip Artesanal + 10% OFF en tu próxima pizza",
+      "google_review_url": "https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay",
+      "pwa_install_url": "https://gen-lang-client-0684931110.web.app"
+    },
+    "bootstrap_admin": {
+      "email": "alejandromoises89@gmail.com",
+      "default_pin_fallback": "2026",
+      "pin_verification_web": "SHA-256 hex digest en web-pwa/db-config.js (window.PIZZA_CLUB_ADMIN_CONFIG.pinSha256) o override en localStorage",
+      "pin_verification_android": "BuildConfig.ADMIN_PIN (desde .env / Secrets) o custom PIN en SharedPreferences + AndroidX BiometricPrompt"
+    },
+    "partners_profit_split": {
+      "model": "50/50",
+      "partner_1_label": "Ale (50%)",
+      "partner_2_label": "Isa (50%)"
     }
   },
-  "platforms_and_stack": {
+  "platforms_and_tech_stack": {
     "android_native": {
-      "package_id": "com.aistudio.pizzaclub.cdepxk",
       "language": "Kotlin",
-      "ui_framework": "Jetpack Compose + Material 3",
-      "state_management": "MVVM + StateFlow + Navigation Compose",
-      "local_persistence": "Room (PizzaClubDatabase) + Jetpack DataStore (saved_orders_json + pizza_club_points_balance)",
-      "cloud_sync": "Supabase PostgREST via OkHttp (SupabaseRestClient.kt)",
-      "qr_camera": "CameraX + ZXing core",
-      "biometric_and_auth": "PIN de Administrador (ADMIN_PIN, default 2026) + AndroidX BiometricPrompt (Face ID / Huella)"
+      "ui_framework": "Jetpack Compose + Material Design 3 (Compose BOM 2024.09.00)",
+      "min_sdk": 24,
+      "target_sdk": 36,
+      "compile_sdk": "36 (minorApiLevel 1)",
+      "java_compatibility": "Java 11",
+      "architecture": "MVVM + StateFlow + Navigation Compose + Clean Data Layer (Repository + Room + OkHttp REST)",
+      "gradle_plugins": [
+        "com.android.application (AGP 9.1.1)",
+        "org.jetbrains.kotlin.plugin.compose (Kotlin 2.4.21)",
+        "com.google.devtools.ksp (2.3.5)",
+        "com.google.android.libraries.mapsplatform.secrets-gradle-plugin (2.0.1, .env / .env.example)"
+      ],
+      "dependencies": {
+        "ui": [
+          "androidx-compose-bom:2024.09.00",
+          "androidx-activity-compose:1.10.1",
+          "androidx-compose-material3",
+          "androidx-compose-material-icons-core",
+          "androidx-compose-material-icons-extended",
+          "androidx-navigation-compose:2.8.9",
+          "androidx-lifecycle-runtime-compose:2.8.7",
+          "androidx-lifecycle-viewmodel-compose:2.8.7"
+        ],
+        "persistence_and_network": [
+          "androidx-room-runtime:2.7.0",
+          "androidx-room-ktx:2.7.0",
+          "androidx-room-compiler:2.7.0 (ksp)",
+          "androidx-datastore-preferences:1.1.7",
+          "com.squareup.okhttp3:okhttp:4.10.0"
+        ],
+        "hardware_and_security": [
+          "androidx-camera-camera2:1.5.0",
+          "androidx-camera-core:1.5.0",
+          "androidx-camera-lifecycle:1.5.0",
+          "androidx-camera-view:1.5.0",
+          "com.google.zxing:core:3.5.3",
+          "androidx-biometric:1.1.0"
+        ],
+        "testing": [
+          "junit:4.13.2",
+          "kotlinx-coroutines-test:1.10.2",
+          "org.robolectric:4.16.1"
+        ]
+      },
+      "manifest_permissions": [
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.POST_NOTIFICATIONS"
+      ],
+      "activity_window_soft_input_mode": "adjustResize",
+      "edge_to_edge": true
     },
     "web_pwa": {
       "directory": "web-pwa/",
-      "installable_ios_android": true,
-      "manifest": "web-pwa/manifest.webmanifest",
-      "service_worker": "web-pwa/sw.js",
+      "framework": "Vanilla HTML5 + CSS3 + ES2022 JS (cero bundler / cero Node en runtime, apto para GitHub Pages y Firebase Hosting estático)",
       "customer_entry": "web-pwa/index.html",
       "admin_entry": "web-pwa/admin.html",
-      "qr_scanner_library": "html5-qrcode@2.3.8 (cámara en vivo y escaneo desde foto)",
-      "local_persistence_keys": {
-        "orders": "pizza_club_order_history_v1",
-        "points": "pizza_club_points_v1",
-        "cloud_config": "pizza_club_db_config_v1",
-        "admin_pin": "pizza_club_admin_pin_v1",
-        "admin_webauthn": "pizza_club_admin_webauthn_cred_v1"
+      "root_redirect": "index.html -> ./web-pwa/",
+      "config_file": "web-pwa/db-config.js",
+      "manifest_file": "web-pwa/manifest.webmanifest",
+      "service_worker": {
+        "file": "web-pwa/sw.js",
+        "cache_name": "pizza-club-pwa-v24",
+        "idb_name": "pizza_club_sw_db_v1",
+        "idb_store": "kv",
+        "sync_periodic_tag": "pizza-club-order-status-sync",
+        "sync_oneoff_tag": "pizza-club-check-orders",
+        "strategies": {
+          "supabase_rest_realtime": "Network-only bypass (nunca cachear /rest/v1/ ni supabase.co)",
+          "same_origin_images": "Cache-first con revalidación en segundo plano",
+          "same_origin_documents_and_scripts": "Network-first (cache: no-store) con fallback offline a cache e index.html"
+        },
+        "background_capabilities": [
+          "Web Push (evento push con payloads vacíos -> poll Supabase, o payload directo de webhook)",
+          "pushsubscriptionchange -> auto-resuscripción y upsert en push_subscriptions",
+          "Periodic Background Sync y One-off Sync -> poll a order_status y notificación local al cambiar estado",
+          "Mensajería双向 postMessage con ventana: SYNC_SW_STATE, CHECK_ORDERS_NOW, SHOW_ORDER_NOTIFICATION, SKIP_WAITING, ORDER_STATUS_UPDATED, SW_UPDATED"
+        ]
       },
-      "works_offline_without_config": true,
-      "cloud_config_file": "web-pwa/db-config.js"
+      "manifest_config": {
+        "name": "OnePizza Club | Pizzas Artesanales Ciudad del Este",
+        "short_name": "OnePizza Club",
+        "start_url": "./index.html",
+        "scope": "./",
+        "display": "standalone",
+        "orientation": "portrait-primary",
+        "background_color": "#F7F4EF",
+        "theme_color": "#C83D2D",
+        "lang": "es-PY",
+        "categories": ["food", "shopping"]
+      },
+      "external_cdn_libraries": [
+        "html5-qrcode@2.3.8 (cámara en vivo y escaneo QR desde foto)",
+        "WebAuthn navigator.credentials (Face ID / Touch ID local en admin.html)",
+        "Geolocation API navigator.geolocation.watchPosition (GPS en vivo de moto)"
+      ]
+    },
+    "backend_supabase": {
+      "firebase_used": false,
+      "type": "Supabase PostgreSQL + PostgREST (/rest/v1/*) + Realtime",
+      "schema_sql_file": "web-pwa/supabase_schema.sql",
+      "android_client": "app/src/main/java/com/example/data/SupabaseRestClient.kt (OkHttp)",
+      "sync_interval_ms": 5000,
+      "offline_first_fallback": "Funciona 100% offline con Room (Android) y localStorage/IndexedDB (Web) cuando Supabase no está configurado o falla la red."
     }
   },
-  "supabase_backend": {
-    "firebase_removed": true,
-    "schema_file": "supabase_schema.sql",
-    "tables": [
+  "design_system": {
+    "colors": {
+      "brand_and_light": {
+        "tomato_primary": "#C83D2D",
+        "tomato_primary_dark": "#9E2A1D",
+        "tomato_container": "#FCEAE7",
+        "on_tomato_container": "#5F140C",
+        "cheese_secondary": "#E7AD48",
+        "cheese_container": "#FCF0D6",
+        "on_cheese_container": "#523805",
+        "flour_background_android": "#FBF9F5",
+        "flour_background_web_customer": "#F7F4EF",
+        "flour_background_web_admin": "#F5F2EC",
+        "surface_pure_white": "#FFFFFF",
+        "warm_surface_variant": "#F1ECE3",
+        "espresso_dark": "#171411",
+        "warm_muted_text": "#665D54",
+        "warm_outline": "#D5CCC0"
+      },
+      "dark_theme": {
+        "dark_oven_background": "#120F0D",
+        "dark_oven_surface": "#1E1916",
+        "dark_oven_surface_variant": "#2B241F"
+      },
+      "semantic": {
+        "whatsapp_green": "#157A3D",
+        "whatsapp_green_container": "#E5F6EC",
+        "dark_green": "#0E4B27",
+        "pending_amber": "#A15C07",
+        "pending_amber_container": "#FFF4E0",
+        "danger_red": "#B3261E",
+        "danger_red_container": "#FCE8E6",
+        "gold_badge": "#D49523"
+      },
+      "finance_chart_tones": {
+        "INCOME_GREEN": "#157A3D",
+        "EXPENSE_RED": "#B3261E",
+        "ALE_TOMATO": "#C83D2D",
+        "ISA_GREEN": "#157A3D",
+        "GOLD": "#E7AD48",
+        "BLUE": "#2563EB",
+        "PURPLE": "#7C3AED",
+        "TEAL": "#0D9488",
+        "ORANGE": "#EA580C"
+      },
+      "hero_gradient_web": "linear-gradient(135deg, #171411 0%, #3a1914 60%, #a02b1e 100%)"
+    },
+    "typography": {
+      "android_fonts": {
+        "display_and_headlines": "Outfit (res/font/outfit.ttf, pesos Normal/Medium/SemiBold/Bold)",
+        "body_and_labels": "Plus Jakarta Sans (res/font/plus_jakarta_sans.ttf, pesos Normal/Medium/SemiBold/Bold)"
+      },
+      "scale_android": {
+        "displaySmall": { "size_sp": 32, "lineHeight_sp": 38, "weight": "Bold", "letterSpacing": -0.5 },
+        "headlineMedium": { "size_sp": 24, "lineHeight_sp": 30, "weight": "Bold", "letterSpacing": -0.25 },
+        "headlineSmall": { "size_sp": 20, "lineHeight_sp": 26, "weight": "SemiBold" },
+        "titleLarge": { "size_sp": 18, "lineHeight_sp": 24, "weight": "Bold" },
+        "titleMedium": { "size_sp": 16, "lineHeight_sp": 22, "weight": "SemiBold" },
+        "titleSmall": { "size_sp": 14, "lineHeight_sp": 20, "weight": "SemiBold" },
+        "bodyLarge": { "size_sp": 15, "lineHeight_sp": 22, "weight": "Normal" },
+        "bodyMedium": { "size_sp": 14, "lineHeight_sp": 20, "weight": "Normal" },
+        "bodySmall": { "size_sp": 12, "lineHeight_sp": 16, "weight": "Normal" },
+        "labelLarge": { "size_sp": 14, "lineHeight_sp": 20, "weight": "SemiBold" },
+        "labelMedium": { "size_sp": 12, "lineHeight_sp": 16, "weight": "SemiBold" },
+        "labelSmall": { "size_sp": 11, "lineHeight_sp": 14, "weight": "Medium" }
+      },
+      "web_font_stack": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    },
+    "shapes_dp": {
+      "small": 10,
+      "medium": 16,
+      "large": 22,
+      "extraLarge": 28
+    },
+    "responsive_layout": {
+      "android_catalog_grid": "1 columna si maxWidth < 680dp, 2 columnas si >= 680dp, maxWidth contenido 1000dp",
+      "android_navigation_chrome": "Bottom NavigationBar si maxWidth < 720dp; NavigationRail lateral si >= 720dp (oculto en ruta checkout)",
+      "web_customer_container_max_px": 720,
+      "minimum_touch_target_dp": 48
+    },
+    "animations_and_transitions": {
+      "android_product_cards": [
+        "Hover/Pressed scale & elevation con animateFloatAsState y animateDpAsState (spring)",
+        "AnimatedVisibility (fadeIn + scaleIn + slideInVertically) en tarjetas y barra flotante del carrito",
+        "animateContentSize() y animateColorAsState() al seleccionar modalidad o sumar cantidad"
+      ],
+      "web_product_grid": [
+        "Hover sutil en tarjetas de sabor (elevación, borde cálido y zoom suave de imagen)",
+        "Animaciones escalonadas de entrada en cuadrícula de productos",
+        "Badge destacado de edición de temporada ('Temporada')"
+      ]
+    }
+  },
+  "database_schema_supabase": {
+    "extensions": ["pgcrypto"],
+    "realtime_publication_tables": [
+      "order_status",
+      "business_settings",
       "products",
       "inventory",
-      "orders",
-      "order_status",
-      "payment_audit_logs",
-      "business_settings"
+      "delivery_messages",
+      "finance_entries"
     ],
-    "order_state_machine": [
-      "PENDING_PAYMENT",
+    "rls_policy_pattern": "RLS habilitado en todas las tablas con políticas públicas anónimas para flujo sin login (SELECT/INSERT/UPDATE; DELETE habilitado en finance_entries) + NOTIFY pgrst, 'reload schema'.",
+    "tables": {
+      "products": {
+        "columns": {
+          "id": "text PRIMARY KEY",
+          "name": "text NOT NULL",
+          "description": "text NOT NULL DEFAULT ''",
+          "price_pyg": "bigint NOT NULL DEFAULT 40000",
+          "active": "boolean NOT NULL DEFAULT true",
+          "image_key": "text NOT NULL DEFAULT 'pepperoni'",
+          "sort_order": "integer NOT NULL DEFAULT 0",
+          "created_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint",
+          "updated_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint"
+        },
+        "seeded_rows": 12
+      },
+      "inventory": {
+        "columns": {
+          "id": "text PRIMARY KEY",
+          "product_name": "text NOT NULL",
+          "stock": "integer NOT NULL DEFAULT 20",
+          "low_stock_threshold": "integer NOT NULL DEFAULT 5",
+          "updated_by": "text NOT NULL DEFAULT 'system'",
+          "updated_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint"
+        },
+        "seeded_rows": 12
+      },
+      "orders": {
+        "columns": {
+          "id": "text PRIMARY KEY",
+          "order_number": "text NOT NULL",
+          "customer_name": "text NOT NULL",
+          "customer_phone": "text NOT NULL",
+          "desired_date": "text NOT NULL",
+          "additional_instructions": "text DEFAULT ''",
+          "preparation_mode": "text NOT NULL",
+          "fulfillment_type": "text NOT NULL",
+          "neighborhood": "text DEFAULT ''",
+          "street_and_number": "text DEFAULT ''",
+          "delivery_reference": "text DEFAULT ''",
+          "google_maps_link": "text DEFAULT ''",
+          "pickup_date": "text DEFAULT ''",
+          "pickup_time": "text DEFAULT ''",
+          "items": "jsonb NOT NULL DEFAULT '[]'::jsonb",
+          "subtotal_pyg": "bigint NOT NULL DEFAULT 0",
+          "delivery_fee_pyg": "bigint NOT NULL DEFAULT 0",
+          "total_amount_pyg": "bigint NOT NULL DEFAULT 0",
+          "status": "text NOT NULL DEFAULT 'PENDING_PAYMENT'",
+          "whatsapp_unlocked": "boolean NOT NULL DEFAULT false",
+          "payment_method": "text NOT NULL DEFAULT 'BANK_TRANSFER'",
+          "payment_bank": "text NOT NULL DEFAULT 'Itaú Paraguay'",
+          "payment_alias": "text NOT NULL DEFAULT 'alejandromoises89@gmail.com'",
+          "transfer_receipt_image": "text DEFAULT ''",
+          "payment_confirmed_at_ms": "bigint",
+          "confirmed_by_admin_id": "text",
+          "confirmed_by_admin_email": "text",
+          "cancellation_reason": "text",
+          "driver_name": "text DEFAULT ''",
+          "driver_lat": "double precision",
+          "driver_lng": "double precision",
+          "customer_lat": "double precision",
+          "customer_lng": "double precision",
+          "eta_minutes": "integer DEFAULT 45",
+          "delivery_progress": "integer DEFAULT 0",
+          "tracking_note": "text DEFAULT ''",
+          "driver_updated_at_ms": "bigint",
+          "created_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint",
+          "updated_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint"
+        },
+        "indexes": ["idx_orders_created ON orders (created_at_ms DESC)"]
+      },
+      "order_status": {
+        "purpose": "Tabla liviana de solo estado + tracking en vivo de moto para polling rápido y Service Worker sin descargar comprobantes base64 pesados",
+        "columns": {
+          "id": "text PRIMARY KEY",
+          "order_number": "text NOT NULL",
+          "status": "text NOT NULL DEFAULT 'PENDING_PAYMENT'",
+          "whatsapp_unlocked": "boolean NOT NULL DEFAULT false",
+          "total_amount_pyg": "bigint NOT NULL DEFAULT 0",
+          "fulfillment_type": "text NOT NULL DEFAULT 'DELIVERY'",
+          "driver_name": "text DEFAULT ''",
+          "driver_lat": "double precision",
+          "driver_lng": "double precision",
+          "customer_lat": "double precision",
+          "customer_lng": "double precision",
+          "eta_minutes": "integer DEFAULT 45",
+          "delivery_progress": "integer DEFAULT 0",
+          "tracking_note": "text DEFAULT ''",
+          "driver_updated_at_ms": "bigint",
+          "created_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint",
+          "updated_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint"
+        }
+      },
+      "payments": {
+        "purpose": "Registro de pago y comprobante desacoplado para auditoría/conciliación y futura integración Bancard vPOS",
+        "columns": {
+          "id": "text PRIMARY KEY",
+          "order_id": "text NOT NULL",
+          "order_number": "text NOT NULL",
+          "method": "text NOT NULL DEFAULT 'BANK_TRANSFER'",
+          "bank": "text NOT NULL DEFAULT 'Itaú Paraguay'",
+          "payment_alias": "text NOT NULL DEFAULT 'alejandromoises89@gmail.com'",
+          "payer_name": "text DEFAULT ''",
+          "payer_document": "text DEFAULT ''",
+          "payment_reference": "text DEFAULT ''",
+          "transfer_receipt_image": "text DEFAULT ''",
+          "amount_pyg": "bigint NOT NULL DEFAULT 0",
+          "status": "text NOT NULL DEFAULT 'PENDING_PAYMENT'",
+          "verified_by_admin_email": "text",
+          "verified_at_ms": "bigint",
+          "created_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint",
+          "updated_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint"
+        },
+        "indexes": ["idx_payments_order_id ON payments (order_id)"]
+      },
+      "payment_audit_logs": {
+        "columns": {
+          "id": "text PRIMARY KEY",
+          "order_id": "text NOT NULL",
+          "order_number": "text NOT NULL",
+          "admin_id": "text NOT NULL",
+          "admin_email": "text NOT NULL",
+          "action": "text NOT NULL",
+          "previous_status": "text NOT NULL",
+          "new_status": "text NOT NULL",
+          "amount_pyg": "bigint NOT NULL DEFAULT 0",
+          "note": "text DEFAULT ''",
+          "created_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint"
+        }
+      },
+      "business_settings": {
+        "columns": {
+          "id": "text PRIMARY KEY",
+          "brand_name": "text NOT NULL DEFAULT 'OnePizza Club'",
+          "instagram_handle": "text NOT NULL DEFAULT '@Pizza.Club1'",
+          "whatsapp_number": "text NOT NULL DEFAULT '59593551936'",
+          "bank_name": "text NOT NULL DEFAULT 'Itaú Paraguay'",
+          "payment_alias": "text NOT NULL DEFAULT 'alejandromoises89@gmail.com'",
+          "delivery_city": "text NOT NULL DEFAULT 'Ciudad del Este'",
+          "delivery_fee_pyg": "bigint NOT NULL DEFAULT 10000",
+          "currency": "text NOT NULL DEFAULT 'PYG'",
+          "accepting_orders": "boolean NOT NULL DEFAULT true",
+          "treasure_code": "text NOT NULL DEFAULT 'PIZZACLUB-ORO'",
+          "treasure_reward": "text NOT NULL DEFAULT 'Dip Artesanal + 10% OFF en tu próxima pizza'",
+          "google_review_url": "text NOT NULL DEFAULT 'https://www.google.com/maps/search/?api=1&query=Pizza+Club+Ciudad+del+Este+Paraguay'",
+          "pwa_install_url": "text NOT NULL DEFAULT 'https://gen-lang-client-0684931110.web.app'",
+          "updated_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint"
+        }
+      },
+      "delivery_messages": {
+        "purpose": "Chat bidireccional en vivo entre cliente y repartidor/admin por pedido",
+        "columns": {
+          "id": "text PRIMARY KEY",
+          "order_id": "text NOT NULL",
+          "order_number": "text NOT NULL",
+          "sender_role": "text NOT NULL DEFAULT 'CUSTOMER'",
+          "sender_name": "text NOT NULL DEFAULT ''",
+          "message": "text NOT NULL DEFAULT ''",
+          "created_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint"
+        },
+        "indexes": ["idx_delivery_messages_order ON delivery_messages (order_id, created_at_ms ASC)"]
+      },
+      "push_subscriptions": {
+        "columns": {
+          "id": "text PRIMARY KEY",
+          "endpoint": "text NOT NULL UNIQUE",
+          "p256dh": "text DEFAULT ''",
+          "auth": "text DEFAULT ''",
+          "subscription": "jsonb NOT NULL DEFAULT '{}'::jsonb",
+          "order_ids": "jsonb NOT NULL DEFAULT '[]'::jsonb",
+          "user_agent": "text DEFAULT ''",
+          "created_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint",
+          "updated_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint"
+        },
+        "indexes": ["idx_push_subscriptions_updated ON push_subscriptions (updated_at_ms DESC)"]
+      },
+      "finance_entries": {
+        "purpose": "Ingresos extra y gastos/egresos manuales para cálculo de ganancia neta y reparto 50/50",
+        "columns": {
+          "id": "text PRIMARY KEY",
+          "type": "text NOT NULL CHECK (type IN ('INCOME', 'EXPENSE'))",
+          "category": "text NOT NULL DEFAULT 'General'",
+          "description": "text NOT NULL DEFAULT ''",
+          "amount_pyg": "bigint NOT NULL DEFAULT 0",
+          "entry_date_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint",
+          "created_by": "text NOT NULL DEFAULT 'alejandromoises89@gmail.com'",
+          "created_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint",
+          "updated_at_ms": "bigint NOT NULL DEFAULT (extract(epoch from now())*1000)::bigint"
+        },
+        "indexes": ["idx_finance_entries_date ON finance_entries (entry_date_ms DESC)"]
+      }
+    }
+  },
+  "local_persistence": {
+    "android_room": {
+      "database_name": "pizza_club_local.db",
+      "version": 5,
+      "entities": [
+        "products",
+        "inventory",
+        "orders",
+        "payment_audit_logs",
+        "business_settings",
+        "delivery_messages",
+        "finance_entries"
+      ],
+      "migrations": {
+        "1_to_2": "ALTER TABLE orders ADD COLUMN transferReceiptImage TEXT",
+        "2_to_3": "Agrega deliveryFeePyg, campos de tracking de moto (driverName, driverLat, driverLng, customerLat, customerLng, etaMinutes, deliveryProgress, trackingNote, driverUpdatedAtMillis) en orders; deliveryFeePyg en business_settings; crea tabla delivery_messages",
+        "3_to_4": "Crea tabla finance_entries",
+        "4_to_5": "UPDATE products SET pricePyg = 40000 WHERE pricePyg = 50000"
+      },
+      "local_transactions_in_dao": [
+        "reserveStockLocally(items, updatedBy, nowMillis) -> verifica stock >= 0 y descuenta en transacción",
+        "restoreStockLocally(items, updatedBy, nowMillis) -> devuelve stock al cancelar",
+        "confirmOrderPaymentLocally(orderId, adminId, adminEmail, note, nowMillis) -> valida PENDING_PAYMENT -> PAYMENT_CONFIRMED, desbloquea whatsappUnlocked y registra AuditLog"
+      ]
+    },
+    "android_datastore": {
+      "name": "pizza_club_customer_orders",
+      "keys": {
+        "saved_orders_json": "Historial local hasta 25 pedidos del cliente",
+        "pizza_club_points_balance": "Balance entero actual de puntos",
+        "pizza_club_redeemed_points": "Total de puntos ya canjeados",
+        "pizza_club_active_loyalty_coupon": "Código activo PC-VIP-XXXX-XXXX cuando balance >= 10",
+        "pizza_club_redeemed_coupons_json": "Historial hasta 15 cupones canjeados",
+        "pizza_club_google_review_bonus_pts": "Punto bonus por valoración Google (0 o 1)",
+        "pizza_club_google_review_coupon": "Código único PC-G5STAR-XXXX o PC-GREV-XXXX"
+      }
+    },
+    "android_shared_preferences": {
+      "pizza_club_admin_prefs": [
+        "admin_biometric_lock_enabled",
+        "admin_custom_pin",
+        "admin_pin_verified_once"
+      ],
+      "pizza_club_alert_prefs": [
+        "prompted_post_notifications"
+      ]
+    },
+    "web_local_storage_keys": {
+      "customer": {
+        "orders": "pizza_club_order_history_v1",
+        "points": "pizza_club_points_v1",
+        "delivery_messages": "pizza_club_delivery_messages_v1",
+        "cloud_config": "pizza_club_db_config_v1",
+        "system_logs": "pizza_club_system_logs_v1",
+        "notified_transitions": "pizza_club_notified_transitions_v1",
+        "alert_sound_muted": "pizza_club_alert_sound_muted_v1",
+        "business_settings_cache": "pizza_club_business_settings_local_v1"
+      },
+      "admin": {
+        "pin_sha256": "pizza_club_admin_pin_sha256_v1",
+        "legacy_pin": "pizza_club_admin_pin_v1",
+        "session_unlocked": "pizza_club_admin_unlocked_v1",
+        "webauthn_faceid": "pizza_club_admin_webauthn_cred_v1",
+        "vapid_draft": "pizza_club_vapid_draft_v1",
+        "finance_entries": "pizza_club_finance_entries_v1",
+        "seed_flag": "Flag para seed inicial único si tabla products está vacía"
+      }
+    }
+  },
+  "catalog_and_pricing_engine": {
+    "default_initial_stock": 20,
+    "default_low_stock_threshold": 5,
+    "pricing_rules": {
+      "base_cooked_pizza_price_pyg": 40000,
+      "uncooked_discount_per_pizza_pyg": 5000,
+      "effective_uncooked_pizza_price_pyg": 35000,
+      "formula_unit_price": "preparationMode == READY_TO_BAKE ? max(0, basePrice - 5000) : basePrice",
+      "separate_delivery_fee": {
+        "applies_only_to": "DELIVERY",
+        "default_pyg": 10000,
+        "editable_in_admin_settings": true,
+        "pickup_fee_pyg": 0
+      },
+      "order_totals": {
+        "subtotal_pyg": "Suma de (unitPriceForPreparation(product.pricePyg, preparationMode) * quantity)",
+        "delivery_fee_pyg": "fulfillmentType == DELIVERY ? settings.deliveryFeePyg : 0",
+        "total_amount_pyg": "subtotal_pyg + delivery_fee_pyg"
+      }
+    },
+    "preparation_modes": [
+      {
+        "id": "READY_TO_EAT",
+        "label": "Lista para comer",
+        "description": "Recién salida del horno, caliente y lista para servir."
+      },
+      {
+        "id": "READY_TO_BAKE",
+        "label": "Lista para hornear en casa",
+        "description": "Pre-horneada artesanal para terminar en tu horno en 8 min."
+      }
+    ],
+    "fulfillment_types": [
+      { "raw": "DELIVERY", "label": "Con Delivery" },
+      { "raw": "PICKUP", "label": "Retirar en el local" }
+    ],
+    "payment_methods": [
+      { "raw": "BANK_TRANSFER", "label": "Transferencia Bancaria / Alias", "phrase": "por Transferencia Bancaria" },
+      { "raw": "QR_TRANSFER", "label": "Pago QR / SIPAP", "phrase": "por Pago QR / SIPAP" },
+      { "raw": "CASH", "label": "Efectivo contra entrega", "phrase": "en Efectivo contra entrega" },
+      { "raw": "CARD_POS", "label": "Tarjeta / POS en entrega", "phrase": "con Tarjeta / POS en entrega" }
+    ],
+    "default_products_12_flavors": [
+      {
+        "sort_order": 1,
+        "id": "pepperoni",
+        "name": "Pepperoni",
+        "image_key": "pepperoni",
+        "web_image": "./img_pizza_pepperoni.jpg",
+        "price_pyg": 40000,
+        "seasonal": false,
+        "description": "Salsa de tomate San Marzano, mozzarella fior di latte y pepperoni artesanal crocante."
+      },
+      {
+        "sort_order": 2,
+        "id": "mozzarella",
+        "name": "Mozzarella",
+        "image_key": "mozzarella",
+        "web_image": "./img_pizza_mozzarella.jpg",
+        "price_pyg": 40000,
+        "seasonal": false,
+        "description": "Clásica italiana con doble mozzarella cremosa, tomate natural, albahaca fresca y oliva."
+      },
+      {
+        "sort_order": 3,
+        "id": "four_cheeses",
+        "name": "Cuatro quesos",
+        "image_key": "four_cheeses",
+        "web_image": "./img_pizza_four_cheeses.jpg",
+        "price_pyg": 40000,
+        "seasonal": false,
+        "description": "Mozzarella, gorgonzola, parmesano estacionado y provolone con pimienta negra."
+      },
+      {
+        "sort_order": 4,
+        "id": "chicken_catupiry",
+        "name": "Pollo Catupiri",
+        "image_key": "chicken_catupiry",
+        "web_image": "./img_pizza_chicken_catupiry.jpg",
+        "price_pyg": 40000,
+        "seasonal": false,
+        "description": "Pollo desmenuzado sazonado, queso cremoso Catupiry original, mozzarella y orégano."
+      },
+      {
+        "sort_order": 5,
+        "id": "ham_cheese",
+        "name": "Jamón y queso",
+        "image_key": "ham_cheese",
+        "web_image": "./img_pizza_ham_cheese.jpg",
+        "price_pyg": 40000,
+        "seasonal": false,
+        "description": "Jamón cocido artesanal, mozzarella fior di latte fundida, salsa San Marzano y morrón asado."
+      },
+      {
+        "sort_order": 6,
+        "id": "calabresa",
+        "name": "Calabresa",
+        "image_key": "calabresa",
+        "web_image": "./img_pizza_calabresa.jpg",
+        "price_pyg": 40000,
+        "seasonal": false,
+        "description": "Rodajas de calabresa ahumada, cebolla morada en pluma, mozzarella, aceitunas negras y orégano."
+      },
+      {
+        "sort_order": 7,
+        "id": "napolitana",
+        "name": "Napolitana",
+        "image_key": "napolitana",
+        "web_image": "./img_pizza_napolitana.jpg",
+        "price_pyg": 40000,
+        "seasonal": false,
+        "description": "Mozzarella cremosa, rodajas de tomate fresco, láminas de ajo dorado, albahaca y oliva extra virgen."
+      },
+      {
+        "sort_order": 8,
+        "id": "fugazzeta",
+        "name": "Fugazzeta",
+        "image_key": "fugazzeta",
+        "web_image": "./img_pizza_fugazzeta.jpg",
+        "price_pyg": 40000,
+        "seasonal": false,
+        "description": "Abundante mozzarella gratinada, cebollas dulces caramelizadas al horno de piedra y orégano fresco."
+      },
+      {
+        "sort_order": 9,
+        "id": "vegetariana",
+        "name": "Vegetariana Especial",
+        "image_key": "vegetariana",
+        "web_image": "./img_pizza_vegetariana.jpg",
+        "price_pyg": 40000,
+        "seasonal": false,
+        "description": "Pimientos tricolor asados, champiñones salteados, aceitunas negras, tomate cherry, rúcula y mozzarella."
+      },
+      {
+        "sort_order": 10,
+        "id": "prosciutto_arugula",
+        "name": "Prosciutto & Rúcula",
+        "image_key": "prosciutto_arugula",
+        "web_image": "./img_pizza_prosciutto_arugula.jpg",
+        "price_pyg": 40000,
+        "seasonal": true,
+        "description": "Edición de temporada: jamón crudo curado, rúcula salvaje, lascas de parmesano y mozzarella fior di latte."
+      },
+      {
+        "sort_order": 11,
+        "id": "truffle_mushroom",
+        "name": "Hongos & Trufa Negra",
+        "image_key": "truffle_mushroom",
+        "web_image": "./img_pizza_truffle_mushroom.jpg",
+        "price_pyg": 40000,
+        "seasonal": true,
+        "description": "Edición de temporada: portobellos y champiñones asados al horno de leña, tomillo y aceite de trufa negra."
+      },
+      {
+        "sort_order": 12,
+        "id": "pesto_burrata",
+        "name": "Pesto & Tomates Confitados",
+        "image_key": "pesto_burrata",
+        "web_image": "./img_pizza_pesto_burrata.jpg",
+        "price_pyg": 40000,
+        "seasonal": true,
+        "description": "Edición de temporada: pesto genovés artesanal de albahaca, tomates cherry confitados y nueces tostadas."
+      }
+    ],
+    "admin_dynamic_catalog_management": {
+      "capabilities": [
+        "Crear nuevo sabor o editar existente (nombre, descripción, precio PYG, stock, visibilidad activa/oculta, orden)",
+        "Switch 1-clic 'Visible / Oculto' por sabor sincronizado con Supabase y caché local",
+        "Selector de 12 fotos preset artesanales o subida de foto propia desde galería/archivo (redimensionada/comprimida en base64 JPEG hasta ~720px)",
+        "Buscador por nombre y filtro Todos / Visibles / Ocultos en Admin Stock"
+      ]
+    }
+  },
+  "store_open_closed_control": {
+    "field": "business_settings.accepting_orders",
+    "default": true,
+    "admin_quick_toggle": {
+      "location": "Barra superior fija en AdminDashboardScreen (Android) y Header superior de admin.html (Web), además de Ajustes",
+      "ui_states": {
+        "open": "🟢 Tomando pedidos",
+        "closed": "🔴 Tienda cerrada"
+      },
+      "sync_behavior": "Actualiza local Room/localStorage inmediatamente + PATCH a Supabase business_settings?id=eq.default; si no existe la fila hace UPSERT completo."
+    },
+    "customer_blocking_rules": {
+      "when_closed": [
+        "Hero badge muestra '🔴 Tienda cerrada'",
+        "Banner destacado rojo 'Tienda online cerrada en este momento' con botón a WhatsApp",
+        "Botones '+' y carrito muestran bloqueo / impiden agregar pizzas",
+        "Botón 'Finalizar pedido' bloqueado tanto en catálogo como en CheckoutScreen / submitPreOrder",
+        "Validación defensiva en ViewModel/Submit JS antes de crear pedido"
+      ]
+    }
+  },
+  "order_state_machine_and_checkout": {
+    "no_customer_login_required": true,
+    "status_enum": [
+      { "raw": "PENDING_PAYMENT", "label_es": "Pendiente de pago", "step_index": 0 },
+      { "raw": "PAYMENT_CONFIRMED", "label_es": "Pago confirmado", "step_index": 1 },
+      { "raw": "PREPARING", "label_es": "En preparación", "step_index": 2 },
+      { "raw": "READY_FOR_PICKUP", "label_es": "Lista para retiro", "step_index": 3 },
+      { "raw": "OUT_FOR_DELIVERY", "label_es": "En camino", "step_index": 3 },
+      { "raw": "COMPLETED", "label_es": "Completado", "step_index": 4 },
+      { "raw": "CANCELLED", "label_es": "Cancelado", "step_index": -1 }
+    ],
+    "eta_countdown": {
+      "default_eta_minutes": 45,
+      "min_eta_minutes": 1,
+      "max_eta_minutes": 180,
+      "active_countdown_statuses": ["PAYMENT_CONFIRMED", "PREPARING", "OUT_FOR_DELIVERY"],
+      "stage_labels": {
+        "PENDING_PAYMENT": "Estimado en vivo: {eta} min",
+        "PAYMENT_CONFIRMED_DELIVERY": "Demora en vivo · Entrega en MM:SS",
+        "PAYMENT_CONFIRMED_PICKUP": "Demora en vivo · Retiro en MM:SS",
+        "PREPARING": "Demora en vivo · Horno MM:SS",
+        "OUT_FOR_DELIVERY": "🛵 Moto en camino · Llega en MM:SS",
+        "READY_FOR_PICKUP": "¡Listo para retirar ahora en el local!",
+        "COMPLETED": "Pedido entregado · ¡Buen provecho!",
+        "CANCELLED": "Pedido cancelado"
+      }
+    },
+    "checkout_flow": {
+      "receipt_upload": "Foto o comprobante de transferencia comprimido (maxDimension 720px en ReceiptImageHelper.kt / canvas en Web) guardado en orders.transfer_receipt_image y payments.transfer_receipt_image",
+      "stock_handling": "Reserva/descuento automático de stock al enviar pedido; restauración automática de stock al cancelar en Admin",
+      "whatsapp_unlock": "Botón 'Enviar confirmación por WhatsApp' bloqueado hasta que el Admin confirma pago (whatsapp_unlocked = true)"
+    },
+    "admin_order_actions": [
+      "Confirmar pago (con diálogo y envío de agradecimiento WhatsApp)",
+      "Transiciones rápidas según fulfillmentType (En preparación -> Lista para retiro / En camino -> Completado)",
+      "Cancelar pedido con motivo y restauración de stock",
+      "Ver comprobante de transferencia ampliado",
+      "Exportar CSV de pedidos",
+      "Logs de auditoría en payment_audit_logs y diagnóstico de errores en SystemLogs"
+    ]
+  },
+  "live_delivery_tracking_and_chat": {
+    "live_moto_tracker": {
+      "fields_synced_in_order_and_order_status": [
+        "driver_name",
+        "driver_lat",
+        "driver_lng",
+        "customer_lat",
+        "customer_lng",
+        "eta_minutes",
+        "delivery_progress (0..100)",
+        "tracking_note",
+        "driver_updated_at_ms"
+      ],
+      "admin_gps_controls": [
+        "Toggle GPS en vivo del repartidor (Fused/LocationManager en Android; navigator.geolocation.watchPosition en Web)",
+        "Controles manuales: nombre del repartidor, barra/slider de progreso %, ETA en minutos, nota de seguimiento y botón Guardar tracking"
+      ],
+      "customer_visuals": [
+        "Tarjeta LiveDeliveryMotoTrackerCard (estilo PedidosYa) con ruta animada Local -> Moto en vivo -> Cliente, ETA restante, barra de progreso %, nombre del repartidor y botón para abrir ubicación de moto en Google Maps"
+      ]
+    },
+    "two_way_delivery_chat": {
+      "table": "delivery_messages",
+      "sender_roles": ["CUSTOMER", "DRIVER", "ADMIN"],
+      "features": [
+        "Historial ordenado ascendente por created_at_ms",
+        "Respuestas rápidas predefinidas y texto libre",
+        "Sincronización cada 5s + persistencia offline en Room/localStorage"
+      ]
+    }
+  },
+  "loyalty_and_google_review_program": {
+    "loyalty_goal_pizzas": 10,
+    "official_spanish_copy_rule": {
+      "exact_phrase": "sumando la compra de 10 pizzas, una GRATIS",
+      "highlight_constraint": "SOLO la palabra 'GRATIS' va en MAYÚSCULAS y resaltada visualmente (.gratis-highlight en Web, highlightGratisText() con SpanStyle en Jetpack Compose, *GRATIS* en WhatsApp).",
+      "google_review_tone": "Invitación amable y discreta dentro de cada caja para valorar en Google y seguir acumulando puntos (nunca una orden obligatoria)."
+    },
+    "points_calculation_rules": {
+      "earned_from_orders": "Suma de quantity de todos los OrderLineItem con unitPricePyg > 0 en pedidos cuyo status != CANCELLED",
+      "earned_from_google_review": "+1 punto bonus único al reclamar la valoración Google",
+      "redeem_condition": "balance >= 10 y en checkout al menos 1 pizza paga (paidPizzasCount >= 1) para elegir pizza gratis de premio en el pedido",
+      "coupon_formats": {
+        "loyalty_10_plus_1": "PC-VIP-XXXX-XXXX",
+        "google_review_5_stars": "PC-G5STAR-XXXX",
+        "google_review_other": "PC-GREV-XXXX"
+      }
+    },
+    "single_box_qr_system": {
+      "qr_destination_url": "settings.googleReviewUrl (por defecto búsqueda Google Maps de Pizza Club Ciudad del Este Paraguay)",
+      "qr_generation": "ZXing QRCodeWriter en Android (AdminInventoryAndSettings.kt y SocialAndTreasureSheet.kt); canvas/SVG en Web",
+      "scanner": "Escáner de cámara en vivo en Web (html5-qrcode) y Android (CameraX + ZXing) + subida de foto de QR + ingreso manual de código secreto (PIZZACLUB-ORO)"
+    },
+    "whatsapp_templates": {
+      "customer_confirmed_order_ps": "🎁 *P.D.:* Dentro de cada pizza te invitamos a usar el QR de Google para contarnos tu experiencia y seguir sumando puntos: sumando la compra de 10 pizzas, una *GRATIS*.",
+      "admin_thank_you_ps": "🎁 *P.D.:* Dentro de cada pizza te invitamos a usar el QR de Google para contarnos tu experiencia y seguir sumando puntos: sumando la compra de 10 pizzas, una *GRATIS*.",
+      "loyalty_redeem_whatsapp": "🎁 *ONEPIZZA CLUB POINTS — PREMIO 10+1*\nAlcancé {pointsCost} puntos para disfrutar mi pizza *GRATIS* (sumando la compra de 10 pizzas, una *GRATIS*).\n🎟️ Cupón único: *{code}*"
+    }
+  },
+  "finance_and_profit_split_module": {
+    "calculator_file": "app/src/main/java/com/example/data/FinanceCalculator.kt",
+    "admin_ui_android": "app/src/main/java/com/example/ui/admin/AdminFinanceTab.kt",
+    "period_filters": ["TODAY", "WEEK", "MONTH", "ALL"],
+    "paid_order_statuses_counted_as_income": [
       "PAYMENT_CONFIRMED",
       "PREPARING",
       "READY_FOR_PICKUP",
       "OUT_FOR_DELIVERY",
-      "COMPLETED",
-      "CANCELLED"
+      "COMPLETED"
     ],
-    "sync_mechanism": "Live 5-second REST polling against Supabase PostgREST (/rest/v1/*) shared across Android, iPhone PWA, and Desktop Web."
+    "expense_category_presets": [
+      "Insumos (Harina / Queso)",
+      "Delivery / Combustible",
+      "Servicios (Gas / Luz)",
+      "Cajas / QR / Marketing",
+      "Personal / Ayuda",
+      "Otro gasto"
+    ],
+    "income_category_presets": [
+      "Eventos / Catering",
+      "Bebidas / Extras",
+      "Aporte / Caja",
+      "Otro ingreso"
+    ],
+    "formulas": {
+      "auto_order_revenue_pyg": "Suma de totalAmountPyg de pedidos con status en paid_order_statuses dentro del periodo (usando paymentConfirmedAt ?: createdAt)",
+      "pending_orders_revenue_pyg": "Suma de totalAmountPyg de pedidos PENDING_PAYMENT del periodo (referencia)",
+      "manual_income_pyg": "Suma de finance_entries con type == INCOME",
+      "total_income_pyg": "auto_order_revenue_pyg + manual_income_pyg",
+      "total_expenses_pyg": "Suma de finance_entries con type == EXPENSE",
+      "net_profit_pyg": "total_income_pyg - total_expenses_pyg",
+      "ale_share_pyg": "net_profit_pyg > 0 ? net_profit_pyg / 2 : 0",
+      "isa_share_pyg": "net_profit_pyg > 0 ? net_profit_pyg - ale_share_pyg : 0",
+      "profit_margin_percent": "total_income_pyg > 0 ? (net_profit_pyg / total_income_pyg) * 100 : 0"
+    },
+    "charts": [
+      "Gráfico de Torta / Donut con selector de modo: 'Reparto 50/50 y Gastos' (Ale 50%, Isa 50%, Gastos) o 'Gastos por Categoría'",
+      "Gráfico de Barras de últimos 7 días (Ingresos vs Egresos por día dd/MM)",
+      "Exportar / compartir balance formateado por WhatsApp"
+    ]
   },
-  "implemented_features": [
-    "Cero Firebase: eliminados Firebase Auth, Firestore, App Check, AI Logic y firebase-config.js",
-    "Base de datos híbrida Room (Android) + localStorage (Web) con sincronización online vía Supabase PostgreSQL REST",
-    "Catálogo sin login con selector 'Lista para comer' / 'Lista para hornear en casa'",
-    "Flujo de preorden y confirmación estilo PedidosYa con barra de progreso de 5 pasos y cuenta regresiva en vivo",
-    "Pizza Club Points: 1 punto por cada pizza comprada (excluye cancelados), guardado en localStorage y DataStore",
-    "Escáner QR con cámara en vivo (html5-qrcode en Web PWA, CameraX+ZXing en Android) para cajas sorpresa",
-    "Panel Admin Android y Web (web-pwa/admin.html) con PIN de propietario + Face ID / Biometría y conexión visual de Supabase",
-    "Despliegue Web en GitHub Pages (.github/workflows/deploy-web.yml) con redirect desde /index.html -> ./web-pwa/"
-  ],
-  "github_deployment": {
-    "workflows_active": [
-      ".github/workflows/deploy-web.yml"
-    ],
-    "expected_github_pages_url_pattern": "https://<tu-usuario-github>.github.io/<tu-repositorio>/",
-    "optional_github_secrets": [
+  "screens_routes_and_components": {
+    "android_navigation_routes": [
       {
-        "name": "DB_CONFIG_JS",
-        "purpose": "Opcional: sobreescribe web-pwa/db-config.js durante GitHub Actions con tu Supabase URL y Anon Key."
+        "route": "catalog",
+        "screen": "CustomerCatalogScreen.kt",
+        "key_features": [
+          "Hero banner con badge estado tienda",
+          "Banner tienda cerrada (testTag: store_closed_banner)",
+          "Sección social Instagram / WhatsApp / Hub QR",
+          "Selector Lista para comer (Cocinada Gs. 40.000 c/u) vs Hornear en casa (Sin cocinar Gs. 35.000 c/u)",
+          "Selector Delivery (+ costo envío aparte) vs Retirar en local (Sin costo de envío)",
+          "Grilla adaptable 1 o 2 columnas con animaciones hover y tarjetas de temporada",
+          "Barra inferior flotante de resumen + botón Ir al Checkout"
+        ]
+      },
+      {
+        "route": "checkout",
+        "screen": "CheckoutScreen.kt",
+        "key_features": [
+          "Top bar con BackHandler",
+          "Formulario sin login: nombre, teléfono, fecha/hora, barrio, calle, referencia, link Maps",
+          "Canje de pizza gratis 10+1 si califica",
+          "Selector método de pago + tarjeta Alias Itaú + subida de comprobante con compresión",
+          "Resumen detallado: subtotal pizzas + costo delivery aparte + total + bloqueo si tienda cerrada"
+        ]
+      },
+      {
+        "route": "orders",
+        "screen": "OrderTrackerScreen.kt",
+        "key_features": [
+          "Solicitud runtime de permiso POST_NOTIFICATIONS (Android 13+)",
+          "Tarjeta Pizza Club Points (progreso x/10, canje cupón PC-VIP, texto 'sumando la compra de 10 pizzas, una GRATIS')",
+          "Selector de historial de pedidos guardados",
+          "Stepper de 5 pasos + cuenta regresiva en vivo",
+          "LiveDeliveryMotoTrackerCard (mapa visual/coords moto y ETA)",
+          "DeliveryChatCard (chat en vivo cliente <-> repartidor)",
+          "Botón WhatsApp desbloqueado al confirmar pago",
+          "Modal SocialAndTreasureBottomSheet (Tab 0: Escáner QR CameraX + código secreto; Tab 1: Google Review QR & estrellas)"
+        ]
+      },
+      {
+        "route": "admin",
+        "screen": "AdminAuthGate.kt + AdminDashboardScreen.kt",
+        "key_tabs": [
+          "Tab 0 - Pedidos (AdminOrdersTab): KPIs, filtros (Activos, Pendientes, Todos, Confirmados, En proceso, Completados, Cancelados), confirmar pago, avanzar estado, tracking moto/GPS, chat driver, exportar CSV",
+          "Tab 1 - Stock y Sabores (AdminInventoryAndSettings): buscador, toggle visible/oculto 1-clic, crear/editar producto con foto preset o galería, ajuste rápido de stock",
+          "Tab 2 - Finanzas 50/50 (AdminFinanceTab): filtros de periodo, KPIs, tarjetas Ale 50% / Isa 50%, torta donut + barras 7 días, alta/borrado de ingresos/egresos, compartir WhatsApp",
+          "Tab 3 - Ajustes y Logs (AdminInventoryAndSettings + AdminSystemLogsTab): config negocio (incluyendo costo delivery y switch tienda abierta/cerrada), QR de caja descargable/imprimible, credenciales Supabase, cambio de PIN + Face ID/Biometría, generador de claves VAPID P-256 + export supabase-push-secrets.env y db-config.js, consola de logs/diagnóstico"
+        ]
       }
     ]
   },
-  "key_files_map": {
-    "android": [
+  "deployment_and_automation": {
+    "github_actions_web_deploy": {
+      "workflow_file": ".github/workflows/deploy-web.yml",
+      "hosting_target": "GitHub Pages (y compatible con Firebase Hosting en web-pwa/)",
+      "secrets_supported": ["DB_CONFIG_JS (opcional para inyectar Supabase URL/Key)", "ADMIN_PIN (para generar sha256 en db-config.js)"]
+    },
+    "environment_secrets_android": [
+      "ADMIN_PIN",
+      "SUPABASE_URL",
+      "SUPABASE_ANON_KEY"
+    ]
+  },
+  "replication_playbook": {
+    "description": "Pasos exactos para reutilizar este JSON y crear otra app (ej. hamburguesería, cafetería, sushi, empanadas, tienda boutique) manteniendo toda la arquitectura:",
+    "steps_to_clone": [
+      "1. Cambiar project_identity (app_name, android_application_id, ciudad, moneda, timezone, whatsapp, banco/alias, google_review_url y nombres de socios en partners_profit_split).",
+      "2. Reemplazar los 12 ítems de default_products_12_flavors, preparation_modes y sus imágenes en web-pwa/img_* y app/src/main/res/drawable/.",
+      "3. Ajustar pricing_rules (precio cocinada, descuento sin cocinar si aplica, costo de envío por defecto) y loyalty_goal_pizzas (ej. 10 compras = 1 gratis).",
+      "4. Ajustar design_system.colors (color primario, secundario, fondo y acentos) manteniendo el mismo sistema Material 3 y variables CSS.",
+      "5. Crear nuevo proyecto Supabase, ejecutar web-pwa/supabase_schema.sql adaptando los INSERT iniciales de products, inventory y business_settings, y actualizar web-pwa/db-config.js + .env.",
+      "6. Personalizar las categorías de expense_category_presets e income_category_presets en FinanceCalculator según el nuevo rubro."
+    ]
+  },
+  "key_files_inventory": {
+    "android_kotlin": [
       "app/build.gradle.kts",
+      "app/src/main/AndroidManifest.xml",
       "app/src/main/java/com/example/MainActivity.kt",
       "app/src/main/java/com/example/data/PizzaClubModels.kt",
       "app/src/main/java/com/example/data/PizzaClubRoomDatabase.kt",
       "app/src/main/java/com/example/data/SupabaseRestClient.kt",
       "app/src/main/java/com/example/data/PizzaClubRepository.kt",
       "app/src/main/java/com/example/data/LocalOrderStore.kt",
+      "app/src/main/java/com/example/data/FinanceCalculator.kt",
+      "app/src/main/java/com/example/data/ReceiptImageHelper.kt",
+      "app/src/main/java/com/example/data/VapidKeyGenerator.kt",
+      "app/src/main/java/com/example/data/SystemLogStore.kt",
+      "app/src/main/java/com/example/notifications/OrderAlertNotifier.kt",
       "app/src/main/java/com/example/viewmodel/CustomerViewModel.kt",
+      "app/src/main/java/com/example/viewmodel/AdminViewModel.kt",
+      "app/src/main/java/com/example/ui/theme/Color.kt",
+      "app/src/main/java/com/example/ui/theme/Type.kt",
+      "app/src/main/java/com/example/ui/theme/Theme.kt",
+      "app/src/main/java/com/example/ui/components/PizzaComponents.kt",
+      "app/src/main/java/com/example/ui/customer/CustomerCatalogScreen.kt",
+      "app/src/main/java/com/example/ui/customer/CheckoutScreen.kt",
+      "app/src/main/java/com/example/ui/customer/OrderTrackerScreen.kt",
+      "app/src/main/java/com/example/ui/customer/SocialAndTreasureSheet.kt",
+      "app/src/main/java/com/example/ui/admin/AdminAuthGate.kt",
       "app/src/main/java/com/example/ui/admin/BiometricAndPinAuthHelper.kt",
-      "app/src/main/java/com/example/ui/admin/AdminAuthGate.kt"
+      "app/src/main/java/com/example/ui/admin/AdminDashboardScreen.kt",
+      "app/src/main/java/com/example/ui/admin/AdminInventoryAndSettings.kt",
+      "app/src/main/java/com/example/ui/admin/AdminFinanceTab.kt",
+      "app/src/main/java/com/example/ui/admin/AdminSystemLogsTab.kt"
     ],
     "web_pwa": [
       "index.html",
@@ -123,12 +973,16 @@
       "web-pwa/admin.html",
       "web-pwa/db-config.js",
       "web-pwa/manifest.webmanifest",
-      "web-pwa/sw.js"
+      "web-pwa/sw.js",
+      "web-pwa/supabase_schema.sql"
     ],
-    "database_and_docs": [
-      "supabase_schema.sql",
+    "docs_and_ci": [
+      "PIZZA_CLUB_MASTER_HANDOFF.json",
+      "ARCHITECTURE_AND_SETUP.md",
       "BANCARD_INTEGRATION_MASTER.md",
-      "GITHUB_DEPLOY_GUIDE.md"
+      "GITHUB_DEPLOY_GUIDE.md",
+      "LAUNCH_AND_MARKETING_KIT.md",
+      ".github/workflows/deploy-web.yml"
     ]
   }
 }
